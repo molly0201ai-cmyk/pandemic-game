@@ -1188,6 +1188,32 @@ body.real-landscape #rotateHint{display:none!important}
 #advisorPanel{top:6px;height:calc(100% - 12px);max-height:calc(100% - 12px)}
 #voiceBar{left:122px}
 .tbtn{padding:6px 7px}
+
+/* ===== 圖鑑移至手牌區＋頂欄資訊優先 ===== */
+#btnGallery{flex:none;position:relative;width:58px;align-self:stretch;padding:0;border-radius:10px;overflow:hidden;
+  background:#101820;border:1.5px solid #d9b64a;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 0 1px #c9a227aa;
+  cursor:pointer;transition:transform .15s}
+#btnGallery:hover{transform:translateY(-3px)}
+#btnGallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+#btnGallery .gf{position:absolute;inset:3px;border:1.5px solid #d9b64a;border-radius:7px;pointer-events:none}
+#btnGallery .refNm{position:absolute;left:3px;right:3px;bottom:4px;background:rgba(8,14,22,.9);
+  border:1px solid #f0d27a99;border-radius:6px;font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:12px;padding:3px 1px;text-align:center;color:#f6e7bd;line-height:1.25;white-space:nowrap}
+#btnRef{width:58px}
+#playerInfo{width:288px}
+#actions{width:138px}
+/* 頂欄：回合/行動/感染速率/爆發/解藥優先完整呈現，不截斷 */
+#topbar{gap:5px;padding:5px 7px}
+#topbar .title{font-size:15px;letter-spacing:.08em;flex:none}
+#netPill{flex:none;padding:3px 7px;font-size:11px}
+#status{flex:none;gap:4px;font-size:10.5px}
+#status .pill{flex:none;padding:2px 6px;overflow:visible;text-overflow:clip}
+#status .pill:first-child{max-width:104px;overflow:hidden;text-overflow:ellipsis}
+#progressBars{flex:none;gap:7px;padding-left:7px}
+#progressBars .plabel{font-size:9.5px}
+#progressBars .plabel b{font-size:11.5px}
+#topbar .sp{flex:1 1 0;min-width:0}
+#topbar .tbtn{flex:none;padding:5px 5px;font-size:11.5px;min-height:32px}
 </style>
 </head>
 <body>
@@ -1242,7 +1268,6 @@ body.real-landscape #rotateHint{display:none!important}
     </div>
     <span class="sp"></span>
     <button class="tbtn" id="btnHelp"><span class="full">📖 遊戲說明</span><span class="short">📖 說明</span></button>
-    <button class="tbtn" id="btnGallery"><span class="full">🎴 卡片圖鑑</span><span class="short">🎴 圖鑑</span></button>
     <button class="tbtn" id="btnLog">📜 紀錄</button>
     <button class="tbtn" id="btnSound" aria-label="音效開關">🔊</button>
     <button class="tbtn gold" id="btnRestart"><span class="full">↻ 重新開始</span><span class="short">↻ 重開</span></button>
@@ -1306,6 +1331,7 @@ body.real-landscape #rotateHint{display:none!important}
   <div id="bottom">
     <aside id="playerInfo" aria-label="玩家資訊"><div id="playerTabs"></div></aside>
     <div id="handRow"><div id="hand"></div></div>
+    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="gf"></span><span class="refNm">🎴 圖鑑</span></button>
     <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="gf"></span><span class="refNm">參考卡</span></button>
     <div id="actions"></div>
   </div>
@@ -3622,7 +3648,7 @@ function updateTicker(){
   /* 重啟動畫讓新公告從頭輪播 */
   track.style.animation="none";void track.offsetWidth;track.style.animation="";}
 function renderProgress(){
-  $("rateVal").textContent=RATES[G.rateIdx]+" / 回合";
+  $("rateVal").textContent=RATES[G.rateIdx]+"/回合";
   $("outVal").textContent=G.outbreaks+" / 8";
   $("outVal").className=G.outbreaks>=6?"danger":"";
   var ci=$("cureIcons");
@@ -5723,8 +5749,8 @@ function updateNetChrome(){
   $("voiceBar").style.display=on?"flex":"none";
   $("btnInviteBar").style.display=(on&&NET.mode==="host")?"":"none";
   $("btnRestart").title=on?"離開團體":"重新開始";
-  if(on)setNetStatus("🟢 連線團 · "+
-    NET.lobbyPlayers.filter(function(p){return p.connected;}).length+" 人");
+  if(on)setNetStatus("🟢 連線 "+
+    NET.lobbyPlayers.filter(function(p){return p.connected;}).length+"人");
   else setNetStatus("");
   updateVoiceUI();renderVoiceDots();}
 function netBusyButton(busy,label){
