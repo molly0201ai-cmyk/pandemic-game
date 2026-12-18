@@ -1189,6 +1189,31 @@ body.real-landscape #rotateHint{display:none!important}
 #voiceBar{left:122px}
 .tbtn{padding:6px 7px}
 
+
+/* ===== 2D 俯視水彩地圖切換 ===== */
+#map2d{position:absolute;inset:0;z-index:1;display:none;background:linear-gradient(180deg,#14486e,#1d6a8c 55%,#0d3a5c)}
+#map2d.on{display:block}
+#map2dCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btnMapToggle{position:absolute;left:8px;top:148px;z-index:15;width:76px;min-height:36px;
+  background:linear-gradient(175deg,#f7eed6,#ecdcb6);color:#2b2118;border:1.5px solid #8a7648;
+  border-radius:9px;font-family:"Noto Serif TC",serif;font-weight:900;font-size:13px;
+  box-shadow:0 8px 20px rgba(0,0,0,.55);cursor:pointer;padding:6px 2px;white-space:nowrap}
+#btnMapToggle:hover{transform:scale(1.04)}
+#btnMapToggle[aria-pressed="true"]{background:linear-gradient(160deg,#0e6b6e,#35c2c6);color:#04222a;border-color:#7fe3e0}
+#chatFab{left:92px}
+#map2dConfirm{position:absolute;left:50%;transform:translateX(-50%);bottom:50px;z-index:16;
+  width:min(520px,calc(100% - 190px));display:none;
+  background:linear-gradient(175deg,rgba(247,238,214,.98),rgba(236,220,182,.98));
+  color:#2b2118;border:1.5px solid #8a7648;border-radius:12px;
+  box-shadow:0 22px 50px rgba(0,0,0,.65);padding:10px 14px}
+#map2dConfirm.open{display:block}
+#map2dConfirm .ncTitle{font-family:"Noto Serif TC",serif;font-weight:900;font-size:16px;margin-bottom:4px}
+#map2dConfirm .ncDesc{font-size:13px;line-height:1.6;font-weight:700}
+#map2dConfirm .ncBtns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+#map2dConfirm .ncBtns button{flex:1;min-height:40px;border-radius:8px;font-weight:900;font-size:13.5px;
+  cursor:pointer;border:none;background:#0e6b6e;color:#fff;padding:6px 8px}
+#map2dConfirm .ncBtns button.ghost{background:transparent;color:#2b2118;border:1.5px solid #2b2118}
+
 /* ===== 圖鑑移至手牌區＋頂欄資訊優先 ===== */
 #btnGallery{flex:none;position:relative;width:58px;align-self:stretch;padding:0;border-radius:10px;overflow:hidden;
   background:#101820;border:1.5px solid #d9b64a;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 0 1px #c9a227aa;
@@ -1276,6 +1301,10 @@ body.real-landscape #rotateHint{display:none!important}
   <div id="mainRow">
   <div id="stage">
     <div id="gl" aria-label="3D 世界地圖版圖：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放，輕點城市查看"></div>
+    <div id="map2d" aria-label="2D 俯視水彩世界地圖：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看與移動">
+      <canvas id="map2dCanvas"></canvas>
+      <div id="map2dConfirm" role="dialog" aria-label="城市資訊與移動確認"></div>
+    </div>
     <div id="rotateHint">📱 關閉方向鎖定後橫拿手機，畫面與鍵盤會一起變橫式</div>
     <div id="supplyMini" aria-label="供應剩餘"></div>
     <div id="voiceBar" role="group" aria-label="語音頻道">
@@ -1297,6 +1326,7 @@ body.real-landscape #rotateHint{display:none!important}
       </button>
     </div>
     <button type="button" id="advisorOff">🦉 參謀</button>
+    <button type="button" id="btnMapToggle" aria-pressed="false" title="切換為 2D 俯視水彩地圖">🗺 2D 地圖</button>
     <div id="advisorPanel" role="dialog" aria-label="AI 參謀建議">
       <div class="advHead"><img src="assets/advisor-owl.webp" alt="">
         <div><b>防疫參謀</b><span>依局勢研析，給你 1–3 個可行操作</span></div>
@@ -1886,6 +1916,8 @@ var routeCurves=[],routePulse=null,routePulsePos=null,GLOW_TEX=null,labelTick=0;
 var LAND_TOP=1.78; /* 沙盤陸地頂面高度，所有坐落物件以此為基準 */
 var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
 var cam={az:0,pol:0.92,dist:118,tx:0,tz:2,mode:"pan"};
+var MAP2D={on:false,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
+  roleImgs:{},flash:{},shake:{},anim:null,looping:false};
 var tweens=[];
 function tween(dur,fn){return new Promise(function(res){tweens.push({t:0,dur:REDUCED?Math.min(dur,80):dur,fn:fn,res:res});});}
 function mat(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?.55:rough,metalness:metal||0});}
@@ -1995,6 +2027,8 @@ function refreshCityLabels(){
     lab.userData.sig=art.sig;lab.userData.baseScale={x:art.w,y:art.h};});}
 /* 感染落點：標籤放大閃爍（數字已先跳增）；爆發：標籤震動 */
 function flashCityLabel(cityId,color){
+  if(MAP2D.on){MAP2D.flash[cityId]=performance.now()+520;
+    return tween(460,function(){});}
   var lab=labelSprites[cityId];if(!lab)return Promise.resolve();
   lab.visible=true;
   return tween(460,function(k){
@@ -2003,10 +2037,14 @@ function flashCityLabel(cityId,color){
     lab.material.color.setRGB(1,f,f);
   }).then(function(){lab.userData.pop=1;lab.material.color.setRGB(1,1,1);});}
 function shakeCityLabel(cityId){
+  if(MAP2D.on){MAP2D.shake[cityId]=performance.now()+750;return;}
   var lab=labelSprites[cityId];if(!lab)return;
   lab.visible=true;lab.userData.shakeUntil=performance.now()+750;}
 /* 爆發紅色波紋沿航線擴散到相鄰城市 */
 function outbreakRipple(cityId){
+  if(MAP2D.on){CITIES[cityId].links.forEach(function(nb){
+      MAP2D.flash[nb]=performance.now()+620;});
+    return tween(560,function(){});}
   if(!GLOW_TEX)return Promise.resolve();
   var jobs=CITIES[cityId].links.map(function(nb){
     var idx=-1;
@@ -2475,8 +2513,7 @@ function initGL(){
           routePulsePos[ri*3]=rp.x;routePulsePos[ri*3+1]=rp.y+.12;routePulsePos[ri*3+2]=rp.z;}
         routePulse.geometry.attributes.position.needsUpdate=true;}
       if(now-labelTick>.14){labelTick=now;updateCityLabels();}
-      updateAmbient(dt,now);
-      updateCamera();renderer.render(scene,camera);
+      if(!MAP2D.on){updateAmbient(dt,now);updateCamera();renderer.render(scene,camera);}
     }catch(e){console.error(e);}
   })();
 }
@@ -2508,7 +2545,9 @@ function updateCamera(){
   var sp=Math.sin(cam.pol),x=cam.tx+cam.dist*sp*Math.sin(cam.az),
       y=cam.dist*Math.cos(cam.pol),z=cam.tz+cam.dist*sp*Math.cos(cam.az);
   camera.position.set(x,Math.max(y,9),z);camera.lookAt(cam.tx,0,cam.tz);}
-function setCam(mode){if(mode==="reset")mode="pan";cam.mode=mode;
+function setCam(mode){if(mode==="reset")mode="pan";
+  if(MAP2D.on){map2dCam(mode);return;}
+  cam.mode=mode;
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
   if(mode==="pan"){cam.az=0;var asp=camera.aspect||1.6;
@@ -2533,6 +2572,7 @@ function panCamera(dx,dy){
   clampCamTarget();cam.mode="free";
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
 function focusCity(id){if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"focus",city:id});
+  if(MAP2D.on){map2dCenterCity(id,Math.max(MAP2D.scale,MAP2D.fitScale*2.2));drawMap2d();return;}
   var c=CITIES[id],w=W(c.x,c.y);cam.tx=w.x;cam.tz=w.z;
   if(cam.dist>46)cam.dist=46;cam.mode="free";clampCamTarget();
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
@@ -3262,6 +3302,14 @@ function dropCubeFx(cityId,color){
     shockwave(cityId,COLORS[color].hex,4.5)]);}
 function animatePawn(playerIdx,fromId,toId,fly){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"pawn",idx:playerIdx,from:fromId,to:toId,fly:!!fly});
+  if(MAP2D.on){
+    var ca2=CITIES[fromId],cb2=CITIES[toId];
+    var dist2=Math.hypot(cb2.x-ca2.x,cb2.y-ca2.y);
+    var dur2=fly?950:Math.min(900,380+dist2*26);
+    sfx("move");
+    MAP2D.anim={idx:playerIdx,from:fromId,to:toId,fly:!!fly,
+      t0:performance.now(),dur:REDUCED?Math.min(dur2,80):dur2};
+    return tween(dur2,function(){}).then(function(){MAP2D.anim=null;drawMap2d();});}
   var pawn=pawnMeshes[playerIdx];if(!pawn)return Promise.resolve();
   pawn.userData.idle=false;
   var a=CITIES[fromId],b=CITIES[toId],wa=W(a.x,a.y),wb0=W(b.x,b.y);
@@ -3804,6 +3852,7 @@ function renderLog(){
   $("logList").innerHTML=G.log.length?G.log.map(function(l){return "<li>"+l+"</li>";}).join(""):
     "<li>尚無紀錄。</li>";}
 function renderAll(){updateRouteGlow();renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
+  if(MAP2D.on)drawMap2d();
   refreshPawns();refreshCubes();refreshStations();updateMarkers();
   if(deckMeshes.infect)refreshDecks3D();updateInstruct();
   if(NET.mode==="host"&&NET.started)netScheduleState();}
@@ -4808,6 +4857,10 @@ function frameOffset(el){var x=0,y=0;
   return {x:x,y:y};}
 function cityFramePos(id){
   var stage=$("stage");
+  if(MAP2D.on&&stage){
+    var c2=CITIES[id],sp=map2dToScreen(c2.x,c2.y),off2=frameOffset(stage);
+    return {x:Math.max(40,Math.min(916,off2.x+sp.x)),
+            y:Math.max(40,Math.min(400,off2.y+sp.y))};}
   if(!window.THREE||!camera||!stage)return {x:478,y:170};
   var w=W(CITIES[id].x,CITIES[id].y);
   var v=new THREE.Vector3(w.x,2,w.z).project(camera);
@@ -7107,6 +7160,357 @@ function initNetUI(){
     else busyTicks=0;
   },1000);
 })();
+/* ================= 2D 俯視水彩地圖 =================
+   與 3D 沙盤共用同一套經緯度投影與城市座標（CITIES x/y），底圖
+   assets/map2d-watercolor.webp 以相同海岸線多邊形程式繪製，
+   城市節點與底圖精準對齊。切換只換呈現層，遊戲狀態與連線同步
+   完全共用：點城市走快報式移動確認（confirmNewsMove→intent），
+   目標選擇、感染閃爍、爆發震動、棋子移動動畫皆有 2D 對應呈現。 */
+var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
+function map2dFit(){
+  var st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
+  var s=Math.min((w-150)/(MAP2D_EXT.x1-MAP2D_EXT.x0),h/(MAP2D_EXT.y1-MAP2D_EXT.y0));
+  MAP2D.fitScale=s;MAP2D.scale=s;
+  MAP2D.ox=(w-140)/2-50.5*s;MAP2D.oy=h/2-31.5*s;}
+function map2dClamp(){
+  var st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249,s=MAP2D.scale;
+  var minOx=w-MAP2D_EXT.x1*s-60,maxOx=60-MAP2D_EXT.x0*s;
+  var minOy=h-MAP2D_EXT.y1*s-40,maxOy=40-MAP2D_EXT.y0*s;
+  MAP2D.ox=minOx>maxOx?(minOx+maxOx)/2:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
+  MAP2D.oy=minOy>maxOy?(minOy+maxOy)/2:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+function map2dToScreen(x,y){return {x:MAP2D.ox+x*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
+function map2dZoomAt(px,py,f){
+  var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
+  var k=ns/MAP2D.scale;
+  MAP2D.ox=px-(px-MAP2D.ox)*k;MAP2D.oy=py-(py-MAP2D.oy)*k;MAP2D.scale=ns;map2dClamp();}
+function map2dCenterCity(id,scale){
+  var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
+  if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
+  MAP2D.ox=(w-140)/2-c.x*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
+function map2dCam(mode){
+  document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
+    b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
+  if(mode==="follow"&&G.players.length)
+    map2dCenterCity(G.players[G.current].city,MAP2D.fitScale*2.6);
+  else map2dFit();
+  drawMap2d();}
+function loadMap2dArt(){
+  if(MAP2D.img||MAP2D.loading||!window.__artLoad)return;
+  MAP2D.loading=true;
+  window.__artLoad("map2d-watercolor.webp").then(function(url){
+    var img=new Image();
+    img.onload=function(){MAP2D.img=img;drawMap2d();};
+    img.src=url;
+  }).catch(function(){MAP2D.loading=false;});
+  /* 角色小圖示（簡化呈現） */
+  ROLES.forEach(function(r){
+    var name=r.art.replace(/^assets\//,"");
+    window.__artLoad(name).then(function(url){
+      var img=new Image();img.onload=function(){MAP2D.roleImgs[r.id]=img;};img.src=url;
+    }).catch(function(){});});}
+function toggleMap2d(force){
+  MAP2D.on=force!=null?!!force:!MAP2D.on;
+  $("map2d").classList.toggle("on",MAP2D.on);
+  $("gl").style.visibility=MAP2D.on?"hidden":"visible";
+  var btn=$("btnMapToggle");
+  btn.innerHTML=MAP2D.on?"🧭 3D 地圖":"🗺 2D 地圖";
+  btn.setAttribute("aria-pressed",MAP2D.on?"true":"false");
+  btn.title=MAP2D.on?"切換回 3D 沙盤地圖":"切換為 2D 俯視水彩地圖";
+  try{localStorage.setItem("pandemic-map2d",MAP2D.on?"1":"0");}catch(e){}
+  if(MAP2D.on){
+    loadMap2dArt();
+    if(!MAP2D.fitted){map2dFit();MAP2D.fitted=true;}
+    startMap2dLoop();drawMap2d();
+  }else{
+    hideMap2dConfirm();
+    refreshPawns();refreshCubes();refreshStations();resize();}
+  sfx("card");}
+function startMap2dLoop(){
+  if(MAP2D.looping)return;MAP2D.looping=true;
+  (function loop(){
+    if(!MAP2D.on){MAP2D.looping=false;return;}
+    drawMap2d();requestAnimationFrame(loop);})();}
+function map2dPawnPos(idx){
+  var p=G.players[idx];if(!p)return null;
+  if(MAP2D.anim&&MAP2D.anim.idx===idx){
+    var a=MAP2D.anim,k=Math.min(1,(performance.now()-a.t0)/a.dur);
+    var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    var ca=CITIES[a.from],cb=CITIES[a.to];
+    var bx=cb.x,by=cb.y;
+    if(Math.abs(bx-ca.x)>55)bx+=bx>ca.x?-107:107; /* 跨太平洋走近路 */
+    return {x:ca.x+(bx-ca.x)*e,y:ca.y+(by-ca.y)*e,
+      lift:Math.sin(e*Math.PI)*(a.fly?3.2:1.4)};}
+  var c=CITIES[p.city];return {x:c.x,y:c.y,lift:0};}
+function drawMap2d(){
+  if(!MAP2D.on)return;
+  var cv=$("map2dCanvas"),st=$("stage");
+  if(!cv||!st)return;
+  var w=st.clientWidth||956,h=st.clientHeight||249;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
+    cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+    if(!MAP2D.fitted){map2dFit();MAP2D.fitted=true;}}
+  var g=cv.getContext("2d");if(!g)return;
+  g.setTransform(dpr,0,0,dpr,0,0);
+  var s=MAP2D.scale,now=performance.now();
+  /* 海洋底（底圖載入前） */
+  var grad=g.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,"#14486e");grad.addColorStop(.55,"#1d6a8c");grad.addColorStop(1,"#0d3a5c");
+  g.fillStyle=grad;g.fillRect(0,0,w,h);
+  if(MAP2D.img){
+    var tl=map2dToScreen(MAP2D_EXT.x0,MAP2D_EXT.y0);
+    g.drawImage(MAP2D.img,tl.x,tl.y,
+      (MAP2D_EXT.x1-MAP2D_EXT.x0)*s,(MAP2D_EXT.y1-MAP2D_EXT.y0)*s);
+  }else{
+    g.fillStyle="rgba(255,251,238,.9)";g.font="900 15px 'Noto Sans TC',sans-serif";
+    g.textAlign="center";g.fillText("水彩地圖載入中…",w/2,h/2);}
+  var here=G.players.length&&G.phase!=="setup"?G.players[G.current].city:null;
+  /* 路線 */
+  LINKS.forEach(function(pair){
+    var a=CITIES[pair[0]],b=CITIES[pair[1]];
+    var on=here&&(pair[0]===here||pair[1]===here);
+    g.strokeStyle=on?"rgba(20,150,150,.95)":"rgba(96,68,34,.5)";
+    g.lineWidth=on?2.4:1.3;
+    function seg(x1,y1,x2,y2){
+      var p1=map2dToScreen(x1,y1),p2=map2dToScreen(x2,y2);
+      var mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2-Math.hypot(p2.x-p1.x,p2.y-p1.y)*.06;
+      g.beginPath();g.moveTo(p1.x,p1.y);g.quadraticCurveTo(mx,my,p2.x,p2.y);g.stroke();}
+    if(Math.abs(b.x-a.x)>55){ /* 跨太平洋：兩端接續 */
+      var dir=b.x>a.x?-1:1;
+      seg(a.x,a.y,b.x+dir*107,b.y);seg(a.x-dir*107,a.y,b.x,b.y);
+    }else seg(a.x,a.y,b.x,b.y);});
+  /* 目標選擇高亮 */
+  if(targetMode){
+    targetMode.valid.forEach(function(id){
+      var c=CITIES[id],p=map2dToScreen(c.x,c.y);
+      var r=13+Math.sin(now/160)*3;
+      g.beginPath();g.arc(p.x,p.y,r,0,7);
+      g.strokeStyle="rgba(20,180,180,.95)";g.lineWidth=2.6;g.stroke();});}
+  /* 城市節點 */
+  CITYLIST.forEach(function(c){
+    var p=map2dToScreen(c.x,c.y);
+    if(p.x<-30||p.x>w+30||p.y<-30||p.y>h+30)return;
+    var entries=cityCubeEntries(c.id);
+    var maxN=entries.reduce(function(m,e){return Math.max(m,e.n);},0);
+    var danger=maxN>=3;
+    var flash=MAP2D.flash[c.id]&&now<MAP2D.flash[c.id];
+    var shake=MAP2D.shake[c.id]&&now<MAP2D.shake[c.id];
+    var px=p.x+(shake?Math.sin(now/28)*2.4:0),py=p.y;
+    if(danger){
+      var hr=15+Math.sin(now/170)*4;
+      var hg=g.createRadialGradient(px,py,2,px,py,hr);
+      hg.addColorStop(0,"rgba(255,70,40,.55)");hg.addColorStop(1,"rgba(255,70,40,0)");
+      g.fillStyle=hg;g.beginPath();g.arc(px,py,hr,0,7);g.fill();
+      g.beginPath();g.arc(px,py,hr*.72,0,7);
+      g.strokeStyle="rgba(255,60,35,.9)";g.lineWidth=2;g.stroke();}
+    var r=Math.max(4.2,Math.min(9,s*.58))*(flash?1.35:1);
+    g.beginPath();g.arc(px,py+1.6,r,0,7);g.fillStyle="rgba(60,45,25,.45)";g.fill();
+    g.beginPath();g.arc(px,py,r,0,7);
+    g.fillStyle=c.color==="black"?"#39434d":COLORS[c.color].css;g.fill();
+    g.lineWidth=2;g.strokeStyle=danger?"#ff5a3c":"#fff8e6";g.stroke();
+    g.beginPath();g.arc(px-r*.32,py-r*.36,r*.3,0,7);
+    g.fillStyle="rgba(255,255,255,.75)";g.fill();
+    if(here===c.id){
+      g.beginPath();g.arc(px,py,r+5+Math.sin(now/220)*1.6,0,7);
+      g.strokeStyle="rgba(240,210,74,.95)";g.lineWidth=2.4;g.stroke();}
+  });
+  /* 標籤（優先序避讓，與 3D 版一致：爆發>玩家>研究站>有方塊>重要城市） */
+  var hereSet={},dangerSet={};
+  G.players.forEach(function(pl){hereSet[pl.city]=1;});
+  CITYLIST.forEach(function(c){
+    dangerSet[c.id]=Object.keys(COLORS).some(function(col){
+      return G.cubes[c.id]&&G.cubes[c.id][col]>=3;});});
+  var items=CITYLIST.map(function(c){
+    var entries=cityCubeEntries(c.id);
+    var station=G.stations&&G.stations.indexOf(c.id)>=0;
+    var pri=dangerSet[c.id]?100:(hereSet[c.id]?92:(station?82:
+      (entries.length?72:(MAJOR_CITIES[c.id]?52:20))));
+    var p=map2dToScreen(c.x+(c.lx||0)*.55,c.y+(c.ly||0)*.55);
+    g.font="900 11.5px 'Noto Sans TC',sans-serif";
+    var nameW=g.measureText(c.zh).width;
+    var bw=nameW+14+entries.length*17+(station?17:0)+(dangerSet[c.id]?15:0);
+    return {c:c,x:p.x,y:p.y-13,pri:pri,w:bw,h:17,entries:entries,
+      station:station,danger:dangerSet[c.id],force:pri>=82};})
+    .sort(function(a,b){return b.pri-a.pri;});
+  var shown=[];
+  items.forEach(function(it){
+    if(it.x<-60||it.x>w+60||it.y<-20||it.y>h+20)return;
+    var overlap=shown.some(function(o){
+      return Math.abs(o.x-it.x)<(o.w+it.w)/2+2&&Math.abs(o.y-it.y)<(o.h+it.h)/2+1;});
+    if(!it.force&&overlap&&s<MAP2D.fitScale*1.9)return;
+    shown.push(it);
+    var x=it.x-it.w/2,y=it.y-it.h/2;
+    g.beginPath();
+    if(g.roundRect)g.roundRect(x,y,it.w,it.h,8);else g.rect(x,y,it.w,it.h);
+    g.fillStyle=it.danger?"rgba(120,18,6,.94)":"rgba(255,251,238,.92)";g.fill();
+    g.lineWidth=it.danger?2:1.2;
+    g.strokeStyle=it.danger?"#ff7a55":COLORS[it.c.color].css;g.stroke();
+    var cx=x+7;g.textBaseline="middle";g.textAlign="left";
+    if(it.danger){g.fillStyle="#ffd23c";g.font="900 11px 'Noto Sans TC',sans-serif";
+      g.fillText("⚠",cx,it.y+.5);cx+=15;}
+    if(it.station){
+      g.fillStyle="#fff";g.fillRect(cx,it.y-6,12,12);
+      g.strokeStyle="#0e6b6e";g.lineWidth=1;g.strokeRect(cx,it.y-6,12,12);
+      g.fillStyle="#d63a2a";g.fillRect(cx+4.5,it.y-4.5,3,9);g.fillRect(cx+1.5,it.y-1.5,9,3);
+      cx+=17;}
+    g.fillStyle=it.danger?"#fff":"#2b2118";
+    g.font="900 11.5px 'Noto Sans TC',sans-serif";
+    g.fillText(it.c.zh,cx,it.y+.5);cx+=g.measureText(it.c.zh).width+4;
+    it.entries.forEach(function(e){
+      g.beginPath();g.arc(cx+7,it.y,7.5,0,7);
+      g.fillStyle=e.col==="black"?"#252d35":COLORS[e.col].css;g.fill();
+      g.lineWidth=1.4;g.strokeStyle=e.col==="black"?"#eef6fb":"#fff";g.stroke();
+      g.fillStyle=e.col==="yellow"?"#3a2a02":"#fff";
+      g.font="900 10.5px 'Noto Sans TC',sans-serif";g.textAlign="center";
+      g.fillText(String(e.n),cx+7,it.y+.5);g.textAlign="left";cx+=17;});});
+  /* 玩家小圖示 */
+  var byCity={};
+  G.players.forEach(function(pl,i){
+    var pos=map2dPawnPos(i);if(!pos)return;
+    var key=pl.city;byCity[key]=(byCity[key]||0)+1;
+    var slot=byCity[key]-1;
+    var p=map2dToScreen(pos.x,pos.y-pos.lift);
+    var px=p.x-14+slot*15,py=p.y-20-Math.sin(now/300+i*1.7)*1.2;
+    if(i===G.current&&G.phase!=="setup"){
+      g.beginPath();g.arc(px,py,14+Math.sin(now/200)*2,0,7);
+      g.strokeStyle="rgba(240,210,74,.95)";g.lineWidth=2.6;g.stroke();}
+    g.beginPath();g.arc(px,py,11.5,0,7);
+    g.fillStyle="#fff8e6";g.fill();
+    g.lineWidth=2.4;g.strokeStyle=pl.role.css;g.stroke();
+    var img=MAP2D.roleImgs[pl.role.id];
+    if(img){
+      g.save();g.beginPath();g.arc(px,py,10,0,7);g.clip();
+      g.drawImage(img,px-10,py-13,20,26);g.restore();
+    }else{
+      g.fillStyle=pl.role.css;g.font="900 11px 'Noto Sans TC',sans-serif";
+      g.textAlign="center";g.textBaseline="middle";
+      g.fillText(String(i+1),px,py+.5);g.textAlign="left";}
+    g.beginPath();g.moveTo(px-4,py+10);g.lineTo(px+4,py+10);g.lineTo(px,py+16);
+    g.closePath();g.fillStyle=pl.role.css;g.fill();});
+}
+/* 點城市：快報式移動確認／資訊（與快報共用判定與執行通道） */
+function hideMap2dConfirm(){
+  var box=$("map2dConfirm");if(box){box.className="";box.innerHTML="";}}
+function map2dConfirmBox(title,desc,buttons){
+  var box=$("map2dConfirm");box.className="open";box.innerHTML="";
+  var t=document.createElement("div");t.className="ncTitle";t.textContent=title;box.appendChild(t);
+  var d=document.createElement("div");d.className="ncDesc";d.innerHTML=desc;box.appendChild(d);
+  var row=document.createElement("div");row.className="ncBtns";
+  buttons.forEach(function(bt){
+    var b=document.createElement("button");b.type="button";
+    if(bt.ghost)b.className="ghost";
+    b.textContent=bt.label;
+    b.addEventListener("click",bt.fn);row.appendChild(b);});
+  box.appendChild(row);}
+function map2dCityClicked(cityId){
+  var c=CITIES[cityId];
+  if(targetMode){
+    if(targetMode.valid.has(cityId)){var cb=targetMode.onPick;clearTarget();cb(cityId);}
+    else toast(c.zh+"不是目前可選的目標："+targetMode.hint);
+    return;}
+  var cubeText=Object.keys(COLORS).filter(function(col){return G.cubes[cityId][col]>0;})
+    .map(function(col){return COLORS[col].sym+COLORS[col].zh+" × "+G.cubes[cityId][col];})
+    .join("、")||"無方塊";
+  var pawns=G.players.map(function(p,i){return p.city===cityId?playerLabel(i):null;})
+    .filter(Boolean).join("、");
+  var info=COLORS[c.color].sym+" "+COLORS[c.color].zh+"城市 · "+cubeText+
+    (G.stations.indexOf(cityId)>=0?" · 🏥 研究站":"")+(pawns?"<br>♟ "+pawns:"")+
+    "<br>相鄰："+c.links.map(function(l){return CITIES[l].zh;}).join("、");
+  var here=G.players.length&&G.phase!=="setup"?cur().city:null;
+  if(cityId===here){
+    map2dConfirmBox("📍 "+c.zh+"（目前所在城市）",info+"<br>你就在這座城市，不需要移動。",
+      [{label:"知道了",ghost:true,fn:hideMap2dConfirm}]);return;}
+  var opts=moveOptionsFor(cityId);
+  if(!opts.length){
+    map2dConfirmBox(c.zh,info+"<br><b>本回合無法抵達</b>：駕車距離超過剩餘行動點，且沒有可用的專機方式（直飛卡／包機卡／研究站穿梭）。",
+      [{label:"知道了",ghost:true,fn:hideMap2dConfirm}]);return;}
+  if(!canMoveNow()){
+    map2dConfirmBox(c.zh,info+"<br>可抵達方式："+
+      opts.map(function(o){return o.icon+" "+o.label;}).join("、")+
+      "<br><b>"+esc(moveBlockReason())+"</b>",
+      [{label:"知道了",ghost:true,fn:hideMap2dConfirm}]);return;}
+  var buttons=opts.map(function(o){
+    return {label:"確認移動："+o.icon+" "+o.label,fn:function(){
+      hideMap2dConfirm();confirmNewsMove(cityId,o.method,null);}};});
+  buttons.push({label:"取消",ghost:true,fn:hideMap2dConfirm});
+  map2dConfirmBox("前往 "+c.zh+"？",info+"<br>"+
+    opts.map(function(o){return o.icon+" "+o.desc;}).join("<br>")+
+    "<br>剩餘行動：<b>"+G.actions+"</b>。確認後棋子將移動並扣除行動／棄卡。",
+    buttons);
+  sfx("card");}
+/* 2D 手勢：單指平移、雙指捏合縮放＋平移、滾輪縮放、輕點選城 */
+function bindMap2dPointer(){
+  var el=$("map2dCanvas");if(!el)return;
+  var pointers={},downAt=null,maxPtr=0,dragging=false,lastPinch=0,lastMid=null;
+  var TAP_PX=9;
+  function ptrCount(){return Object.keys(pointers).length;}
+  function stagePos(e){
+    var rect=el.getBoundingClientRect();
+    if(isRotated()){
+      var cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+      var lw=rect.height,lh=rect.width;
+      return {x:((e.clientY-cy)+lw/2)/frameScale(),y:(-(e.clientX-cx)+lh/2)/frameScale()};}
+    return {x:(e.clientX-rect.left)/frameScale(),y:(e.clientY-rect.top)/frameScale()};}
+  el.addEventListener("contextmenu",function(e){e.preventDefault();});
+  el.addEventListener("pointerdown",function(e){
+    try{el.setPointerCapture(e.pointerId);}catch(err){}
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    if(ptrCount()===1){downAt={x:e.clientX,y:e.clientY,t:Date.now()};maxPtr=1;dragging=false;}
+    maxPtr=Math.max(maxPtr,ptrCount());
+    if(ptrCount()===2){var ids=Object.keys(pointers),p1=pointers[ids[0]],p2=pointers[ids[1]];
+      lastPinch=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+      lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
+    else{lastPinch=0;lastMid=null;}});
+  el.addEventListener("pointermove",function(e){
+    var prev=pointers[e.pointerId];if(!prev)return;
+    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var p1=pointers[ids[0]],p2=pointers[ids[1]];
+      var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+      var mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+      if(lastPinch&&d>0){
+        var sp=stagePos({clientX:mid.x,clientY:mid.y});
+        map2dZoomAt(sp.x,sp.y,d/lastPinch);}
+      if(lastMid){var md=remapDelta(mid.x-lastMid.x,mid.y-lastMid.y);
+        MAP2D.ox+=md.x;MAP2D.oy+=md.y;map2dClamp();}
+      lastPinch=d;lastMid=mid;return;}
+    if(ids.length>2||!downAt)return;
+    if(!dragging){
+      if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<=TAP_PX)return;
+      dragging=true;hideMap2dConfirm();}
+    var rd=remapDelta(dx,dy);
+    MAP2D.ox+=rd.x;MAP2D.oy+=rd.y;map2dClamp();});
+  function up(e){
+    var wasTap=downAt&&maxPtr===1&&!dragging&&Date.now()-downAt.t<600&&
+      (e.button===0||e.pointerType!=="mouse");
+    delete pointers[e.pointerId];
+    if(ptrCount()===2){var ids=Object.keys(pointers),p1=pointers[ids[0]],p2=pointers[ids[1]];
+      lastPinch=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+      lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
+    else if(ptrCount()<2){lastPinch=0;lastMid=null;}
+    if(ptrCount()===1){
+      var rest=pointers[Object.keys(pointers)[0]];
+      downAt={x:rest.x,y:rest.y,t:Date.now()};dragging=false;}
+    if(!ptrCount()){downAt=null;dragging=false;}
+    if(wasTap){
+      var sp=stagePos(e),best=null,bestD=36;
+      CITYLIST.forEach(function(c){
+        var p=map2dToScreen(c.x,c.y);
+        var dd=Math.hypot(p.x-sp.x,p.y-sp.y);
+        if(dd<bestD){bestD=dd;best=c.id;}});
+      if(best)map2dCityClicked(best);
+      else hideMap2dConfirm();}}
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  el.addEventListener("wheel",function(e){e.preventDefault();
+    var sp=stagePos(e);
+    map2dZoomAt(sp.x,sp.y,e.ctrlKey?Math.exp(-e.deltaY*.01):(e.deltaY>0?.9:1.1));},
+    {passive:false});}
+$("btnMapToggle").addEventListener("click",function(){toggleMap2d();});
+bindMap2dPointer();
+try{if(localStorage.getItem("pandemic-map2d")==="1")toggleMap2d(true);}catch(e){}
+
 /* ================= 啟動 ================= */
 buildHelp();buildGallery();buildRolePick();buildProgress();initNetUI();
 try{initGL();previewScene();setCam("pan");}catch(e){
@@ -7126,7 +7530,9 @@ window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES
   joinVoice:joinVoice,leaveVoice:leaveVoice,setUiMode:setUiMode,
   moveOptionsFor:moveOptionsFor,openNews:openNews,executeNewsMove:executeNewsMove,
   dangerCities:dangerCities,infectionPhase:infectionPhase,
-  playInfectionFx:playInfectionFx,resolveEpidemic:resolveEpidemic};
+  playInfectionFx:playInfectionFx,resolveEpidemic:resolveEpidemic,
+  toggleMap2d:toggleMap2d,map2d:function(){return MAP2D;},
+  map2dCityClicked:map2dCityClicked,drawMap2d:drawMap2d};
 window.__gameReady=true;
 if(window.__earlyTaps&&window.__earlyTaps.length){
   var earlyTaps=window.__earlyTaps;window.__earlyTaps=[];
