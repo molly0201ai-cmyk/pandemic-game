@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.18-13";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000){r.style.display="flex";r.style.pointerEvents="auto";}},500);</script>
+<script>window.APP_VERSION="2026.12.19-1";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000){r.style.display="flex";r.style.pointerEvents="auto";}},500);</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -1512,7 +1512,7 @@ setInterval(upd,600);upd();
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-13</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-1</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -2082,7 +2082,13 @@ var cam={az:0,pol:0.92,dist:118,tx:0,tz:2,mode:"pan"};
 var MAP2D={on:false,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
   roleImgs:{},flash:{},shake:{},anim:null,looping:false};
 var tweens=[];
-function tween(dur,fn){return new Promise(function(res){tweens.push({t:0,dur:REDUCED?Math.min(dur,80):dur,fn:fn,res:res});});}
+function tween(dur,fn){return new Promise(function(res){
+  var d=REDUCED?Math.min(dur,80):dur,tw={t:0,dur:d,fn:fn,res:res,t0:performance.now(),done:false};
+  tw.finish=function(){if(tw.done)return;tw.done=true;var i=tweens.indexOf(tw);if(i>=0)tweens.splice(i,1);
+    try{fn(1);}catch(e){}res();};
+  /* 逾時保險：rAF 被節流/暫停（切換 App、省電）時動畫不卡死結算 */
+  tw.timer=setTimeout(tw.finish,d+400);
+  tweens.push(tw);});}
 function mat(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?.55:rough,metalness:metal||0});}
 function canvasTex(w,h,draw){var c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
   var t=new THREE.CanvasTexture(c);t.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;return t;}
@@ -2191,10 +2197,10 @@ function refreshCityLabels(){
 /* 感染落點：標籤放大閃爍（數字已先跳增）；爆發：標籤震動 */
 function flashCityLabel(cityId,color){
   if(MAP2D.on){MAP2D.flash[cityId]=performance.now()+520;
-    return tween(460,function(){});}
+    return tween(340,function(){});}
   var lab=labelSprites[cityId];if(!lab)return Promise.resolve();
   lab.visible=true;
-  return tween(460,function(k){
+  return tween(340,function(k){
     lab.userData.pop=1+Math.sin(k*Math.PI)*.38;
     var f=1-Math.sin(k*Math.PI)*.45;
     lab.material.color.setRGB(1,f,f);
@@ -2207,7 +2213,7 @@ function shakeCityLabel(cityId){
 function outbreakRipple(cityId){
   if(MAP2D.on){CITIES[cityId].links.forEach(function(nb){
       MAP2D.flash[nb]=performance.now()+620;});
-    return tween(560,function(){});}
+    return tween(400,function(){});}
   if(!GLOW_TEX||!fxGroup)return Promise.resolve();
   var jobs=CITIES[cityId].links.map(function(nb){
     var idx=-1;
@@ -2219,7 +2225,7 @@ function outbreakRipple(cityId){
     var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW_TEX,color:0xff4a30,
       transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
     sp.scale.set(2.6,2.6,1);sp.renderOrder=15;fxGroup.add(sp);
-    return tween(560,function(k){
+    return tween(400,function(k){
       var pt=curve.getPoint(flip?1-k:k);
       sp.position.set(pt.x,pt.y+.5,pt.z);
       var sc=2.2+k*2.4;sp.scale.set(sc,sc,1);sp.material.opacity=.95*(1-k*.55);
@@ -2633,10 +2639,10 @@ function initGL(){
   var clock=new THREE.Clock();
   (function loop(){requestAnimationFrame(loop);
     try{var dt=Math.min(clock.getDelta(),.05),now=performance.now()/1000;
-      for(var i=tweens.length-1;i>=0;i--){var tw=tweens[i];tw.t+=dt*1000;
-        var k=Math.min(1,tw.t/tw.dur);
+      for(var i=tweens.length-1;i>=0;i--){var tw=tweens[i];
+        var k=Math.min(1,(performance.now()-tw.t0)/tw.dur);
         try{tw.fn(k);}catch(te){k=1;}
-        if(k>=1){tweens.splice(i,1);tw.res();}}
+        if(k>=1){clearTimeout(tw.timer);tw.finish();}}
       Object.keys(highlightRings).forEach(function(id){var r=highlightRings[id];
         if(r.material.opacity>0){var s=1+Math.sin(now*5)*.13;r.scale.set(s,s,1);r.material.opacity=.65+Math.sin(now*5)*.3;}});
       /* 職業角色等待（idle）動作：呼吸起伏（腳底不離地）＋輕微搖擺
@@ -3464,20 +3470,21 @@ function particlesAt(cityId,colorHex,count,spread,up){
     for(var i=0;i<n;i++){arr[i*3]+=vel[i][0]*.016;arr[i*3+1]+=vel[i][1]*.016-k*.14;arr[i*3+2]+=vel[i][2]*.016;}
     geo.attributes.position.needsUpdate=true;pts.material.opacity=1-k;
   }).then(function(){fxGroup.remove(pts);geo.dispose();});}
-function shockwave(cityId,colorHex,maxR){
+function shockwave(cityId,colorHex,maxR,durMs){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"shock",city:cityId,color:colorHex,maxR:maxR});
   if(!fxGroup)return Promise.resolve();
   var c=CITIES[cityId],w=W(c.x,c.y);
   var ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),
     new THREE.MeshBasicMaterial({color:colorHex||0xe05545,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.position.set(w.x,LAND_TOP+.12,w.z);fxGroup.add(ring);
-  return tween(780,function(k){var r=1+k*(maxR||13);ring.scale.set(r,r,1);ring.material.opacity=.95*(1-k);})
+  return tween(durMs||560,function(k){var r=1+k*(maxR||13);ring.scale.set(r,r,1);ring.material.opacity=.95*(1-k);})
     .then(function(){fxGroup.remove(ring);});}
 function dropCubeFx(cityId,color){
   /* 感染落點動畫：標籤閃爍放大＋小波紋（數字跳增由狀態更新呈現） */
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"drop",city:cityId,color:color});
+  if(typeof settleFxFast==="function"&&settleFxFast())return Promise.resolve();
   return Promise.all([flashCityLabel(cityId,color),
-    shockwave(cityId,COLORS[color].hex,4.5)]);}
+    shockwave(cityId,COLORS[color].hex,4.5,260)]);}
 function animatePawn(playerIdx,fromId,toId,fly){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"pawn",idx:playerIdx,from:fromId,to:toId,fly:!!fly});
   if(MAP2D.on){
@@ -3793,6 +3800,13 @@ function medicAutoClear(silent){
       if(!silent){particlesAt(med.city,COLORS[col].hex,40);sfx("treat");}
       checkEradication(col);}});}
 /* ===== 方塊放置／爆發（連鎖） ===== */
+/* 結算特效時間預算：連鎖爆發再長也不長時間鎖住操作。
+   預算內正常播動畫；超過後特效即時完成（狀態與紀錄照常）。 */
+var __settleFxT0=0,__settleOutbreakFx=0;
+function settleFxBegin(){__settleFxT0=Date.now();__settleOutbreakFx=0;}
+function settleFxFast(){
+  return (typeof infectFxSkip!=="undefined"&&infectFxSkip)||
+    (__settleFxT0&&Date.now()-__settleFxT0>5000);}
 async function placeCube(cityId,color,visited){
   if(G.over)return;
   if(G.cures[color]===2){logMsg(COLORS[color].zh+"疾病已根除，"+CITIES[cityId].zh+"不放置方塊。");return;}
@@ -3804,7 +3818,10 @@ async function placeCube(cityId,color,visited){
     sfx("boom");logMsg("💥 <b>"+CITIES[cityId].zh+"爆發！</b>（第 "+G.outbreaks+" / 8 次）"+COLORS[color].zh+"疾病蔓延至相鄰城市。");
     toast("💥 "+CITIES[cityId].zh+"爆發！（"+G.outbreaks+"/8）");
     shakeCityLabel(cityId);
-    await Promise.all([shockwave(cityId,0xe05545,15),outbreakRipple(cityId)]);
+    __settleOutbreakFx++;
+    if(__settleOutbreakFx<=2&&!settleFxFast())
+      await Promise.all([shockwave(cityId,0xe05545,15),outbreakRipple(cityId)]);
+    else{shockwave(cityId,0xe05545,15);outbreakRipple(cityId);}
     particlesAt(cityId,0xe05545,60,12,10);
     if(G.outbreaks>=8){gameOver(false,"爆發已達 8 次，疫情全面失控。");return;}
     var neighbors=CITIES[cityId].links.slice();
@@ -3813,9 +3830,9 @@ async function placeCube(cityId,color,visited){
   if(G.supply[color]<=0){gameOver(false,COLORS[color].zh+"疾病方塊供應耗盡。");return;}
   G.cubes[cityId][color]++;G.supply[color]--;
   logMsg(CITIES[cityId].zh+"新增 1 個"+COLORS[color].zh+"方塊（現有 "+G.cubes[cityId][color]+" 個）。");
-  refreshCubes();renderSupply(); /* 標籤數字先跳增，再閃爍 */
+  if(!settleFxFast())refreshCubes();renderSupply(); /* 標籤數字先跳增，再閃爍 */
   sfx("cube");await dropCubeFx(cityId,color);
-  medicAutoClear();refreshCubes();}
+  medicAutoClear();if(!settleFxFast())refreshCubes();}
 async function infectCity(cityId,count){
   var color=CITIES[cityId].color;
   for(var i=0;i<count;i++){await placeCube(cityId,color,{});if(G.over)return;}}
@@ -4029,12 +4046,23 @@ function fitHandCards(box){
     c.style.marginLeft=i>0?(-overlap)+"px":"0";
     c.style.zIndex=i+1;});}
 function renderLog(){
-  $("logList").innerHTML=G.log.length?G.log.map(function(l){return "<li>"+l+"</li>";}).join(""):
+  $("logList").innerHTML=G.log.length?G.log.slice(-80).map(function(l){return "<li>"+l+"</li>";}).join(""):
     "<li>尚無紀錄。</li>";}
-function renderAll(){updateRouteGlow();renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
+var __renderQueued=false;
+function renderAll(){
+  /* 同一幀內多次呼叫合併為一次，避免結算逐顆方塊全量重繪 */
+  if(__renderQueued)return;__renderQueued=true;
+  var run=function(){__renderQueued=false;renderAllNow();};
+  if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,16);}
+function renderAllNow(){updateRouteGlow();renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
   if(MAP2D.on)drawMap2d();
   refreshPawns();refreshCubes();refreshStations();updateMarkers();
   updateInstruct();
+  if(NET.mode==="host"&&NET.started)netScheduleState();}
+function renderSettlementStep(){
+  /* 結算中每顆方塊只更新必要資訊，不重建手牌/玩家/紀錄 DOM */
+  renderStatus();updateNewsFab();updateMarkers();renderSupply();
+  if(MAP2D.on)drawMap2d();else{refreshCubes();}
   if(NET.mode==="host"&&NET.started)netScheduleState();}
 function updateInstruct(){
   if(G.over){setInstruct("遊戲結束",G.win?"四種解藥研發完成，世界得救了！":"疫情失控。可查看紀錄，或重新開始再挑戰。",!G.win);return;}
@@ -4981,14 +5009,14 @@ async function endActionPhase(){
   if(G.phase!=="action"||G.busy)return;
   clearTarget();G.phase="draw";G.busy=true;renderAll();
   setInstruct("抽牌階段","玩家 "+(G.current+1)+" 從玩家牌堆抽 2 張卡…");
-  await sleep(450);
+  await sleep(250);
   for(var i=0;i<2;i++){
     if(G.over){G.busy=false;return;}
     if(!G.playerDeck.length){G.busy=false;
       gameOver(false,"玩家牌堆已抽完，時間耗盡。");return;}
     var card=G.playerDeck.pop();sfx("card");
     flyCardFx(cardArt(card),$("chipPlayerDeck"));
-    await sleep(620);
+    await sleep(380);
     if(card.type==="epidemic"){await resolveEpidemic();}
     else{cur().hand.push(card);
       logMsg("玩家 "+(G.current+1)+" 抽到「"+cardName(card)+"」"+(card.type==="event"?"事件卡":"卡")+"。");
@@ -4998,18 +5026,19 @@ async function endActionPhase(){
   if(cur().hand.length>7){await enforceHandLimit();if(G.over)return;}
   await infectionPhase();}
 async function resolveEpidemic(){
+  settleFxBegin();
   G.stats.epidemics++;
   if(NET.mode==="host")netBroadcastFx({fx:"epi",show:true});
   $("epiFlash").style.display="flex";sfx("epi");
   logMsg("🦠 <b>流行病爆發！</b>（第 "+G.stats.epidemics+" 次）");
-  await sleep(1500);$("epiFlash").style.display="none";
+  await sleep(1000);$("epiFlash").style.display="none";
   if(NET.mode==="host")netBroadcastFx({fx:"epi",show:false});
   /* 1 感染速率上升 */
   if(G.rateIdx<RATES.length-1)G.rateIdx++;
   updateMarkers();renderStatus();
   logMsg("1️⃣ 感染速率上升至 <b>"+RATES[G.rateIdx]+"</b>。");
   toast("感染速率上升至 "+RATES[G.rateIdx]);
-  await sleep(650);
+  await sleep(400);
   /* 2 感染：牌堆底 1 張放 3 方塊 */
   if(G.infectionDeck.length){
     var bottom=G.infectionDeck.shift();
@@ -5017,7 +5046,7 @@ async function resolveEpidemic(){
     logMsg("2️⃣ 感染："+CITIES[bottom].zh+"放置 3 個"+COLORS[CITIES[bottom].color].zh+"方塊。");
     renderAll();
     await playInfectionFx([{id:bottom,count:3}],
-      async function(c){await infectCity(c.id,3);renderAll();},
+      async function(c){await infectCity(c.id,3);renderSettlementStep();},
       "🦠 流行病感染 · "+CITIES[bottom].zh+"放 3 方塊");
     if(G.over)return;}
   /* 3 加劇：棄牌堆洗勻放回頂部 */
@@ -5026,7 +5055,7 @@ async function resolveEpidemic(){
   logMsg("3️⃣ 加劇：感染棄牌堆洗勻後放回牌堆頂（共 "+G.infectionDiscard.length+" 張）。");
   G.infectionDiscard=[];
   toast("加劇：感染棄牌洗回牌堆頂");
-  sfx("card");renderAll();await sleep(650);}
+  sfx("card");renderAll();await sleep(400);}
 /* ===== 感染抽卡動畫：中央翻牌展示 → 逐張飛向城市 → 方塊落下 =====
    一次抽全部張數並排翻開，點按任意處跳過（加速）；動畫期間覆蓋層
    鎖定操作。連線時 host 廣播 infectShow，各玩家同步看到同一動畫，
@@ -5074,11 +5103,11 @@ async function playInfectionFx(cards,onLand,title){
   box.classList.add("open");
   try{
   sfx("card");
-  await sleepFx(420);
+  await sleepFx(260);
   for(var i=0;i<els.length;i++){
     els[i].classList.add("flipped");sfx("card");
-    await sleepFx(300);}
-  await sleepFx(950); /* 中央並排展示，讓玩家看清感染城市 */
+    await sleepFx(170);}
+  await sleepFx(600); /* 中央並排展示，讓玩家看清感染城市 */
   /* 全部轉絕對定位（避免逐張飛走時其餘卡片跳位），再逐張飛向城市 */
   var offs=els.map(function(el){return frameOffset(el);});
   els.forEach(function(el,k){
@@ -5089,13 +5118,13 @@ async function playInfectionFx(cards,onLand,title){
     var el=els[j],c=cards[j];
     var target=cityFramePos(c.id);
     el.style.transition=infectFxSkip?"all .12s ease":
-      "all .68s cubic-bezier(.3,.7,.3,1)";
+      "all .38s cubic-bezier(.3,.7,.3,1)";
     void el.offsetWidth;
     el.style.left=(target.x-56)+"px";
     el.style.top=(target.y-78)+"px";
     el.style.transform="scale(.22) rotate(-6deg)";
     el.style.opacity=".92";
-    await sleepFx(700);
+    await sleepFx(380);
     el.style.opacity="0";
     if(onLand)await onLand(c); /* 方塊落下／爆發 */
     else await sleepFx(240);
@@ -5107,6 +5136,7 @@ async function playInfectionFx(cards,onLand,title){
 $("infectFx").addEventListener("pointerdown",function(){infectFxSkip=true;});
 async function infectionPhase(){
   if(G.over)return;
+  settleFxBegin();
   G.phase="infect";G.busy=true;renderAll();
   if(G.quietNight){G.quietNight=false;
     setInstruct("感染階段","🌙 寧靜的夜晚：跳過本次感染階段。");
@@ -5115,7 +5145,7 @@ async function infectionPhase(){
     G.busy=false;await nextTurn();return;}
   var n=RATES[G.rateIdx];
   setInstruct("感染階段","依感染速率翻開 "+n+" 張感染卡，各放置 1 個方塊…",true);
-  await sleep(400);
+  await sleep(200);
   /* 一次抽全部張數，中央翻牌展示後逐張飛向城市放方塊 */
   var ids=[];
   for(var i=0;i<n;i++){
@@ -5124,7 +5154,8 @@ async function infectionPhase(){
     logMsg("🦠 感染卡：<b>"+CITIES[id].zh+"</b>（"+COLORS[CITIES[id].color].zh+"）放置 1 個方塊。");}
   renderAll();
   await playInfectionFx(ids.map(function(x){return {id:x,count:1};}),
-    async function(c){await infectCity(c.id,1);renderAll();});
+    async function(c){await infectCity(c.id,1);renderSettlementStep();});
+  renderAll();
   G.busy=false;
   if(!G.over)await nextTurn();}
 async function nextTurn(){
@@ -5136,7 +5167,7 @@ async function nextTurn(){
   medicAutoClear();
   renderAll();
   if(cam.mode==="follow")setCam("follow");
-  await banner(playerLabel(G.current)+" 的回合",cur().role.zh+" · 在"+CITIES[cur().city].zh+" · 4 個行動",1100);
+  await banner(playerLabel(G.current)+" 的回合",cur().role.zh+" · 在"+CITIES[cur().city].zh+" · 4 個行動",800);
   renderAll();}
 /* ================= 事件卡 ================= */
 /* ================= 手牌檢視：翻開的書本 =================
