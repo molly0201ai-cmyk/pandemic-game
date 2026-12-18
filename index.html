@@ -1054,6 +1054,33 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   display:none!important;pointer-events:none!important}
 #banner,#epiFlash,#toast,#rotateHint,#cityTip,#supplyMini,#errBox,.flycard{
   pointer-events:none!important}
+
+/* ===== 遊戲內橫式虛擬鍵盤（英數輸入，取代直式系統鍵盤） ===== */
+#vkbWrap{position:absolute;inset:0;z-index:220;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(4,10,18,.66)}
+#vkbWrap.open{display:flex}
+#vkbSheet{width:min(880px,100%);background:linear-gradient(170deg,#10263d,#0a1a2b);
+  border:1.5px solid #c9a227;border-bottom:none;border-radius:16px 16px 0 0;
+  padding:10px 14px 12px;box-shadow:0 -18px 50px rgba(0,0,0,.6)}
+#vkbHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#vkbTitle{font-size:14px;font-weight:900;color:#f0d27a;white-space:nowrap}
+#vkbDisplay{flex:1;min-width:0;background:#0d2136;border:1.5px solid #35c2c6;border-radius:9px;
+  color:#fff;font-size:24px;font-weight:900;letter-spacing:4px;padding:5px 12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:42px}
+#vkbDisplay .vkbCaret{color:#35c2c6;animation:vkbBlink 1s steps(1) infinite}
+@keyframes vkbBlink{50%{opacity:0}}
+#vkbNote{font-size:12px;color:#9db0c0;font-weight:700;white-space:nowrap}
+.vkbRow{display:flex;gap:6px;margin-bottom:6px}
+.vkbKey{flex:1;min-height:48px;font-size:20px;font-weight:800;color:#eef3f7;
+  background:#16324f;border:1px solid #2c4d6e;border-radius:9px;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.vkbKey:active{background:#35c2c6;color:#06222b}
+.vkbKey.wide{flex:1.6;font-size:16px}
+.vkbKey.done{background:#c9a227;color:#231a02;border-color:#f0d27a}
+.vkbKey.cancel{background:#3a2430;color:#ffb59d}
+.vkbKey.on{background:#35c2c6;color:#06222b}
+.nickHint{display:none;font-size:12px;color:#9fe8e4;font-weight:700;margin-top:4px;line-height:1.5}
+body.rotated .nickHint{display:block}
 </style>
 </head>
 <body>
@@ -1439,6 +1466,19 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   <div id="infectFxTitle">感染階段</div>
   <div id="infectFxCards"></div>
   <div id="infectFxHint">點按任意處跳過動畫</div>
+</div>
+
+<!-- 遊戲內橫式虛擬鍵盤 -->
+<div id="vkbWrap" role="dialog" aria-label="橫式虛擬鍵盤">
+  <div id="vkbSheet">
+    <div id="vkbHead">
+      <span id="vkbTitle">輸入團號</span>
+      <div id="vkbDisplay" aria-live="polite"></div>
+      <span id="vkbNote"></span>
+    </div>
+    <div id="vkbRows"></div>
+    <div class="vkbRow" id="vkbBottom"></div>
+  </div>
 </div>
 </div><!-- /frame：鎖定比例舞台 -->
 
@@ -6625,6 +6665,137 @@ if(window.__earlyTaps&&window.__earlyTaps.length){
     setTimeout(function(){
       if(document.contains(q.el)&&!q.el.disabled)q.el.click();
     },80+i*120);});}
+</script>
+
+<script>
+/* ===== 遊戲內橫式虛擬鍵盤 =====
+   網頁無法強制系統鍵盤方向：模擬橫屏時直拿手機，系統鍵盤仍是直式。
+   英數輸入（團號、邀請/回覆代碼）改用遊戲內橫式鍵盤，不喚起系統鍵盤；
+   暱稱/聊天/搜尋需中文輸入法，保留系統鍵盤並提示橫拿。 */
+(function(){
+  "use strict";
+  var coarse = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches)
+    || ("ontouchstart" in window);
+  var wrap=document.getElementById("vkbWrap");
+  var disp=document.getElementById("vkbDisplay");
+  var title=document.getElementById("vkbTitle");
+  var note=document.getElementById("vkbNote");
+  var rowsBox=document.getElementById("vkbRows");
+  var bottomBox=document.getElementById("vkbBottom");
+  var target=null, buf="", original="", mode="room", shift=true;
+
+  function render(){
+    var shown = buf.length>22 ? "…"+buf.slice(-22) : buf;
+    disp.innerHTML="";
+    disp.appendChild(document.createTextNode(shown||" "));
+    var c=document.createElement("span");c.className="vkbCaret";c.textContent="▌";
+    disp.appendChild(c);
+    note.textContent = mode==="room" ? "團號 6 碼，自動大寫"
+      : "代碼請用「貼上」";
+  }
+  function key(label,cls,fn){
+    var b=document.createElement("button");
+    b.type="button";b.className="vkbKey"+(cls?" "+cls:"");b.textContent=label;
+    b.setAttribute("aria-label",label);
+    b.addEventListener("click",function(e){e.preventDefault();fn();});
+    return b;
+  }
+  function typeChar(ch){
+    if(mode==="room"){
+      if(/^[A-Za-z0-9]+$/.test(buf) && buf.length>=10) return;
+      buf+=ch.toUpperCase();
+    }else{
+      buf+= shift?ch.toUpperCase():ch.toLowerCase();
+    }
+    render();
+  }
+  function buildKeys(){
+    rowsBox.innerHTML="";bottomBox.innerHTML="";
+    ["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].forEach(function(row,i){
+      var r=document.createElement("div");r.className="vkbRow";
+      if(i===3 && mode!=="room"){
+        var sh=key(shift?"⇧ 大寫":"⇧ 小寫","wide"+(shift?" on":""),function(){
+          shift=!shift;buildKeys();render();});
+        r.appendChild(sh);
+      }
+      row.split("").forEach(function(ch){
+        r.appendChild(key(ch,"",function(){typeChar(ch);}));
+      });
+      if(i===3){
+        r.appendChild(key("⌫ 刪除","wide",function(){buf=buf.slice(0,-1);render();}));
+      }
+      rowsBox.appendChild(r);
+    });
+    bottomBox.appendChild(key("取消","wide cancel",close));
+    bottomBox.appendChild(key("📋 貼上","wide",pasteClip));
+    bottomBox.appendChild(key("清除","wide",function(){buf="";render();}));
+    bottomBox.appendChild(key("⌨ 系統鍵盤","wide",useSystemKb));
+    bottomBox.appendChild(key("完成 ✓","wide done",done));
+  }
+  function pasteClip(){
+    function fail(){note.textContent="無法讀取剪貼簿，請用「系統鍵盤」長按貼上";}
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        if(t){buf=(mode==="room"&&/^[A-Za-z0-9\s-]+$/.test(t)&&t.length<=12)
+          ? t.toUpperCase().replace(/[^A-Z0-9]/g,"") : t;render();}
+        else fail();
+      },fail);
+    }else fail();
+  }
+  function useSystemKb(){
+    if(!target)return;
+    var t=target;close();
+    t.removeAttribute("readonly");t.removeAttribute("inputmode");
+    t.focus();
+  }
+  function open(el,m,label){
+    target=el;mode=m;original=el.value||"";buf=original;shift=true;
+    title.textContent=label;
+    buildKeys();render();
+    wrap.classList.add("open");
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  }
+  function close(){wrap.classList.remove("open");target=null;}
+  function done(){
+    if(!target){close();return;}
+    var t=target;
+    t.value = mode==="room" && /^[A-Za-z0-9]+$/.test(buf)
+      ? buf.toUpperCase() : buf;
+    close();
+    t.dispatchEvent(new Event("input",{bubbles:true}));
+    t.dispatchEvent(new Event("change",{bubbles:true}));
+    if(t.id==="replyInput")t.dispatchEvent(new Event("paste",{bubbles:true}));
+  }
+  wrap.addEventListener("click",function(e){if(e.target===wrap)close();});
+
+  function bind(id,m,label){
+    var el=document.getElementById(id);if(!el)return;
+    if(coarse){
+      el.setAttribute("readonly","");
+      el.setAttribute("inputmode","none");
+    }
+    el.addEventListener("click",function(){
+      if(coarse)open(el,m,label);
+    });
+    el.addEventListener("focus",function(){
+      if(coarse && !wrap.classList.contains("open"))open(el,m,label);
+    });
+  }
+  bind("inviteInput","room","輸入團號");
+  bind("replyInput","code","貼上回覆代碼");
+
+  /* 暱稱需中文輸入法：保留系統鍵盤，直拿時提示橫拿 */
+  var nick=document.getElementById("nickInput");
+  if(nick&&nick.parentNode){
+    var hint=document.createElement("span");
+    hint.className="nickHint";
+    hint.textContent="📱 建議將手機橫拿，系統鍵盤會跟著變橫式（中文輸入不受影響）";
+    nick.parentNode.appendChild(hint);
+  }
+  window.__vkb={open:open,close:close,done:done,
+    state:function(){return{open:wrap.classList.contains("open"),buf:buf,mode:mode};},
+    type:typeChar,back:function(){buf=buf.slice(0,-1);render();}};
+})();
 </script>
 </body>
 </html>
