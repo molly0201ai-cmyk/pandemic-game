@@ -18,7 +18,38 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-1";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000){r.style.display="flex";r.style.pointerEvents="auto";}},500);</script>
+<script>window.APP_VERSION="2026.12.19-2";
+/* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
+(function(){
+var KEY="pandemic-error-log",MAX=20;
+function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+function phase(){try{if(window.G&&G.phase)return G.phase+(G.turn?" 回合"+G.turn:"")+(typeof G.actions==="number"?" 行動"+G.actions:"");}catch(e){}
+ var st=document.getElementById("setup");return st&&st.classList.contains("open")?"setup(開始頁)":"boot(載入中)";}
+window.__errLogRead=read;
+window.__errLogAdd=function(msg,stack){
+ try{
+  var now=new Date(),list=read(),last=list[list.length-1];
+  if(last&&last.msg===msg&&now-new Date(last.t)<3000){last.n=(last.n||1)+1;last.t=now.toISOString();}
+  else list.push({t:now.toISOString(),v:window.APP_VERSION||"?",msg:String(msg||"未知錯誤").slice(0,500),
+    stack:String(stack||"").slice(0,1500),phase:phase(),n:1});
+  while(list.length>MAX)list.shift();
+  localStorage.setItem(KEY,JSON.stringify(list));
+  if(window.__errLogRefresh)window.__errLogRefresh();
+ }catch(e){}
+};
+window.addEventListener("error",function(e){
+ var msg=e.message||(e.target&&e.target.src?"資源載入失敗: "+e.target.src:e.type);
+ window.__errLogAdd(msg,e.error&&e.error.stack);
+},true);
+window.addEventListener("unhandledrejection",function(e){
+ var r=e.reason;window.__errLogAdd("未處理的 Promise 拒絕: "+(r&&r.message||r),r&&r.stack);
+});
+window.__errLogText=function(){
+ var list=read();if(!list.length)return"（目前沒有錯誤紀錄）";
+ return list.map(function(x,i){return "#"+(i+1)+" ["+x.t+"] 版本 "+x.v+" 階段 "+x.phase+(x.n>1?" ×"+x.n:"")+"\n"+x.msg+(x.stack?"\n"+x.stack:"");}).join("\n\n");
+};
+})();
+document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000){r.style.display="flex";r.style.pointerEvents="auto";}},500);</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -1349,7 +1380,7 @@ function upd(){
   " scale="+(getComputedStyle(document.documentElement).getPropertyValue("--frameScale")||"").trim()+
   "\ntf="+tf+
   "\nlast="+last+" xy="+lastXY+" tgt="+lastTarget+" hit="+lastHit+
-  "\ncnt="+JSON.stringify(counts);}
+  "\ncnt="+JSON.stringify(counts)+" errs="+(window.__errLogRead?window.__errLogRead().length:0);}
 window.__diagUpd=upd;
 ["touchstart","touchend","pointerdown","pointerup","click"].forEach(function(ev){
  document.addEventListener(ev,function(e){
@@ -1512,7 +1543,7 @@ setInterval(upd,600);upd();
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-1</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-2</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -1560,9 +1591,52 @@ setInterval(upd,600);upd();
     </div>
   </div>
   <div class="rolePick" id="rolePick" style="display:none"></div>
-  <div class="closeRow"><button type="button" class="ghostbtn btnFullscreen" title="全螢幕並鎖定橫屏（Android 支援；iPhone 請關閉方向鎖定後橫拿）">⛶ 全螢幕橫屏</button><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
+  <div class="closeRow"><button type="button" class="ghostbtn" id="btnErrLog">🧾 錯誤紀錄</button><button type="button" class="ghostbtn btnFullscreen" title="全螢幕並鎖定橫屏（Android 支援；iPhone 請關閉方向鎖定後橫拿）">⛶ 全螢幕橫屏</button><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
 </div></div>
 
+
+
+<!-- 錯誤紀錄查看 -->
+<div class="overlay" id="errLogOverlay" style="z-index:300"><div class="sheet" style="max-width:min(860px,100%);display:flex;flex-direction:column;max-height:100%">
+  <h2>🧾 錯誤紀錄</h2>
+  <p style="margin:2px 0 8px;opacity:.85">錯誤會自動保存在這台裝置（最近 20 筆，含時間、版本、階段與堆疊）。複製後貼給 Muse 即可協助排查。</p>
+  <pre id="errLogPre" style="flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.35);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55;margin:0;min-height:120px"></pre>
+  <div class="closeRow" style="margin-top:10px">
+    <button type="button" class="ghostbtn" id="btnErrLogClear">清除紀錄</button>
+    <button type="button" class="ghostbtn" id="btnErrLogCopy">📋 複製全部</button>
+    <button type="button" class="bigbtn" id="btnErrLogClose">關閉</button>
+  </div>
+</div></div>
+<script>
+(function(){
+function refresh(){
+ var b=document.getElementById("btnErrLog"),list=window.__errLogRead?window.__errLogRead():[];
+ if(b)b.textContent="🧾 錯誤紀錄"+(list.length?" ("+list.length+")":"");
+ var pre=document.getElementById("errLogPre");
+ if(pre&&document.getElementById("errLogOverlay").classList.contains("open"))
+   pre.textContent=window.__errLogText?window.__errLogText():"（目前沒有錯誤紀錄）";
+}
+window.__errLogRefresh=refresh;
+document.addEventListener("DOMContentLoaded",function(){
+ refresh();
+ var ov=document.getElementById("errLogOverlay");
+ document.getElementById("btnErrLog").addEventListener("click",function(){
+   ov.classList.add("open");refresh();
+   var pre=document.getElementById("errLogPre");pre.scrollTop=pre.scrollHeight;});
+ document.getElementById("btnErrLogClose").addEventListener("click",function(){ov.classList.remove("open");});
+ document.getElementById("btnErrLogClear").addEventListener("click",function(){
+   try{localStorage.removeItem("pandemic-error-log");}catch(e){}refresh();});
+ document.getElementById("btnErrLogCopy").addEventListener("click",function(){
+   var txt=window.__errLogText?window.__errLogText():"",btn=this;
+   function done(){btn.textContent="✓ 已複製";setTimeout(function(){btn.textContent="📋 複製全部";},1600);}
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){fallback();});
+   else fallback();
+   function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+     document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();}
+ });
+});
+})();
+</script>
 
 <!-- 進入遊戲插圖：背景與目標 -->
 <div class="overlay" id="intro"><div class="sheet" id="introSheet" role="dialog" aria-label="遊戲背景與目標">
@@ -1806,7 +1880,7 @@ setInterval(upd,600);upd();
 
 <script>
 "use strict";
-window.addEventListener("error",function(e){var b=document.getElementById("errBox");b.style.display="block";b.textContent="發生錯誤（版本 "+(window.APP_VERSION||"?")+"）："+(e.message||e.type)+"（可重新整理頁面）";});
+window.addEventListener("error",function(e){var b=document.getElementById("errBox");b.style.display="block";b.textContent="發生錯誤（版本 "+(window.APP_VERSION||"?")+"）："+(e.message||e.type)+"（已記錄，可在開始頁「錯誤紀錄」查看；可重新整理頁面）";});
 /* ================= 資料 ================= */
 var COLORS={blue:{zh:"藍色",sym:"●",hex:0x2f8fd6,css:"#2f8fd6"},yellow:{zh:"黃色",sym:"▲",hex:0xf2c230,css:"#f2c230"},
  black:{zh:"黑色",sym:"◆",hex:0x4a545e,css:"#8a97a3"},red:{zh:"紅色",sym:"■",hex:0xe05545,css:"#e05545"}};
