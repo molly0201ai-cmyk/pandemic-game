@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-10";
+<script>window.APP_VERSION="2026.12.19-11";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1103,7 +1103,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   display:none!important;pointer-events:none!important}
 #banner,#epiFlash,#toast,#rotateHint,#cityTip,#supplyMini,#errBox,.flycard{
   pointer-events:none!important}
-#vkbWrap:not(.open),#advisorPanel:not(.open),#notebookPanel:not(.open),#map2dConfirm:not(.open){
+#vkbWrap:not(.open),#notebookPanel:not(.open),#map2dConfirm:not(.open){
   display:none!important;pointer-events:none!important}
 #setup.open{z-index:120}
 #setup button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -1145,7 +1145,7 @@ body.rotated .chatHint{display:block}
 #camBar .btnFullscreen{padding:4px 10px}
 body.real-landscape #rotateHint{display:none!important}
 
-/* ===== 疫情快報入口（地圖左上，世界訊息）＋AI 參謀＋書頁層疊 ===== */
+/* ===== 疫情快報入口（地圖左上，世界訊息）＋通訊員播報＋書頁層疊 ===== */
 #btnNews{position:absolute;left:8px;top:8px;z-index:15;display:flex;flex-direction:column;align-items:center;gap:1px;
   width:76px;padding:6px 4px 5px;border-radius:4px;cursor:pointer;transform:rotate(-2.5deg);
   background:linear-gradient(175deg,#f7eed6,#ecdcb6);color:#2b2118;border:1.5px solid #8a7648;
@@ -1156,25 +1156,6 @@ body.real-landscape #rotateHint{display:none!important}
 #btnNews .nfTitle{font-size:15px;font-weight:900;letter-spacing:.08em;border-top:2.5px double #2b2118;border-bottom:1px solid #2b2118;padding:1px 2px;line-height:1.25}
 #btnNews .nfSub{font-size:9.5px;font-weight:800;color:#a11f10}
 #voiceBar{left:94px}
-#advisor{position:absolute;left:8px;top:104px;z-index:15;display:flex;flex-direction:column;align-items:center;width:76px}
-#advisorBtn{background:none;border:none;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px}
-#advisorBtn img{width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:50% 18%;
-  border:2.5px solid #f0d27a;box-shadow:0 8px 20px rgba(0,0,0,.6);background:#f7eed6}
-#advisorBtn:hover img{transform:scale(1.06)}
-#advisorBtn .advLabel{background:linear-gradient(160deg,#0e6b6e,#35c2c6);color:#04222a;font-weight:900;font-size:12.5px;
-  padding:2.5px 12px;border-radius:999px;border:1.5px solid #7fe3e0;box-shadow:0 5px 14px rgba(0,0,0,.5);white-space:nowrap}
-#advisorOff{position:absolute;left:8px;top:104px;z-index:15;display:none;background:rgba(8,20,33,.88);color:#9fd8da;
-  border:1.5px solid #2b4a68;border-radius:999px;padding:6px 12px;font-weight:900;font-size:12px;cursor:pointer}
-#advisorPanel{position:absolute;left:92px;top:64px;z-index:30;width:348px;max-height:calc(100% - 76px);overflow:auto;display:none;
-  background:linear-gradient(175deg,rgba(247,238,214,.98),rgba(236,220,182,.98));color:#2b2118;border:1.5px solid #8a7648;
-  border-radius:12px;box-shadow:0 22px 50px rgba(0,0,0,.65);padding:10px 12px}
-#advisorPanel.open{display:block}
-#advisorPanel .advHead{display:flex;align-items:center;gap:8px;border-bottom:2.5px double #2b2118;padding-bottom:6px}
-#advisorPanel .advHead img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:2px solid #b8912f}
-#advisorPanel .advHead b{font-family:"Noto Serif TC",serif;font-size:16px}
-#advisorPanel .advHead span{font-size:11px;color:#6b5636;font-weight:800;display:block}
-#advisorPanel .advHead button{margin-left:auto;background:transparent;border:1.5px solid #8a7648;border-radius:7px;
-  padding:5px 10px;font-weight:900;color:#2b2118;cursor:pointer}
 #notebookBtn{position:absolute;left:8px;top:154px;z-index:15;background:linear-gradient(160deg,#f7eed6,#ecdcb6);
   color:#2b2118;border:1.5px solid #8a7648;border-radius:9px;padding:6px 10px;font-weight:900;font-size:13px;
   cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.55);font-family:"Noto Serif TC",serif;white-space:nowrap}
@@ -1210,6 +1191,30 @@ div.nbItem{cursor:default}
 .advConfirm button{flex:1;min-height:40px;border-radius:8px;font-weight:900;font-size:14px;cursor:pointer;border:none;
   background:#0e6b6e;color:#fff}
 .advConfirm button.ghost{background:transparent;color:#2b2118;border:1.5px solid #2b2118}
+/* ===== 通訊員播報（快報播報員＋重大事件角落播報） ===== */
+#castBox{position:absolute;left:8px;top:56px;z-index:26;width:308px;display:none;gap:9px;align-items:stretch;
+  background:linear-gradient(160deg,rgba(8,24,40,.95),rgba(13,42,66,.95));color:#eef3f7;
+  border:1.5px solid #35c2c6;border-radius:12px;padding:8px;pointer-events:none;
+  box-shadow:0 18px 40px rgba(0,0,0,.65);transform:translateX(-16px);opacity:0;transition:all .35s ease}
+#castBox.show{display:flex;transform:none;opacity:1}
+#castBox.bad{border-color:#e05545}
+#castBox.good{border-color:#f0d27a}
+#castBox .castOp{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 18%;
+  border:2px solid #f0d27a;flex:none;align-self:center}
+#castBox .castIllo{width:74px;height:58px;object-fit:cover;border-radius:8px;flex:none;align-self:center;
+  border:1px solid #ffffff44}
+#castBox .castTx{min-width:0}
+#castBox .castKind{font-size:10px;font-weight:900;letter-spacing:.22em;color:#7fe3e0}
+#castBox.bad .castKind{color:#ffb59d}
+#castBox.good .castKind{color:#f0d27a}
+#castBox .castTitle{font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;line-height:1.3}
+#castBox .castBody{font-size:12px;line-height:1.5;font-weight:700;color:#cfe3ee}
+#newsCast{display:flex;gap:10px;align-items:center;margin-top:8px;padding:7px 10px;text-align:left;
+  background:rgba(8,24,40,.92);color:#eef3f7;border:1.5px solid #35c2c6;border-radius:10px}
+#newsCast img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 18%;
+  border:2px solid #f0d27a;flex:none}
+#newsCast .ncWho{font-size:10px;font-weight:900;letter-spacing:.22em;color:#7fe3e0}
+#newsCast .ncSay{font-size:13px;line-height:1.55;font-weight:700}
 .newsIllo{margin:5px 0 7px;border:1px solid #b39b68;padding:3px;background:rgba(255,251,238,.6)}
 .newsIllo img{display:block;width:100%;height:74px;object-fit:cover;object-position:50% 42%}
 .newsIllo figcaption{font-size:10.5px;color:#6b5636;font-weight:800;line-height:1.4;padding:3px 2px 1px}
@@ -1256,11 +1261,6 @@ div.nbItem{cursor:default}
 #btnNews[data-alert]:after{content:"⚠" attr(data-alert);position:absolute;top:-8px;right:-8px;
   background:#c0392b;color:#fff;font-size:10.5px;font-weight:900;border-radius:999px;
   padding:1.5px 7px;border:1.5px solid #ffb59d;box-shadow:0 4px 10px rgba(0,0,0,.5)}
-/* 快報縮小後，參謀上移貼近快報下方 */
-#advisor{top:56px}
-#advisorOff{top:56px}
-/* 4. AI 參謀選單加長：展開時上緣貼近公告（跑馬燈）下緣＝舞台上緣 */
-#advisorPanel{top:6px;height:calc(100% - 12px);max-height:calc(100% - 12px)}
 #voiceBar{left:122px}
 .tbtn{padding:6px 7px}
 
@@ -1345,6 +1345,9 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #btnMusic.muted{opacity:.45}
 /* 圖鑑/參考卡比照手牌卡大小（56×78，5:7） */
 #btnGallery,#btnRef{width:56px;height:78px;aspect-ratio:5/7;align-self:center}
+/* 圖鑑卡/參考卡移除邊框，與手牌卡一致無外框 */
+#btnGallery,#btnRef{border:none;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#btnGallery .gf,#btnRef .gf{display:none}
 /* 工作手札書本按鈕（原操作選單位置） */
 #btnNotebookBook{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:1px;border-radius:10px 14px 14px 10px;cursor:pointer;
@@ -1492,19 +1495,11 @@ document.addEventListener("touchend",function(e){
     <button type="button" id="btnNews" title="全球疫情快報" aria-label="開啟全球疫情快報">
       <span class="nfIcon" aria-hidden="true">📰</span><span class="nfTitle">疫情快報</span>
     </button>
-    <div id="advisor">
-      <button type="button" id="advisorBtn" aria-label="防疫中心：聽取通訊員建議">
-        <img src="assets/advisor-center.webp" alt="防疫中心女性通訊員">
-        <span class="advLabel">防疫中心</span>
-      </button>
-    </div>
-    <button type="button" id="advisorOff">📡 防疫中心</button>
-    <div id="advisorPanel" role="dialog" aria-label="防疫中心建議">
-      <div class="advHead"><img src="assets/advisor-center.webp" alt="">
-        <div><b>防疫中心</b><span>通訊員依局勢研析，給你 1–3 個可行操作</span></div>
-        <button type="button" id="advisorToggle" title="關閉防疫中心">關閉</button>
-      </div>
-      <div id="advisorBody"></div>
+    <div id="castBox" role="status" aria-live="polite">
+      <img class="castOp" src="assets/advisor-center.webp" alt="防疫中心通訊員">
+      <img class="castIllo" id="castIllo" src="assets/evt-epidemic.webp" alt="">
+      <div class="castTx"><div class="castKind" id="castKind">📡 防疫中心播報</div>
+        <div class="castTitle" id="castTitle"></div><div class="castBody" id="castBody"></div></div>
     </div>
     <button type="button" id="chatFab" aria-label="開啟文字聊天">💬<span class="unread" id="chatUnread"></span></button>
     <div id="chatPanel" aria-label="文字聊天室">
@@ -1800,6 +1795,8 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="kicker">疾病管制專刊 · 即時疫情</div>
     <h2>全球疫情快報</h2>
     <div class="dateline"><span id="newsDateLine"></span><span id="newsHeadline"></span></div>
+    <div id="newsCast"><img src="assets/advisor-center.webp" alt="防疫中心通訊員">
+      <div><div class="ncWho">📡 防疫中心 · 通訊員播報</div><div class="ncSay" id="newsCastSay"></div></div></div>
   </div>
   <div id="newsLegend">
     <span class="lg"><b>👣</b> 周邊城市（駕車／搭船 1 行動）</span>
@@ -2181,9 +2178,10 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="win"){[523,659,784,1046,1318].forEach(function(f,i){setTimeout(function(){beep(f,.35,"sine",.06)},i*150);});}
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
 $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sfx("card");});
-/* ===== 背景音樂：WebAudio 合成循環，危機潛伏氛圍 =====
-   D 小調氛圍弦樂墊（Dm–Bbmaj7–F–C 每和弦 6 秒交叉淡入）＋稀疏鋼琴式
-   五聲音階音符＋低音根音脈動；音量低、不壓抑。首次互動後才播放。 */
+/* ===== 背景音樂：WebAudio 合成循環，危機即將降臨 =====
+   D 小調緊湊進行（Dm–Dm–Bbmaj7–A7–Dm–Edim 每和弦 3.6 秒，減和弦
+   點綴提高張力）＋心跳式低鼓脈動＋較密的鋼琴式小調音符；
+   節奏加快但音量克制、不刺耳。首次互動後才播放。 */
 var BGM={on:true,vol:.5,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false};
 try{var _mv=localStorage.getItem("pandemicBgmVol");if(_mv!==null)BGM.vol=Math.max(0,Math.min(1,parseFloat(_mv)||0));
   BGM.on=localStorage.getItem("pandemicBgmOn")!=="0";}catch(e){}
@@ -2191,7 +2189,7 @@ function bgmEnsure(){
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
   if(!BGM.master){BGM.master=AC.createGain();
-    var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1400;
+    var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1800;
     BGM.master.connect(lp);lp.connect(AC.destination);}
   BGM.master.gain.setTargetAtTime(BGM.on?BGM.vol*.16:0,AC.currentTime,.4);}
 function bgmPad(freqs,t,dur){
@@ -2200,8 +2198,8 @@ function bgmPad(freqs,t,dur){
       var o=AC.createOscillator(),g=AC.createGain();
       o.type="triangle";o.frequency.value=f;o.detune.value=det;
       g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(.05,t+2.2);
-      g.gain.setValueAtTime(.05,t+dur-2.2);
+      g.gain.linearRampToValueAtTime(.045,t+1.1);
+      g.gain.setValueAtTime(.045,t+dur-1.1);
       g.gain.linearRampToValueAtTime(0,t+dur);
       o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);});});}
 function bgmTone(f,t,dur,peak,type){
@@ -2211,29 +2209,43 @@ function bgmTone(f,t,dur,peak,type){
   g.gain.linearRampToValueAtTime(peak,t+.02);
   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);}
-var BGM_CHORDS=[[146.83,220,293.66,349.23],[116.54,174.61,233.08,293.66],
-  [87.31,174.61,220,261.63],[130.81,196,261.63,329.63]]; /* Dm Bbmaj7 F C */
-var BGM_SCALE=[293.66,349.23,392,440,523.25,587.33];
+var BGM_CHORDS=[[146.83,220,293.66,349.23],[146.83,220,261.63,349.23],
+  [116.54,174.61,233.08,293.66],[110,138.59,164.81,196],
+  [146.83,220,293.66,349.23],[82.41,164.81,196,233.08]];
+  /* Dm Dm Bbmaj7 A7 Dm Edim：屬和弦與減和弦拉高張力 */
+var BGM_SCALE=[293.66,349.23,392,440,466.16,523.25,587.33,622.25];
+function bgmDrum(t,peak){ /* 心跳式低鼓：頻率快速下滑的正弦 */
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine";o.frequency.setValueAtTime(96,t);
+  o.frequency.exponentialRampToValueAtTime(48,t+.16);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+  o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+.3);}
 function bgmSchedule(){
   if(!BGM.on||!AC)return;
   var now=AC.currentTime;
-  while(BGM.nextChord<now+7){
-    var t=Math.max(BGM.nextChord,now+.05),ch=BGM_CHORDS[BGM.chordIdx%4];
-    bgmPad(ch,t,7.5);
-    bgmTone(ch[0]/2,t,3.2,.10,"sine"); /* 低音根音，緩慢脈動 */
-    bgmTone(ch[0]/2,t+3,3.2,.07,"sine");
-    BGM.chordIdx++;BGM.nextChord=t+6;}
-  while(BGM.nextNote<now+7){
+  while(BGM.nextChord<now+5){
+    var t=Math.max(BGM.nextChord,now+.05),
+        ch=BGM_CHORDS[BGM.chordIdx%BGM_CHORDS.length];
+    bgmPad(ch,t,4.4);
+    /* 低音根音八分脈動＋心跳低鼓（強-弱），節奏緊湊 */
+    for(var b=0;b<4;b++){
+      bgmTone(ch[0]/2,t+b*.9,.8,b%2?.07:.11,"sine");
+      bgmDrum(t+b*.9,b%2?.10:.16);
+      bgmDrum(t+b*.9+.28,.06);}
+    BGM.chordIdx++;BGM.nextChord=t+3.6;}
+  while(BGM.nextNote<now+5){
     var nt=Math.max(BGM.nextNote,now+.1);
-    if(Math.random()<.82)
-      bgmTone(BGM_SCALE[Math.floor(Math.random()*BGM_SCALE.length)],nt,2.6,.055,"sine");
-    BGM.nextNote=nt+1.8+Math.random()*2.4;}}
+    if(Math.random()<.88)
+      bgmTone(BGM_SCALE[Math.floor(Math.random()*BGM_SCALE.length)],nt,1.7,.05,"sine");
+    BGM.nextNote=nt+.9+Math.random()*1.3;}}
 function bgmStart(){
   if(BGM.started||!BGM.on)return;
   try{bgmEnsure();}catch(e){return;}
   BGM.started=true;BGM.nextChord=AC.currentTime+.1;BGM.nextNote=AC.currentTime+1.2;
   bgmSchedule();
-  BGM.timer=setInterval(bgmSchedule,900);}
+  BGM.timer=setInterval(bgmSchedule,600);}
 function bgmRefresh(){
   var b=$("btnMusic");if(b)b.classList.toggle("muted",!BGM.on||BGM.vol===0);
   var m=$("musicMute");if(m)m.textContent=BGM.on?"靜音":"播放";
@@ -2260,7 +2272,7 @@ window.BGM=BGM;
 /* ================= 2D 地圖呈現與特效 =================
    全面移除 3D 地圖：只保留 2D 俯視水彩地圖。遊戲邏輯呼叫的呈現函式
    （refreshPawns/particlesAt/shockwave/animatePawn 等）在此以 2D Canvas
-   實作，簽名不變，連線/AI 參謀/快報不受影響。 */
+   實作，簽名不變，連線/工作手札/快報不受影響。 */
 var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽 */
 var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
 var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / follow 跟隨 */
@@ -2368,7 +2380,7 @@ function mapViewRect(){
   var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
   var left=116,right=w-8;
   try{
-    var rail=["btnNews","advisor"],mx=0;
+    var rail=["btnNews"],mx=0;
     rail.forEach(function(id){var el=$(id);if(el)mx=Math.max(mx,el.offsetLeft+el.offsetWidth);});
     if(mx>40&&mx<w*.3)left=mx+8;
     var deck=$("deckOverlay");
@@ -2545,13 +2557,19 @@ function checkEradication(color){
   if(G.cures[color]===1){
     var any=CITYLIST.some(function(c){return G.cubes[c.id][color]>0;});
     if(!any){G.cures[color]=2;logMsg("🎉 "+COLORS[color].zh+"疾病已被<b>根除</b>！之後不會再放置"+COLORS[color].zh+"方塊。");
-      toast(COLORS[color].zh+"疾病根除！");sfx("cure");updateMarkers();}}}
+      toast(COLORS[color].zh+"疾病根除！");sfx("cure");updateMarkers();
+      castEvent("eradicate",COLORS[color].zh+"疾病根除！",
+        "全球已無"+COLORS[color].zh+"疾病單位，之後不會再新增。這是防疫作戰的重大勝利！");}}}
 function medicAutoClear(silent){
   var med=G.players.filter(function(p){return p.role.id==="medic";})[0];
   if(!med)return;
   Object.keys(COLORS).forEach(function(col){
     if(G.cures[col]>=1&&G.cubes[med.city][col]>0){
+      var was3=G.cubes[med.city][col]>=3;
       var n=G.cubes[med.city][col];G.cubes[med.city][col]=0;G.supply[col]+=n;
+      if(was3&&totalCubes(med.city)===0)castEvent("controlled",
+        CITIES[med.city].zh+"疫情獲得控制",
+        "高風險疫區"+CITIES[med.city].zh+"已清零，爆發威脅解除。");
       G.stats.treated+=n;
       logMsg("醫護人員在"+CITIES[med.city].zh+"自動移除 "+n+" 個"+COLORS[col].zh+"方塊（已有解藥）。");
       if(!silent){particlesAt(med.city,COLORS[col].hex,40);sfx("treat");}
@@ -2568,12 +2586,18 @@ async function placeCube(cityId,color,visited){
   if(G.over)return;
   if(G.cures[color]===2){logMsg(COLORS[color].zh+"疾病已根除，"+CITIES[cityId].zh+"不放置方塊。");return;}
   if(isProtected(cityId)){logMsg("檢疫專家保護"+CITIES[cityId].zh+"，不放置"+COLORS[color].zh+"方塊。");
-    particlesAt(cityId,0x2fae62,26,6,6);return;}
+    particlesAt(cityId,0x2fae62,26,6,6);
+    if(G.cubes[cityId][color]>=3)castEvent("controlled",
+      CITIES[cityId].zh+"守住了",
+      "檢疫專家保護圈生效，"+CITIES[cityId].zh+"未新增方塊，高風險疫區暫時受控。");
+    return;}
   if(G.cubes[cityId][color]>=3){
     if(visited[cityId])return; /* 同一連鎖每城只爆發一次 */
     visited[cityId]=true;G.outbreaks++;updateMarkers();renderStatus();
     sfx("boom");logMsg("💥 <b>"+CITIES[cityId].zh+"爆發！</b>（第 "+G.outbreaks+" / 8 次）"+COLORS[color].zh+"疾病蔓延至相鄰城市。");
     toast("💥 "+CITIES[cityId].zh+"爆發！（"+G.outbreaks+"/8）");
+    castEvent("outbreak",CITIES[cityId].zh+"爆發！",
+      COLORS[color].zh+"疾病蔓延至相鄰城市（第 "+G.outbreaks+"／8 次爆發），請各單位立即支援周邊城市。");
     shakeCityLabel(cityId);
     __settleOutbreakFx++;
     if(__settleOutbreakFx<=2&&!settleFxFast())
@@ -2611,6 +2635,7 @@ function gameOver(win,reason){
     "<li>使用事件卡：<b>"+G.stats.eventsUsed+"</b> 張</li>"+
     "<li>玩家牌堆剩餘：<b>"+G.playerDeck.length+"</b> 張</li></ul>";
   logMsg(win?"🏆 <b>勝利！</b>"+reason:"☠ <b>失敗。</b>"+reason);
+  castEvent(win?"win":"lose",win?"🏆 拯救世界！":"☠ 疫情失控",reason);
   if(isNet())$("btnAgain").textContent=NET.mode==="host"?"回大廳再來一局":"等待主揪再開局";
   if(NET.mode==="host")netBroadcastState(true);
   sfx(win?"win":"lose");
@@ -3008,7 +3033,6 @@ function toggleNotebook(){
   var panel=$("notebookPanel");
   panel.classList.toggle("open");
   if(panel.classList.contains("open")){
-    $("advisorPanel").classList.remove("open");
     renderNotebook();sfx("card");}
   var b=$("btnNotebookBook");
   if(b)b.setAttribute("aria-expanded",
@@ -3109,6 +3133,8 @@ async function buildStation(cityId,free,costsAction){
   G.stations.push(cityId);
   if(costsAction)spendAction();
   logMsg("🏥 在<b>"+CITIES[cityId].zh+"</b>蓋了研究站（共 "+G.stations.length+" / 6）。");
+  castEvent("station",CITIES[cityId].zh+"研究站建立",
+    "新的研究站啟用（共 "+G.stations.length+"／6），傳送網與解藥研發據點擴大。");
   sfx("cure");refreshStations();particlesAt(cityId,0x7fe3e0,44,8,10);shockwave(cityId,0x35c2c6,7);
   renderAll();return true;}
 async function treatAction(){
@@ -3121,8 +3147,12 @@ async function treatAction(){
         sub:"現有 "+G.cubes[here][c]+" 個方塊"+(G.cures[c]>=1?" · 已有解藥，將全清":p.role.id==="medic"?" · 醫護人員全清":""),
         value:c};}));
     if(!color)return;}
+  var wasHot=G.cubes[here][color]>=3;
   var n=(p.role.id==="medic"||G.cures[color]>=1)?G.cubes[here][color]:1;
   G.cubes[here][color]-=n;G.supply[color]+=n;G.stats.treated+=n;spendAction();
+  if(wasHot&&totalCubes(here)===0)castEvent("controlled",
+    CITIES[here].zh+"疫情獲得控制",
+    "高風險疫區"+CITIES[here].zh+"已清零，爆發威脅解除，居民鬆了一口氣。");
   logMsg("💊 玩家 "+(G.current+1)+"（"+p.role.zh+"）在"+CITIES[here].zh+"治療"+COLORS[color].zh+
     "疾病，移除 "+n+" 個方塊。");
   sfx("treat");particlesAt(here,COLORS[color].hex,52,9,11);shockwave(here,COLORS[color].hex,6);
@@ -3170,6 +3200,8 @@ async function cureAction(forceColor,includeCard){
   cards.forEach(function(c){discardCard(G.current,c);});
   G.cures[color]=1;spendAction();G.stats.cured++;
   logMsg("🧪 <b>"+COLORS[color].zh+"疾病解藥研發完成！</b>（棄掉 "+cards.map(function(c){return CITIES[c.city].zh;}).join("、")+"）");
+  castEvent("cure",COLORS[color].zh+"疾病解藥研發成功！",
+    "實驗室傳來捷報："+COLORS[color].zh+"解藥完成，治療該色疾病將一次全清，世界看見希望。");
   sfx("cure");updateMarkers();
   particlesAt(p.city,0xf0d27a,90,13,15);shockwave(p.city,0xf0d27a,12);
   await banner("🧪 "+COLORS[color].zh+"解藥完成！",
@@ -3338,12 +3370,28 @@ function renderNews(){
   $("newsHeadline").textContent=danger.length?
     "頭條："+danger.map(function(c){return c.zh;}).join("、")+" 疫情即將爆發！":
     "頭條：全球疫情平穩，尚無即將爆發城市";
+  var castSay=$("newsCastSay");
+  if(castSay){
+    if(!G.players.length||G.phase==="setup")
+      castSay.textContent="各位專家好，我是防疫中心通訊員。遊戲開始後，我會在此播報全球疫情與解藥進度。";
+    else if(G.over)
+      castSay.textContent=G.win?"四種解藥研發完成，世界得救了！感謝各位專家的奮戰。":
+        "疫情全面失控……但我們不會放棄，重新整隊再出發。";
+    else{
+      var parts=[];
+      parts.push(danger.length?
+        ("⚠ "+danger.map(function(c){return c.zh;}).join("、")+" 即將爆發，請優先處理"):
+        "目前沒有即將爆發的城市");
+      parts.push("解藥 "+cured+"／4"+(cured===4?"，全數完成！":""));
+      parts.push("爆發 "+G.outbreaks+"／8、感染速率 "+RATES[G.rateIdx]+"／回合");
+      if(G.playerDeck.length<=8)parts.push("玩家牌堆只剩 "+G.playerDeck.length+" 張，時間緊迫");
+      castSay.textContent=parts.join("；")+"。";}}
   var maxCube=function(c){return Math.max.apply(null,Object.keys(COLORS).map(function(col){return G.cubes[c.id][col];}));};
   var dangerList=CITYLIST.filter(function(c){return maxCube(c)>=3;});
   var severeList=CITYLIST.filter(function(c){return maxCube(c)===2;});
   var mildList=CITYLIST.filter(function(c){return maxCube(c)===1;});
   var secs=[
-    {key:"danger",title:"⚠ 疫情即將爆發",img:"assets/news-danger.webp",
+    {key:"danger",title:"⚠ 疫情即將爆發",img:dangerList.length?"assets/evt-outbreak.webp":"assets/news-danger.webp",
      cap:"本報記者直擊：警報聲中，醫療隊連夜趕往前線城市。",
      sub:dangerList.length?("【急電】"+dangerList.map(function(c){return c.zh;}).join("、")+
        " 已達 3 單位，再被感染即爆發蔓延鄰城，各地好友正星夜奔赴。"):
@@ -3359,7 +3407,7 @@ function renderNews(){
      sub:mildList.length?("【地方通訊】"+mildList.length+" 座城市僅有 1 單位，及時治療即可清零，"+
        "別讓星火燎原。"):"【地方通訊】輕微感染城市已全數清零。",
      list:mildList},
-    {key:"cure",title:"🧪 解藥進度",img:"assets/news-cure.webp",
+    {key:"cure",title:"🧪 解藥進度",img:cured?"assets/evt-cure.webp":"assets/news-cure.webp",
      cap:"實驗室傳來捷報：研究員高舉解藥瓶，世界看見希望。",
      sub:"【希望專欄】四種解藥研發進度與卡片分布，集齊同色卡到研究站即可研發。",
      list:[]}];
@@ -3458,271 +3506,49 @@ $("ticker").addEventListener("click",openNews);
 $("newsClose").addEventListener("click",function(){closeOverlay("news");});
 $("news").addEventListener("click",function(e){
   if(e.target===$("news"))closeOverlay("news");});
-/* ================= AI 參謀 =================
-   依職業／所在城市／疫情／全員手牌／剩餘行動研析 1–3 個可執行操作；
-   點選後確認，再逐步演示執行（移動走既有 moveOptionsFor/executeNewsMove，
-   治療／研發／蓋站／分享走既有規則函式）。連線模式訪客送 aiPlan intent，
-   主揪以權威狀態逐步驗證執行並同步。 */
-var advisorOn=true;
+/* ================= 通訊員播報 =================
+   防疫中心建議處置已移除（工作手札負責整理現況與操作）；
+   通訊員形象改為情報播報：快報開頭播報摘要＋重大事件角落播報。
+   播報不阻擋操作（pointer-events:none），佇列依序顯示約 3.8 秒。 */
 function advColorCount(p,col){return p.hand.filter(function(c){
   return c.type==="city"&&CITIES[c.city].color===col;}).length;}
-function advNeed(p){return p.role.id==="scientist"?4:5;}
-function advBestMove(cityId){
-  var opts=moveOptionsFor(cityId).slice();
-  if(!opts.length)return null;
-  opts.sort(function(a,b){return a.cost-b.cost||((b.fly?1:0)-(a.fly?1:0));});
-  /* 駕車多步但不棄卡；專機省行動但棄卡：優先省行動，行動充裕時偏好不棄卡 */
-  var fly=opts.filter(function(o){return o.fly;})[0];
-  var drive=opts.filter(function(o){return !o.fly;})[0];
-  if(drive&&drive.cost<=2&&G.actions>=drive.cost+1)return drive;
-  return fly||drive||opts[0];}
-function advStepText(st){
-  if(st.k==="move")return "前往"+CITIES[st.city].zh+"（"+st.label+"，花 "+st.cost+" 行動）";
-  if(st.k==="treat")return "治療"+COLORS[st.color].zh+"疾病（花 1 行動）";
-  if(st.k==="cure")return "研發"+COLORS[st.color].zh+"疾病解藥（花 1 行動）";
-  if(st.k==="build")return "蓋研究站（花 1 行動）";
-  if(st.k==="share")return "分享知識：「"+CITIES[st.cardCity].zh+"」卡交給"+playerLabel(st.to)+"（花 1 行動）";
-  if(st.k==="end")return "結束行動，進入抽牌階段";
-  return st.k;}
-function advisorSuggestions(){
-  var out=[];
-  if(!G.players.length||G.phase==="setup"||G.over)return out;
-  var p=cur(),here=p.city,acts=G.actions;
-  var myTurn=!isNet()||G.current===NET.myIndex;
-  function add(score,title,reason,steps){
-    var cost=steps.reduce(function(a,st){return a+(st.k==="move"?st.cost:st.k==="end"?0:1);},0);
-    if(cost>acts&&!(steps.length===1&&steps[0].k==="end"))return;
-    out.push({score:score,title:title,reason:reason,steps:steps,cost:cost});}
-  if(G.phase!=="action"||G.busy)return out;
-  if(acts<=0){add(50,"結束行動抽牌","行動點已用完，抽 2 張玩家卡後進入感染階段。",[{k:"end"}]);return out;}
-  /* 1) 研發解藥：已集齊 */
-  Object.keys(COLORS).forEach(function(col){
-    if(G.cures[col]>=1||advColorCount(p,col)<advNeed(p))return;
-    if(G.stations.indexOf(here)>=0)
-      add(100,"🧪 研發"+COLORS[col].zh+"疾病解藥",
-        "你已集齊 "+advNeed(p)+" 張"+COLORS[col].zh+"卡且站在研究站，現在就完成解藥！",
-        [{k:"cure",color:col}]);
-    else{
-      var best=null;
-      G.stations.forEach(function(stId){
-        var mv=advBestMove(stId);
-        if(mv&&(!best||mv.cost<best.mv.cost))best={stId:stId,mv:mv};});
-      if(best&&best.mv.cost+1<=acts)
-        add(96,"🧪 前往"+CITIES[best.stId].zh+"研發"+COLORS[col].zh+"解藥",
-          "你已集齊 "+advNeed(p)+" 張"+COLORS[col].zh+"卡，只差到研究站研發。",
-          [{k:"move",city:best.stId,method:best.mv.method,cost:best.mv.cost,label:best.mv.label},
-           {k:"cure",color:col}]);
-      else if(best)
-        add(88,"🧪 先往"+CITIES[best.stId].zh+"研究站移動",
-          "你已集齊"+COLORS[col].zh+"解藥卡，本回合先趕往研究站，下回合研發。",
-          [{k:"move",city:best.stId,method:best.mv.method,cost:best.mv.cost,label:best.mv.label}]);}});
-  /* 2) 治療所在城市（3 單位優先，醫護全清加分） */
-  Object.keys(COLORS).forEach(function(col){
-    var n=G.cubes[here][col];if(!n)return;
-    var clear=(p.role.id==="medic"||G.cures[col]>=1);
-    add(n>=3?94:70+n*4,"💊 治療"+CITIES[here].zh+"的"+COLORS[col].zh+"疾病",
-      n>=3?("你所在的"+CITIES[here].zh+"已有 3 單位，再感染就爆發，立刻治療！"):
-        (CITIES[here].zh+"有 "+n+" 單位"+COLORS[col].zh+"疾病"+(clear?"，你能一次全清。":"，先壓下來。")),
-      [{k:"treat",color:col}]);});
-  /* 3) 前往即將爆發／嚴重城市治療 */
-  CITYLIST.forEach(function(c){
-    if(c.id===here)return;
-    var mx=Math.max.apply(null,Object.keys(COLORS).map(function(col){return G.cubes[c.id][col];}));
-    if(mx<2)return;
-    var col=Object.keys(COLORS).filter(function(x){return G.cubes[c.id][x]===mx;})[0];
-    var mv=advBestMove(c.id);if(!mv)return;
-    var quarantineBonus=(p.role.id==="quarantine"&&mx>=3)?6:0;
-    var medicBonus=(p.role.id==="medic")?5:0;
-    if(mv.cost+1<=acts)
-      add((mx>=3?90:66)+quarantineBonus+medicBonus,
-        "🚑 前往"+c.zh+"治療"+COLORS[col].zh+"疾病",
-        c.zh+"已有 "+mx+" 單位"+(mx>=3?"，再感染就爆發蔓延鄰城":"，接近爆發門檻")+
-        (p.role.id==="quarantine"?"；你到場還能保護周邊城市。":
-         p.role.id==="medic"?"；醫護人員到場一次全清。":"，趕去壓制。"),
-        [{k:"move",city:c.id,method:mv.method,cost:mv.cost,label:mv.label},
-         {k:"treat",color:col}]);
-    else if(mx>=3&&mv.cost<=acts)
-      add(80+quarantineBonus,"🚑 先趕往"+c.zh+"守住爆發點",
-        c.zh+"已有 3 單位，本回合先抵達就位，下回合立刻治療"+
-        (p.role.id==="quarantine"?"，你的檢疫範圍能擋下感染。":"。"),
-        [{k:"move",city:c.id,method:mv.method,cost:mv.cost,label:mv.label}]);});
-  /* 4) 分享知識湊解藥（同城市隊友） */
-  G.players.forEach(function(q,i){
-    if(i===G.current||q.city!==here)return;
-    var giveCards=p.role.id==="researcher"?p.hand.filter(function(c){return c.type==="city";}):
-      p.hand.filter(function(c){return c.type==="city"&&c.city===here;});
-    giveCards.forEach(function(card){
-      var col=CITIES[card.city].color;
-      if(G.cures[col]>=1)return;
-      var qn=advColorCount(q,col);
-      if(qn>=1&&qn<advNeed(q))
-        add(78+qn*4,"🤝 把「"+CITIES[card.city].zh+"」卡給"+playerLabel(i),
-          playerLabel(i)+"已有 "+qn+" 張"+COLORS[col].zh+"卡，給他這張就差 "+
-          Math.max(0,advNeed(q)-qn-1)+" 張湊齊解藥。",
-          [{k:"share",from:G.current,to:i,cardCity:card.city}]);});
-    var takeCards=q.role.id==="researcher"?q.hand.filter(function(c){return c.type==="city";}):
-      q.hand.filter(function(c){return c.type==="city"&&c.city===here;});
-    takeCards.forEach(function(card){
-      var col=CITIES[card.city].color;
-      if(G.cures[col]>=1)return;
-      var pn=advColorCount(p,col);
-      if(pn>=1&&pn<advNeed(p))
-        add(78+pn*4,"🤝 向"+playerLabel(i)+"拿「"+CITIES[card.city].zh+"」卡",
-          "你已有 "+pn+" 張"+COLORS[col].zh+"卡，拿到這張就差 "+
-          Math.max(0,advNeed(p)-pn-1)+" 張湊齊解藥。",
-          [{k:"share",from:i,to:G.current,cardCity:card.city}]);});});
-  /* 5) 蓋研究站（營運免費／有所在城市卡，且手上有接近集齊的顏色） */
-  if(G.stations.indexOf(here)<0&&(p.role.id==="operations"||findCityCard(p,here))){
-    var nearCure=Object.keys(COLORS).some(function(col){
-      return G.cures[col]===0&&advColorCount(p,col)>=advNeed(p)-2;});
-    if(p.role.id==="operations"||nearCure)
-      add(p.role.id==="operations"?72:64,"🔬 在"+CITIES[here].zh+"蓋研究站",
-        p.role.id==="operations"?"營運專家蓋站免費，研究站越多，穿梭與研發越方便。":
-          "你在"+CITIES[here].zh+"，蓋站後湊齊卡就能就地研發解藥。",
-        [{k:"build"}]);}
-  /* 6) 往隊友靠攏湊卡：我差 1 張、隊友有同色卡 */
-  Object.keys(COLORS).forEach(function(col){
-    if(G.cures[col]>=1)return;
-    var pn=advColorCount(p,col);
-    if(pn!==advNeed(p)-1)return;
-    G.players.forEach(function(q,i){
-      if(i===G.current||q.city===here)return;
-      var has=q.hand.some(function(c){return c.type==="city"&&CITIES[c.city].color===col&&
-        (q.role.id==="researcher"||c.city===q.city);});
-      if(!has)return;
-      var mv=advBestMove(q.city);if(!mv)return;
-      add(74,"🤝 前往"+CITIES[q.city].zh+"與"+playerLabel(i)+"會合",
-        "你只差 1 張"+COLORS[col].zh+"卡，"+playerLabel(i)+"手上有可分享的同色卡。",
-        [{k:"move",city:q.city,method:mv.method,cost:mv.cost,label:mv.label}]);});});
-  /* 7) 保底：往最嚴重城市移動／結束行動 */
-  if(!out.length){
-    var worst=null;
-    CITYLIST.forEach(function(c){
-      if(c.id===here)return;
-      var t=totalCubes(c.id);if(!t)return;
-      var mv=advBestMove(c.id);if(!mv)return;
-      if(!worst||t>worst.t||(t===worst.t&&mv.cost<worst.mv.cost))worst={c:c,t:t,mv:mv};});
-    if(worst)
-      add(40,"🧭 前往"+worst.c.zh+"支援",
-        worst.c.zh+"目前有 "+worst.t+" 單位，先就近支援、壓制疫情。",
-        [{k:"move",city:worst.c.id,method:worst.mv.method,cost:worst.mv.cost,label:worst.mv.label}]);
-    add(20,"結束行動抽牌","目前沒有迫切威脅，保留手牌、抽新卡再規劃。",[{k:"end"}]);}
-  out.sort(function(a,b){return b.score-a.score;});
-  var seen={},res=[];
-  out.forEach(function(s){
-    var key=s.steps.map(function(st){return st.k+(st.city||st.color||st.cardCity||"");}).join("|");
-    if(seen[key]||res.length>=3)return;seen[key]=1;res.push(s);});
-  return res;}
-async function executeAiPlan(playerIdx,steps){
-  if(playerIdx!==G.current||G.phase!=="action"||G.busy||G.over)return false;
-  decisionPlayer=playerIdx;
-  for(var si=0;si<steps.length;si++){
-    var st=steps[si],p=G.players[playerIdx],here=p.city;
-    if(G.over)return true;
-    if(st.k==="end"){await endActionPhase();return true;}
-    if(G.actions<=0)return si>0;
-    toast("📡 防疫中心演示："+advStepText(st));
-    if(st.k==="move"){
-      var ok=await executeNewsMove(playerIdx,st.city,st.method,null);
-      if(!ok)return si>0;}
-    else if(st.k==="treat"){
-      if(!G.cubes[here][st.color])return si>0;
-      var n=(p.role.id==="medic"||G.cures[st.color]>=1)?G.cubes[here][st.color]:1;
-      G.cubes[here][st.color]-=n;G.supply[st.color]+=n;G.stats.treated+=n;spendAction();
-      logMsg("💊 "+playerLabel(playerIdx)+"在"+CITIES[here].zh+"治療"+COLORS[st.color].zh+
-        "疾病，移除 "+n+" 個方塊（防疫中心建議）。");
-      sfx("treat");particlesAt(here,COLORS[st.color].hex,52,9,11);
-      shockwave(here,COLORS[st.color].hex,6);
-      checkEradication(st.color);renderAll();await sleep(650);}
-    else if(st.k==="cure"){
-      var col=st.color;
-      if(G.cures[col]>=1||G.stations.indexOf(here)<0||
-         advColorCount(p,col)<advNeed(p))return si>0;
-      await cureAction(col);}
-    else if(st.k==="build"){
-      if(G.stations.indexOf(here)>=0)return si>0;
-      if(p.role.id!=="operations"&&!findCityCard(p,here))return si>0;
-      var built=await buildStation(here,p.role.id==="operations",true);
-      if(!built)return si>0;}
-    else if(st.k==="share"){
-      var from=G.players[st.from],to=G.players[st.to];
-      if(!from||!to||from.city!==to.city||from.city!==here)return si>0;
-      var card=from.hand.filter(function(c){return c.type==="city"&&c.city===st.cardCity;})[0];
-      if(!card)return si>0;
-      if(card.city!==here&&from.role.id!=="researcher")return si>0;
-      from.hand.splice(from.hand.indexOf(card),1);to.hand.push(card);
-      spendAction();sfx("card");
-      logMsg("🤝 "+playerLabel(st.from)+" 把「"+CITIES[card.city].zh+"」卡交給 "+
-        playerLabel(st.to)+"（防疫中心建議）。");
-      particlesAt(here,0xf0d27a,36,7,9);renderAll();await sleep(550);
-      if(to.hand.length>7)await enforceHandLimitFor(st.to);}
-    else return si>0;
-    await sleep(320);}
-  return true;}
-function renderAdvisor(){
-  var body=$("advisorBody");body.innerHTML="";
-  var say=document.createElement("div");say.className="advSay";
-  if(!G.players.length||G.phase==="setup"){
-    say.textContent="遊戲開始後，我會依疫情與手牌給你建議。";body.appendChild(say);return;}
-  if(G.over){say.textContent="這一局結束了，辛苦了！";body.appendChild(say);return;}
-  if(isNet()&&G.current!==NET.myIndex){
-    say.textContent="現在是"+playerLabel(G.current)+"的回合，我先幫你看局勢："+
-      (dangerCities().length?dangerCities().map(function(c){return c.zh;}).join("、")+
-        " 即將爆發，提醒隊友優先處理。":"目前沒有即將爆發的城市。");
-    body.appendChild(say);return;}
-  if(G.phase!=="action"){
-    say.textContent="結算中…輪到你行動時我再給建議。";body.appendChild(say);return;}
-  var p=cur();
-  say.textContent=playerLabel(G.current)+"，你在"+CITIES[p.city].zh+"，剩 "+G.actions+
-    " 行動。我研析了疫情、手牌與你的職業，建議如下：";
-  body.appendChild(say);
-  advisorSuggestions().forEach(function(sug){
-    var b=document.createElement("button");b.type="button";b.className="advSug";
-    b.innerHTML='<div class="t"></div><div class="r"></div><div class="c"></div>';
-    b.querySelector(".t").textContent=sug.title;
-    b.querySelector(".r").textContent=sug.reason;
-    b.querySelector(".c").textContent="共花 "+sug.cost+" 行動 · 點我演示執行";
-    b.addEventListener("click",function(){advisorConfirm(sug);});
-    body.appendChild(b);});}
-function advisorConfirm(sug){
-  var body=$("advisorBody");
-  var old=body.querySelector(".advConfirm");if(old)old.remove();
-  var box=document.createElement("div");box.className="advConfirm";
-  box.innerHTML='<div class="steps"><b>演示執行：</b><br>'+
-    sug.steps.map(function(st,i){return (i+1)+". "+esc(advStepText(st));}).join("<br>")+
-    "<br>共花 "+sug.cost+" 行動（剩 "+G.actions+"）。</div>"+
-    '<div class="row"><button type="button" class="ghost">取消</button>'+
-    '<button type="button" class="go">確認，演示給我看</button></div>';
-  box.querySelector(".ghost").addEventListener("click",function(){box.remove();});
-  box.querySelector(".go").addEventListener("click",function(){
-    $("advisorPanel").classList.remove("open");
-    if(NET.mode==="guest"){
-      netSendToHost({t:"intent",kind:"aiPlan",steps:sug.steps});
-      toast("已送出防疫中心操作，等待主揪驗證演示…");return;}
-    executeAiPlan(G.current,sug.steps).then(function(ok){
-      if(!ok)toast("局勢已變，這個建議無法完整執行，請再點防疫中心看新建議。");});});
-  body.appendChild(box);
-  box.scrollIntoView({block:"nearest",behavior:REDUCED?"auto":"smooth"});}
-$("advisorBtn").addEventListener("click",function(){
-  var panel=$("advisorPanel");
-  panel.classList.toggle("open");
-  if(panel.classList.contains("open")){closeNotebook();renderAdvisor();sfx("card");}});
-$("advisorToggle").addEventListener("click",function(){
-  advisorOn=false;
-  $("advisorPanel").classList.remove("open");
-  $("advisor").style.display="none";
-  $("advisorOff").style.display="block";
-  toast("防疫中心已關閉，點左側「📡 防疫中心」可重新開啟。");});
-$("advisorOff").addEventListener("click",function(){
-  advisorOn=true;
-  $("advisor").style.display="flex";
-  $("advisorOff").style.display="none";});
-window.Advisor={suggest:advisorSuggestions,execute:executeAiPlan};
+var CAST_ART={cure:"assets/evt-cure.webp",eradicate:"assets/evt-eradicate.webp",
+  controlled:"assets/evt-controlled.webp",station:"assets/evt-station.webp",
+  epidemic:"assets/evt-epidemic.webp",outbreak:"assets/evt-outbreak.webp",
+  rate:"assets/evt-rate.webp",decklow:"assets/evt-decklow.webp",
+  win:"assets/victory-art.webp",lose:"assets/defeat-art.webp"};
+var CAST_GOOD={cure:1,eradicate:1,controlled:1,station:1,win:1};
+var castQueue=[],castShowing=false,castTimer=null;
+function castEvent(kind,title,body){
+  if(NET.mode==="host"&&NET.started)
+    netBroadcastFx({fx:"cast",kind:kind,title:title,body:body});
+  castShow(kind,title,body);}
+function castShow(kind,title,body){
+  /* 同類事件在佇列中只留最新一則，避免連鎖爆發洗版 */
+  castQueue=castQueue.filter(function(c){return c.kind!==kind;});
+  castQueue.push({kind:kind,title:title,body:body});
+  if(castQueue.length>4)castQueue=castQueue.slice(-4);
+  if(!castShowing)castNext();}
+function castNext(){
+  var box=$("castBox");if(!box){castShowing=false;return;}
+  var c=castQueue.shift();
+  if(!c){castShowing=false;box.classList.remove("show");return;}
+  castShowing=true;
+  box.className="show "+(CAST_GOOD[c.kind]?"good":"bad");
+  $("castKind").textContent=CAST_GOOD[c.kind]?"📡 防疫中心 · 正面消息":"📡 防疫中心 · 緊急播報";
+  $("castTitle").textContent=c.title;
+  $("castBody").textContent=c.body;
+  var illo=$("castIllo");
+  if(CAST_ART[c.kind]){illo.src=CAST_ART[c.kind];illo.style.display="";}
+  else illo.style.display="none";
+  clearTimeout(castTimer);
+  castTimer=setTimeout(castNext,REDUCED?1600:3800);}
+window.Cast={event:castEvent,show:castShow};
 /* ================= 工作手札 =================
    依檢視者角色的「首要工作」逐項整理現況：資訊項只顯示，
    可操作項點選後走既有確認流程（移動走 moveOptionsFor/confirmNewsMove，
    行動走 doAction／guest action intent，存放事件走 event intent），
-   不替玩家決定。防疫中心給全局最佳建議，手札只依角色職責整理。
+   不替玩家決定。通訊員只播報情報，操作由玩家依手札判斷。
    連線模式看自己的角色；只在自己回合可操作，非自己回合全為資訊。 */
 function nbViewerIdx(){
   if(isNet())return NET.myIndex>=0?NET.myIndex:G.current;
@@ -4158,7 +3984,10 @@ async function endActionPhase(){
     else{cur().hand.push(card);
       logMsg("玩家 "+(G.current+1)+" 抽到「"+cardName(card)+"」"+(card.type==="event"?"事件卡":"卡")+"。");
       renderAll();}
-    if(G.over){G.busy=false;return;}}
+    if(G.over){G.busy=false;return;}
+    if(G.playerDeck.length===8||G.playerDeck.length===4)
+      castEvent("decklow","玩家牌堆告急",
+        "玩家牌堆只剩 "+G.playerDeck.length+" 張，抽完即失敗，請加速研發解藥！");}
   G.busy=false;
   if(cur().hand.length>7){await enforceHandLimit();if(G.over)return;}
   await infectionPhase();}
@@ -4168,6 +3997,8 @@ async function resolveEpidemic(){
   if(NET.mode==="host")netBroadcastFx({fx:"epi",show:true});
   $("epiFlash").style.display="flex";sfx("epi");
   logMsg("🦠 <b>流行病爆發！</b>（第 "+G.stats.epidemics+" 次）");
+  castEvent("epidemic","流行病爆發！",
+    "第 "+G.stats.epidemics+" 次流行病來襲，感染速率上升、疫區加劇，請各單位提高警戒。");
   await sleep(1000);$("epiFlash").style.display="none";
   if(NET.mode==="host")netBroadcastFx({fx:"epi",show:false});
   /* 1 感染速率上升 */
@@ -4175,6 +4006,8 @@ async function resolveEpidemic(){
   updateMarkers();renderStatus();
   logMsg("1️⃣ 感染速率上升至 <b>"+RATES[G.rateIdx]+"</b>。");
   toast("感染速率上升至 "+RATES[G.rateIdx]);
+  castEvent("rate","感染速率上升",
+    "每回合感染城市增至 "+RATES[G.rateIdx]+" 座，疫情擴散加速，時間越來越緊迫。");
   await sleep(400);
   /* 2 感染：牌堆底 1 張放 3 方塊 */
   if(G.infectionDeck.length){
@@ -4843,7 +4676,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。左下角小字是各色疾病方塊的供應剩餘（每色 24 顆，用完即失敗）。</p>"+
-"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報並點城市移動；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。背景音樂可用最上方 🎵 調整音量或靜音。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
+"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報（開頭有防疫中心通訊員播報摘要）並點城市移動；流行病、爆發、解藥完成等重大事件，通訊員會在地圖左側即時播報；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。背景音樂可用最上方 🎵 調整音量或靜音。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
@@ -5764,6 +5597,7 @@ function applyFx(m){
     else if(m.fx==="fly")flyCardFx(m.art,$("chipPlayerDeck"));
     else if(m.fx==="epi"){$("epiFlash").style.display=m.show?"flex":"none";if(m.show)sfx("epi");}
     else if(m.fx==="infectShow")playInfectionFx(m.cards,null,m.title);
+    else if(m.fx==="cast")castShow(m.kind,m.title,m.body);
   }catch(e){}
   NET.suppressToastFx=false;}
 /* ===== 遠端選擇／目標（host 送到決策者裝置） ===== */
@@ -5849,7 +5683,7 @@ function hostHandleIntent(slot,msg){
   var kind=msg.kind;
   var pending=(NET.pendingChoices&&Object.keys(NET.pendingChoices).length)||
     (NET.pendingTargets&&Object.keys(NET.pendingTargets).length);
-  if((kind==="action"||kind==="endTurn"||kind==="event"||kind==="directCard"||kind==="cardAction"||kind==="newsMove"||kind==="aiPlan")&&(pending||targetMode)){
+  if((kind==="action"||kind==="endTurn"||kind==="event"||kind==="directCard"||kind==="cardAction"||kind==="newsMove")&&(pending||targetMode)){
     netToastTo(slot,"等待目前的操作選擇完成後再行動。");return;}
   if(kind==="action"){
     if(slot!==G.current){netToastTo(slot,"還沒輪到你，等待 "+playerLabel(G.current)+" 行動。");return;}
@@ -5866,13 +5700,6 @@ function hostHandleIntent(slot,msg){
     if(!CITIES[msg.city]){netToastTo(slot,"不合法的目的地城市。");return;}
     executeNewsMove(slot,msg.city,msg.method,msg.discardCity||null).then(function(ok){
       if(!ok)netToastTo(slot,"無法以此方式移動（行動點或卡片不足），請重新查看快報。");});}
-  else if(kind==="aiPlan"){
-    if(slot!==G.current){netToastTo(slot,"還沒輪到你，防疫中心建議只能在自己回合執行。");return;}
-    if(G.phase!=="action"||G.busy){netToastTo(slot,"目前不是行動階段或結算中，請稍候。");return;}
-    if(!Array.isArray(msg.steps)||!msg.steps.length||msg.steps.length>4){
-      netToastTo(slot,"不合法的防疫中心操作。");return;}
-    executeAiPlan(slot,msg.steps).then(function(ok){
-      if(!ok)netToastTo(slot,"局勢已變，防疫中心建議無法完整執行，請重新查看建議。");});}
   else if(kind==="endTurn"){
     if(slot!==G.current){netToastTo(slot,"還沒輪到你，無法結束回合。");return;}
     if(G.phase!=="action"||G.busy){netToastTo(slot,"目前無法結束行動，請稍候。");return;}
