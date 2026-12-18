@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-5";
+<script>window.APP_VERSION="2026.12.19-6";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -55,7 +55,7 @@ document.addEventListener("DOMContentLoaded",function(){var e=document.getElemen
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
-   攔截三種引用：<img src="assets/*.webp">、THREE.TextureLoader、起始頁背景。
+   攔截 <img src="assets/*.webp"> 與起始頁背景。
    按需載入＋閒置時背景預載，138 張圖不一次全解碼卡住開局；
    .b64 檔由瀏覽器 HTTP 快取，blob URL 快取於記憶體重複使用。 */
 (function(){
@@ -119,45 +119,6 @@ var mo=new MutationObserver(function(muts){
     if(m.type==="attributes")fixImg(m.target);
     else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);}});
 mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
-/* THREE.TextureLoader：回傳 placeholder texture，blob 就緒後填入 image（THREE 延遲載入後呼叫） */
-window.__patchThree=function(){
-if(window.__threePatched||!window.THREE||!THREE.TextureLoader)return;window.__threePatched=true;{
-  var origLoad=THREE.TextureLoader.prototype.load;
-  THREE.TextureLoader.prototype.load=function(url,onLoad,onProgress,onError){
-    var name=nameOf(url);
-    if(!name)return origLoad.call(this,url,onLoad,onProgress,onError);
-    var tex=new THREE.Texture();
-    artLoad(name).then(function(blobUrl){
-      var img=new Image();
-      img.onload=function(){tex.image=img;tex.needsUpdate=true;if(onLoad)onLoad(tex);};
-      img.onerror=function(e){if(onError)onError(e);};
-      img.src=blobUrl;
-    }).catch(function(e){if(onError)onError(e);});
-    return tex;};}};
-window.__patchThree();
-/* THREE 延遲載入：開始頁與預設 2D 地圖不需要 865KB 的 three.min.js，
-   同步載入在行動網路不穩時會失敗（Can't find variable: THREE）或黑屏卡住。
-   改為切換 3D 時才載入，失敗自動重試＋CDN 備援。 */
-var __threePromise=null;
-window.__ensureTHREE=function(){
-  if(window.THREE){window.__patchThree();return Promise.resolve(true);}
-  if(__threePromise)return __threePromise;
-  var urls=["assets/three.min.js","assets/three.min.js?retry=1",
-    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js",
-    "assets/three.min.js?retry=2"];
-  __threePromise=new Promise(function(resolve){
-    var i=0;
-    (function attempt(){
-      if(i>=urls.length){__threePromise=null;resolve(false);return;}
-      var sc=document.createElement("script");sc.src=urls[i++];sc.async=true;if(/^https?:/.test(sc.src))sc.crossOrigin="anonymous";
-      var done=false;
-      var timer=setTimeout(function(){if(!done){done=true;sc.remove();attempt();}},15000);
-      sc.onload=function(){if(done)return;done=true;clearTimeout(timer);
-        if(window.THREE){window.__patchThree();resolve(true);}else attempt();};
-      sc.onerror=function(){if(done)return;done=true;clearTimeout(timer);sc.remove();
-        setTimeout(attempt,600);};
-      document.head.appendChild(sc);})();});
-  return __threePromise;};
 /* 起始頁背景＋優先預載（卡背/介紹圖），其餘閒置分批預載供圖鑑即開即看 */
 function preload(names,delay){
   names.forEach(function(n,i){setTimeout(function(){artLoad(n,true).catch(function(){});},delay+i*250);});}
@@ -206,8 +167,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 #instruct.warn .phase{background:linear-gradient(160deg,#ffb59d,#e05545);color:#2c0a04}
 /* ===== stage ===== */
 #stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 100% at 50% 0%,#12314d,#07111c 75%)}
-#gl{position:absolute;inset:0;touch-action:none}
-#gl canvas{display:block}
 .hud{position:absolute;z-index:10;display:flex;flex-direction:column;gap:6px}
 #hudRight{right:8px;top:8px;align-items:flex-end}
 .hudbox{background:rgba(8,20,33,.82);border:1px solid #c9a22766;border-radius:11px;padding:7px 10px;font-size:12px;line-height:1.65;backdrop-filter:blur(4px);min-width:118px}
@@ -394,8 +353,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 #supplyMini .low{color:#ffb59d}
 #camBar .sep{width:1px;align-self:stretch;background:#2b4a68;margin:2px 1px}
 #camBar button.tool.on{background:#0e6b6e;color:#d8fbfa;box-shadow:inset 0 0 0 1px #35c2c6}
-#gl{cursor:grab}
-#gl.dragging{cursor:grabbing}
 
 /* ===== 手機模擬橫屏：直式視窗時整個舞台旋轉 90°，交換 dvw/dvh =====
    Muse iOS webview 不隨手機旋轉，故在頁面內模擬橫屏，使用者橫著拿即可遊玩 */
@@ -946,7 +903,7 @@ body.rotated #rotateHint{display:block}
    manipulation 避免點按被捲動/縮放手勢吞掉。面板本身已近乎不透明，
    移除模糊不影響可讀性。 */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-/* 夜間指揮中心舞台底色（沙盤×夜色） */
+/* 舞台底色 */
 #stage{background:radial-gradient(90% 120% at 50% -10%,#0d2f4a 0%,#071a2c 48%,#030b16 100%)}
 html,body{height:100%}
 body{position:static;inset:auto}
@@ -1280,29 +1237,10 @@ body.real-landscape #rotateHint{display:none!important}
 .tbtn{padding:6px 7px}
 
 
-/* ===== 2D 俯視水彩地圖切換 ===== */
-#map2d{position:absolute;inset:0;z-index:1;display:none;background:linear-gradient(180deg,#14486e,#1d6a8c 55%,#0d3a5c)}
-#map2d.on{display:block}
+/* ===== 2D 俯視水彩地圖 ===== */
+#map2d{position:absolute;inset:0;z-index:1;display:block;background:linear-gradient(180deg,#14486e,#1d6a8c 55%,#0d3a5c)}
 #map2dCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#mapToggleWrap{position:absolute;left:8px;top:148px;z-index:15;width:76px;display:flex;
-  flex-direction:column;align-items:center;gap:3px}
-#btnMapToggle{position:relative;width:68px;height:32px;border-radius:999px;cursor:pointer;padding:0;
-  background:linear-gradient(160deg,#0e6b6e,#35c2c6);border:1.5px solid #7fe3e0;
-  box-shadow:0 8px 20px rgba(0,0,0,.55);transition:background .25s}
-#btnMapToggle .mtLbl{position:absolute;top:50%;transform:translateY(-50%);font-weight:900;
-  font-size:12px;pointer-events:none;transition:color .25s}
-#btnMapToggle .mt2d{left:9px;color:#04222a}
-#btnMapToggle .mt3d{right:9px;color:#dff6f6;opacity:.75}
-#btnMapToggle .mtKnob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
-  background:linear-gradient(175deg,#fffdf4,#f0e2bc);border:1.5px solid #8a7648;
-  box-shadow:0 3px 8px rgba(0,0,0,.45);transition:left .25s;pointer-events:none}
-#btnMapToggle[aria-checked="false"]{background:linear-gradient(175deg,#3a2c18,#6b5636);border-color:#c9a227}
-#btnMapToggle[aria-checked="false"] .mtKnob{left:39px}
-#btnMapToggle[aria-checked="false"] .mt2d{color:#f7eed6;opacity:.75}
-#btnMapToggle[aria-checked="false"] .mt3d{color:#f6e7bd;opacity:1}
-#mapToggleWrap .mtCap{font-family:"Noto Serif TC",serif;font-weight:900;font-size:12px;color:#f6e7bd;
-  text-shadow:0 1px 4px rgba(0,0,0,.85);letter-spacing:.14em;text-indent:.14em;line-height:1.2}
-#chatFab{left:92px}
+#chatFab{left:8px}
 #map2dConfirm{position:absolute;left:50%;transform:translateX(-50%);bottom:50px;z-index:16;
   width:min(520px,calc(100% - 190px));display:none;
   background:linear-gradient(175deg,rgba(247,238,214,.98),rgba(236,220,182,.98));
@@ -1387,7 +1325,7 @@ document.addEventListener("touchend",function(e){
 <div id="safeProbe" aria-hidden="true"></div>
 <div id="frame" aria-label="瘟疫危機電子遊戲">
 <script>
-/* 冷啟動保險：主腳本（3D 場景/圖鑑初始化）跑完前，先把舞台定位到正確
+/* 冷啟動保險：主腳本（地圖/圖鑑初始化）跑完前，先把舞台定位到正確
    位置（模擬橫屏旋轉＋等比縮放），避免首幀座標未定就點按；這段期間
    啟動頁的點按先排隊，主腳本就緒後依序重播，不讓早期點按消失。 */
 (function(){
@@ -1446,7 +1384,6 @@ document.addEventListener("touchend",function(e){
   <button type="button" id="ticker" aria-label="全球公告：點按開啟全球疫情快報"><span class="tkLabel">全球公告</span><span class="tkView"><span class="tkTrack" id="tkTrack"><span id="tkText1"></span><span id="tkText2" aria-hidden="true"></span></span></span></button>
   <div id="mainRow">
   <div id="stage">
-    <div id="gl" aria-label="3D 世界地圖版圖：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放，輕點城市查看"></div>
     <div id="map2d" aria-label="2D 俯視水彩世界地圖：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看與移動">
       <canvas id="map2dCanvas"></canvas>
       <div id="map2dConfirm" role="dialog" aria-label="城市資訊與移動確認"></div>
@@ -1472,10 +1409,6 @@ document.addEventListener("touchend",function(e){
       </button>
     </div>
     <button type="button" id="advisorOff">🦉 參謀</button>
-    <div id="mapToggleWrap">
-      <button type="button" id="btnMapToggle" role="switch" aria-checked="true" aria-label="地圖切換：2D 俯視水彩地圖" title="切換 2D／3D 地圖"><span class="mtLbl mt2d">2D</span><span class="mtLbl mt3d">3D</span><span class="mtKnob"></span></button>
-      <span class="mtCap">地圖切換</span>
-    </div>
     <div id="advisorPanel" role="dialog" aria-label="AI 參謀建議">
       <div class="advHead"><img src="assets/advisor-owl.webp" alt="">
         <div><b>防疫參謀</b><span>依局勢研析，給你 1–3 個可行操作</span></div>
@@ -1495,8 +1428,8 @@ document.addEventListener("touchend",function(e){
     </div>
     <div id="cityTip"></div>
     <div id="targetBar"><div class="tt"><span id="targetTitle"></span><button id="targetCancel">取消</button></div><div id="targetChips"></div></div>
-    <div id="camBar" role="group" aria-label="地圖操作：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，輕點城市查看；全景與俯視可快速回正">
-      <button data-cam="pan" class="on" title="斜視完整地圖並回正方向">全景</button><button data-cam="top" title="正俯完整地圖並回正方向">俯視</button><button data-cam="follow">跟隨</button><button data-cam="reset" title="重置視角回全景">⟲ 重置</button><button type="button" class="btnFullscreen" title="全螢幕並鎖定橫屏">⛶ 橫屏</button>
+    <div id="camBar" role="group" aria-label="地圖操作：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看；全景與俯視可快速回正">
+      <button data-cam="pan" class="on" title="完整地圖入鏡置中">全景</button><button data-cam="top" title="完整地圖入鏡置中">俯視</button><button data-cam="follow">跟隨</button><button data-cam="reset" title="重置視角回全景">⟲ 重置</button><button type="button" class="btnFullscreen" title="全螢幕並鎖定橫屏">⛶ 橫屏</button>
     </div>
     <aside id="deckOverlay" aria-label="牌堆資訊">
       <div id="deckRow">
@@ -1947,6 +1880,10 @@ function infectionArt(id){return id==="taipei"?"assets/sample-taipei-infection.w
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function adjacentHTML(c){ /* 相鄰城市以對應疾病顏色表示（黑用深灰確保可讀） */
+  return c.links.map(function(l){var n=CITIES[l];
+    var css=n.color==="black"?"#3d4754":COLORS[n.color].css;
+    return '<b style="color:'+css+'">'+esc(n.zh)+"</b>";}).join("、");}
 /* 連線訊息帶來的圖片路徑只允許本地 assets/ 檔案，防止惡意主揪以
    屬性跳脫注入腳本到加入者瀏覽器 */
 function safeArt(p){
@@ -2125,1417 +2062,86 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="win"){[523,659,784,1046,1318].forEach(function(f,i){setTimeout(function(){beep(f,.35,"sine",.06)},i*150);});}
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
 $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sfx("card");});
-/* ================= 3D 場景 ================= */
-var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽（橫向空間較大） */
-function W(x,y){return {x:(x-50)*1.12*MAP_X_STRETCH,z:(y-30)*1.12};} /* 版圖座標→世界座標（橫向拉伸） */
-var renderer,scene,camera,raycaster=window.THREE?new THREE.Raycaster():null;
-var cityMeshes={},labelSprites={},cubeGroup=null,stationGroup=null,pawnGroup=null,fxGroup=null,ringGroup=null,glReady=false;
-var pawnMeshes=[],highlightRings={},routeMeshes=[],nodeGlows={};
-var routeCurves=[],routePulse=null,routePulsePos=null,GLOW_TEX=null,labelTick=0;
-var LAND_TOP=1.78; /* 沙盤陸地頂面高度，所有坐落物件以此為基準 */
+/* ================= 2D 地圖呈現與特效 =================
+   全面移除 3D 地圖：只保留 2D 俯視水彩地圖。遊戲邏輯呼叫的呈現函式
+   （refreshPawns/particlesAt/shockwave/animatePawn 等）在此以 2D Canvas
+   實作，簽名不變，連線/AI 參謀/快報不受影響。 */
+var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽 */
 var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
-var cam={az:0,pol:0.92,dist:118,tx:0,tz:2,mode:"pan"};
-var MAP2D={on:false,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
-  roleImgs:{},flash:{},shake:{},anim:null,looping:false};
-var tweens=[];
+var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / top 俯視 / follow 跟隨 */
+var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
+  roleImgs:{},flash:{},shake:{},anim:null,looping:false,mode:"pan",fx:[]};
+var tweens=[],__tweenLooping=false;
 function tween(dur,fn){return new Promise(function(res){
   var d=REDUCED?Math.min(dur,80):dur,tw={t:0,dur:d,fn:fn,res:res,t0:performance.now(),done:false};
   tw.finish=function(){if(tw.done)return;tw.done=true;var i=tweens.indexOf(tw);if(i>=0)tweens.splice(i,1);
-    try{fn(1);}catch(e){}res();};
+    clearTimeout(tw.timer);try{fn(1);}catch(e){}res();};
   /* 逾時保險：rAF 被節流/暫停（切換 App、省電）時動畫不卡死結算 */
   tw.timer=setTimeout(tw.finish,d+400);
-  tweens.push(tw);});}
-function mat(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?.55:rough,metalness:metal||0});}
-function canvasTex(w,h,draw){var c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
-  var t=new THREE.CanvasTexture(c);t.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;return t;}
-function makeLabel(text,sub,colorCss,scale){
-  var tex=canvasTex(384,120,function(g){g.fillStyle="rgba(6,16,28,.82)";var r=24;
-    g.beginPath();g.moveTo(r,6);g.lineTo(378-r,6);g.quadraticCurveTo(378,6,378,r);g.lineTo(378,114-r);
-    g.quadraticCurveTo(378,114,378-r,114);g.lineTo(r,114);g.quadraticCurveTo(6,114,6,114-r);g.lineTo(6,r);
-    g.quadraticCurveTo(6,6,r,6);g.fill();g.strokeStyle=colorCss||"#d9b64a";g.lineWidth=5;g.stroke();
-    g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";
-    g.font="900 52px 'Noto Sans TC',sans-serif";
-    g.fillText(text,192,sub?46:62);
-    if(sub){g.fillStyle="#f0d27a";g.font="700 30px 'Noto Sans TC',sans-serif";g.fillText(sub,192,94);}});
-  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
-  sp.renderOrder=20;
-  sp.scale.set(7.2*(scale||1),2.25*(scale||1),1);return sp;}
-/* 城市標籤一體化：城市名＋分色數字徽章，疫情資訊全在標籤上，
-   地圖不再放立體疾病方塊，也不用圓點。數字徽章底色＝疾病顏色
-   （藍／黃／黑／紅，黑色炭黑底加銀白邊），數字＝該色疾病單位數；
-   多色疫情分色數字並列。程度由最高同色數字決定：1 淡染、2 明顯染色、
-   3 紅底紅框＋⚠＋脈動（再感染即爆發）。無疫情只有城市名，低調呈現；
-   研究站以白色十字小圖示併入標籤。 */
-var cityLabelCache={};
+  tweens.push(tw);__tweenLoop();});}
+function __tweenLoop(){
+  if(__tweenLooping)return;__tweenLooping=true;
+  (function step(){
+    var now=performance.now();
+    for(var i=tweens.length-1;i>=0;i--){var tw=tweens[i];
+      var k=tw.dur>0?Math.min(1,(now-tw.t0)/tw.dur):1;
+      try{tw.fn(k);}catch(e){}
+      if(k>=1)tw.finish();}
+    if(tweens.length)requestAnimationFrame(step);
+    else __tweenLooping=false;})();}
 function cityCubeEntries(id){
   if(!G||!G.cubes||!G.cubes[id])return [];
   return Object.keys(COLORS).filter(function(col){return G.cubes[id][col]>0;})
     .map(function(col){return {col:col,n:G.cubes[id][col]};});}
-function drawNumBadge(g,x,cy,col,n){
-  var w=52,h=58,r=14,y=cy-h/2;
-  g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
-  g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
-  g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();
-  g.fillStyle=col==="black"?"#252d35":COLORS[col].css;g.fill();
-  g.strokeStyle=col==="black"?"#eef6fb":"rgba(255,255,255,.92)";
-  g.lineWidth=col==="black"?4.5:3;g.stroke();
-  g.fillStyle=col==="yellow"?"#3a2a02":"#ffffff";
-  g.font="900 44px 'Noto Sans TC',sans-serif";g.textAlign="center";g.textBaseline="middle";
-  g.fillText(String(n),x+w/2,cy+2);}
-function drawStationIcon(g,x,cy){
-  var w=46,h=46,r=11,y=cy-h/2;
-  g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
-  g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
-  g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();
-  g.fillStyle="#f4f8fb";g.fill();g.strokeStyle="#0e6b6e";g.lineWidth=3;g.stroke();
-  g.fillStyle="#d63a2a";
-  g.fillRect(x+w/2-5,cy-14,10,28);g.fillRect(x+w/2-14,cy-5,28,10);}
-function cityLabelArt(c){
-  var entries=cityCubeEntries(c.id);
-  var station=!!(G&&G.stations&&G.stations.indexOf(c.id)>=0);
-  var maxN=entries.reduce(function(m,e){return Math.max(m,e.n);},0);
-  var danger=maxN>=3;
-  var sig=c.id+"|"+entries.map(function(e){return e.col+e.n;}).join(",")+(station?"|st":"");
-  if(cityLabelCache[sig])return cityLabelCache[sig];
-  var dom=entries.length?entries.slice().sort(function(a,b){return b.n-a.n;})[0].col:c.color;
-  var H=92,pad=20,warnW=danger?50:0,stW=station?56:0,entryW=64;
-  var meas=document.createElement("canvas").getContext("2d");
-  meas.font="900 44px 'Noto Sans TC',sans-serif";
-  var nameW=Math.ceil(meas.measureText(c.zh).width);
-  var Wd=pad*2+warnW+stW+nameW+(entries.length?16+entries.length*entryW-12:0);
-  var tex=canvasTex(Wd,H,function(g){
-    var r=H/2-4;
-    g.beginPath();g.moveTo(r,4);g.lineTo(Wd-r,4);g.quadraticCurveTo(Wd-4,4,Wd-4,r);
-    g.lineTo(Wd-4,H-r);g.quadraticCurveTo(Wd-4,H-4,Wd-r,H-4);g.lineTo(r,H-4);
-    g.quadraticCurveTo(4,H-4,4,H-r);g.lineTo(4,r);g.quadraticCurveTo(4,4,r,4);g.closePath();
-    g.fillStyle=danger?"rgba(102,13,5,.95)":"rgba(4,14,24,.80)";g.fill();
-    if(!danger&&maxN>0){ /* 底色依程度染色：1 淡、2 明顯 */
-      g.save();g.clip();g.globalAlpha=maxN===2?.32:.16;
-      g.fillStyle=COLORS[dom].css;g.fillRect(0,0,Wd,H);g.restore();}
-    g.strokeStyle=danger?"#ff5a3c":(maxN>0?COLORS[dom].css:COLORS[c.color].css);
-    g.lineWidth=danger?8:(maxN===2?7:(maxN===1?5:3.5));g.stroke();
-    g.textBaseline="middle";
-    var x=pad;
-    if(danger){g.fillStyle="#ffd23c";g.font="900 46px 'Noto Sans TC',sans-serif";
-      g.textAlign="center";g.fillText("⚠",x+22,H/2+3);x+=warnW;}
-    if(station){drawStationIcon(g,x,H/2);x+=stW;}
-    g.fillStyle="#f6fafc";g.textAlign="left";
-    g.font="900 44px 'Noto Sans TC',sans-serif";
-    g.shadowColor="rgba(0,0,0,.65)";g.shadowBlur=4;g.shadowOffsetY=2;
-    g.fillText(c.zh,x,H/2+2);x+=nameW;
-    g.shadowBlur=0;g.shadowOffsetY=0;
-    if(entries.length){
-      x+=16;
-      entries.forEach(function(e){drawNumBadge(g,x,H/2,e.col,e.n);x+=entryW;});}});
-  var hgt=danger?2.2:(maxN===2?2.05:1.88);
-  cityLabelCache[sig]={tex:tex,w:hgt*Wd/H,h:hgt,danger:danger,sig:sig};
-  return cityLabelCache[sig];}
-function makeCityLabel(c){
-  var art=cityLabelArt(c);
-  /* depthTest 開啟：站在城市前方的棋子（尤其精靈棋）自然遮擋標籤，
-     標籤不再蓋住人物身軀；標籤本身仍在地台上方，判讀不受影響 */
-  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:art.tex,transparent:true,depthWrite:false,depthTest:true}));
-  sp.renderOrder=20;sp.scale.set(art.w,art.h,1);
-  sp.userData={w:art.w,h:art.h,danger:art.danger,sig:art.sig,pop:1,shakeUntil:0,
-    baseScale:{x:art.w,y:art.h}};
-  return sp;}
-/* 數字／研究站變化時就地更新標籤貼圖與尺寸（不新增任何標籤物件） */
-function refreshCityLabels(){
-  CITYLIST.forEach(function(c){var lab=labelSprites[c.id];if(!lab)return;
-    var art=cityLabelArt(c);
-    if(lab.userData.sig===art.sig)return;
-    lab.material.map=art.tex;lab.material.needsUpdate=true;
-    lab.scale.set(art.w,art.h,1);
-    lab.userData.w=art.w;lab.userData.h=art.h;lab.userData.danger=art.danger;
-    lab.userData.sig=art.sig;lab.userData.baseScale={x:art.w,y:art.h};});}
-/* 感染落點：標籤放大閃爍（數字已先跳增）；爆發：標籤震動 */
+/* 感染落點：標籤閃爍放大（數字已先跳增）；爆發：標籤震動＋相鄰閃爍 */
 function flashCityLabel(cityId,color){
-  if(MAP2D.on){MAP2D.flash[cityId]=performance.now()+520;
-    return tween(340,function(){});}
-  var lab=labelSprites[cityId];if(!lab)return Promise.resolve();
-  lab.visible=true;
-  return tween(340,function(k){
-    lab.userData.pop=1+Math.sin(k*Math.PI)*.38;
-    var f=1-Math.sin(k*Math.PI)*.45;
-    lab.material.color.setRGB(1,f,f);
-  }).then(function(){lab.userData.pop=1;lab.material.color.setRGB(1,1,1);});}
+  MAP2D.flash[cityId]=performance.now()+520;drawMap2d();
+  return tween(340,function(){});}
 function shakeCityLabel(cityId){
-  if(MAP2D.on){MAP2D.shake[cityId]=performance.now()+750;return;}
-  var lab=labelSprites[cityId];if(!lab)return;
-  lab.visible=true;lab.userData.shakeUntil=performance.now()+750;}
-/* 爆發紅色波紋沿航線擴散到相鄰城市 */
+  MAP2D.shake[cityId]=performance.now()+750;drawMap2d();}
 function outbreakRipple(cityId){
-  if(MAP2D.on){CITIES[cityId].links.forEach(function(nb){
-      MAP2D.flash[nb]=performance.now()+620;});
-    return tween(400,function(){});}
-  if(!GLOW_TEX||!fxGroup)return Promise.resolve();
-  var jobs=CITIES[cityId].links.map(function(nb){
-    var idx=-1;
-    for(var i=0;i<routeMeshes.length;i++){
-      if((routeMeshes[i].a===cityId&&routeMeshes[i].b===nb)||
-         (routeMeshes[i].b===cityId&&routeMeshes[i].a===nb)){idx=i;break;}}
-    if(idx<0)return Promise.resolve();
-    var curve=routeCurves[idx],flip=routeMeshes[idx].b===cityId;
-    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW_TEX,color:0xff4a30,
-      transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
-    sp.scale.set(2.6,2.6,1);sp.renderOrder=15;fxGroup.add(sp);
-    return tween(400,function(k){
-      var pt=curve.getPoint(flip?1-k:k);
-      sp.position.set(pt.x,pt.y+.5,pt.z);
-      var sc=2.2+k*2.4;sp.scale.set(sc,sc,1);sp.material.opacity=.95*(1-k*.55);
-    }).then(function(){fxGroup.remove(sp);sp.material.dispose();});});
-  return Promise.all(jobs);}
-/* 標籤分級避讓：依優先序（3方塊/玩家所在/研究站/有方塊/重要城市）貪婪排版，
-   全景只顯示不重疊者，放大後自動全顯示；強制項永遠顯示。 */
-function updateCityLabels(){
-  if(!camera||!renderer||!window.THREE)return;
-  var el=$("gl"),lw=el.clientWidth||956,lh=el.clientHeight||300;
-  var pxPerUnit=lh/(2*Math.max(cam.dist,10)*Math.tan(camera.fov*Math.PI/360));
-  var here={},danger={},hasCube={};
-  if(G&&G.players)G.players.forEach(function(pl){here[pl.city]=1;});
-  if(G&&G.cubes)CITYLIST.forEach(function(c){
-    hasCube[c.id]=totalCubes(c.id)>0;
-    danger[c.id]=Object.keys(COLORS).some(function(col){return G.cubes[c.id][col]>=3;});});
-  var items=CITYLIST.map(function(c){
-    var w=W(c.x,c.y),lab=labelSprites[c.id];
-    var v=new THREE.Vector3(w.x+(lab?lab.position.x:0),lab?lab.position.y:3,w.z).project(camera);
-    var pri=danger[c.id]?100:(here[c.id]?92:((G.stations&&G.stations.indexOf(c.id)>=0)?82:(hasCube[c.id]?72:(MAJOR_CITIES[c.id]?52:20))));
-    return {c:c,lab:lab,x:(v.x+1)/2*lw,y:(1-v.y)/2*lh,z:v.z,pri:pri,
-      wdt:((lab&&lab.userData.w)||5.6)*pxPerUnit+4,hgt:((lab&&lab.userData.h)||1.5)*pxPerUnit+3,force:pri>=82};});
-  items.sort(function(a,b){return b.pri-a.pri;});
-  var shown=[];
-  items.forEach(function(it){
-    if(!it.lab)return;
-    if(it.z>1||it.x<-40||it.x>lw+40||it.y<-30||it.y>lh+30){it.lab.visible=false;return;}
-    var overlap=shown.some(function(o){
-      return Math.abs(o.x-it.x)<(o.wdt+it.wdt)/2&&Math.abs(o.y-it.y)<(o.hgt+it.hgt)/2;});
-    it.lab.visible=it.force||!overlap;
-    if(it.lab.visible)shown.push(it);});
-  /* 棋子名牌：全景隱藏避免遮城名，放大後顯示 */
-  pawnMeshes.forEach(function(pn){
-    if(pn&&pn.userData.nameLabel)pn.userData.nameLabel.visible=cam.dist<82;});}
-/* 大陸與島嶼輪廓（經緯度，簡化但可辨識的真實海岸線；
-   台灣島、香港島、海南、朝鮮半島、日本列島、菲律賓、印尼群島、
-   英倫、冰島、紐西蘭等島嶼俱全，小島適度放大呈現） */
-var LAND_LL=[
-[[-168, 66],[-165, 60],[-158, 58],[-152, 60],[-145, 60],[-140, 70],[-133, 69],[-125, 70],[-115, 69],[-105, 69],[-95, 69],[-90, 69],[-87, 66],[-84, 63],[-81, 62],[-78, 64],[-77, 68],[-72, 67],[-66, 62],[-61, 59],[-65, 52],[-60, 46],[-66, 44],[-69, 44],[-71, 41],[-74, 40],[-75.5, 38],[-75.8, 35],[-79, 33],[-81, 31],[-80.3, 28.5],[-80.0, 26.5],[-80.2, 25.2],[-81.2, 25.8],[-82, 27],[-82.5, 28],[-84, 30],[-87, 30.4],[-89, 30],[-91, 29.5],[-94, 29.5],[-97, 26],[-97.2, 22],[-94.5, 18.5],[-91, 18.7],[-90.5, 21.5],[-88, 21.5],[-87.8, 18],[-88.3, 15.9],[-85, 15.8],[-83, 15],[-83, 9.5],[-79, 9],[-80.5, 8],[-83, 9],[-85.5, 11.5],[-87, 13],[-90, 13.8],[-92, 14.8],[-94.5, 16.2],[-97, 16],[-99, 17],[-102, 18],[-104.5, 19.5],[-105.5, 20.5],[-107, 23],[-109, 23],[-110.5, 24.5],[-112, 29],[-114.5, 31.5],[-117, 32.5],[-118.5, 34],[-120.8, 34.6],[-122.6, 37.2],[-122.7, 38.2],[-124, 40.5],[-124, 43],[-124, 46.5],[-123.8, 48.5],[-127, 50.5],[-130, 54],[-133, 56.5],[-137, 58.5],[-140, 60],[-147, 60.5],[-152, 58],[-158, 56.5],[-162, 58.5],[-165, 60],[-168, 65.5]],
-[[-77, 7],[-75, 10.5],[-72, 12],[-68, 11.3],[-64, 10.6],[-60, 8.5],[-55, 6],[-52, 5],[-50, 0],[-44, -2.5],[-38, -5],[-34.8, -8],[-38.5, -13],[-39, -17],[-40.5, -21.5],[-45, -23.8],[-48.5, -26],[-50, -30],[-52, -33],[-57.5, -34.8],[-58.5, -38.8],[-62, -40.8],[-65, -43],[-65.5, -45],[-67.3, -49],[-68.8, -52],[-68.5, -54.8],[-71, -54],[-73.5, -50],[-73.8, -44],[-73.5, -37],[-71.5, -30],[-70.3, -23],[-70.2, -18.5],[-75, -15.2],[-76.5, -13.8],[-77.5, -11],[-79, -7.5],[-81, -4],[-80.5, -1],[-79.5, 1],[-77.3, 3.8],[-77, 7]],
-[[-9.3, 37],[-8.9, 38.8],[-9.4, 43],[-7.5, 43.8],[-1.8, 43.6],[-1.2, 45.7],[-4.8, 48.4],[-1.8, 49.7],[1.6, 50.9],[3, 51.4],[5, 53.4],[8, 54],[8.2, 55.2],[8, 57],[10.5, 59],[5.5, 58.8],[5, 60.5],[6, 62.5],[10, 64.5],[13, 67.5],[16.5, 68.8],[21, 70],[26, 71.1],[31, 70.3],[36, 67.5],[41, 66.5],[45, 68.3],[53, 68.8],[60, 69.2],[68, 69.5],[72, 72.5],[80, 73],[90, 75.3],[100, 77.5],[108, 74],[115, 73],[125, 72.3],[135, 71.8],[145, 72],[155, 70.5],[165, 69.8],[173, 66],[178, 65],[173, 62],[166, 60],[162, 58.5],[160, 55],[156.7, 51],[159, 54.5],[162, 58],[158, 60],[152, 60],[145, 59.5],[141, 53],[140.5, 48],[135.5, 44.8],[132.9, 43.2],[130.6, 42.3],[129.5, 40],[129.8, 38.3],[129.3, 35.2],[126.6, 34.7],[126.3, 37.7],[124.4, 39.8],[122.2, 38.9],[121.8, 37.4],[122.5, 37.4],[120.9, 36],[120.2, 34],[121.9, 31.2],[121.9, 29.8],[120.2, 27.5],[118.1, 24.7],[116.8, 23.3],[114.3, 22.6],[111.8, 21.7],[110, 20.2],[108.1, 21.5],[106.8, 20.8],[108.5, 18],[109.2, 15],[109.3, 12.8],[107, 10.4],[104.9, 8.6],[103, 10.4],[101.2, 12.8],[100.9, 13.4],[99.9, 9.5],[100.4, 5.6],[103.6, 1.4],[104.2, 3],[102.2, 7.5],[99.8, 9.8],[98.6, 13.5],[97.6, 15.8],[94.6, 17.6],[92.3, 21.5],[89, 22],[86.4, 20.1],[82.3, 16.5],[80.45, 13.2],[79.9, 10.3],[77.5, 8.1],[76, 10],[72.7, 18.9],[72.6, 21],[69, 22.3],[68.2, 23.2],[66.6, 25.2],[61.6, 25.2],[57.8, 26.5],[56.3, 27.1],[54, 26.5],[51.5, 27.8],[50.8, 29],[48.8, 30],[47.9, 29],[50, 26.5],[54.5, 24.3],[57.8, 24.5],[59.8, 22.5],[57.8, 19],[55.5, 17],[52, 15.6],[48, 14],[45, 12.7],[43.3, 11.8],[42.7, 15],[40, 15.6],[39, 20.5],[37, 24],[35, 28.3],[34.3, 27.8],[32.3, 31.2],[34.3, 31.3],[35.5, 33.3],[36.2, 36.6],[30.6, 36.8],[27.4, 36.9],[27, 40.4],[23, 40.6],[22.9, 37],[21.7, 37.9],[19.4, 40],[18.4, 40.2],[16.1, 38.9],[15.7, 40],[14, 41.2],[13.6, 45.6],[12.3, 45.4],[10, 44],[7.9, 43.6],[6.1, 43.1],[3.2, 43.2],[3.2, 42.4],[0.3, 39.5],[-0.7, 37.9],[-2.2, 36.7],[-5.4, 36],[-6.3, 36.5],[-8.9, 37]],
-[[-6, 35],[3, 36.9],[10, 37.2],[11.2, 33.9],[15.2, 32.4],[20, 32.1],[25, 31.9],[30, 31.4],[32.3, 31.2],[34.3, 27.8],[35.5, 23.9],[37, 22.2],[38.5, 20.5],[40.5, 15.6],[43.3, 11.8],[48, 11.3],[51.4, 11.8],[51.1, 10.4],[46, 4.8],[41.6, -1.7],[40.5, -6],[39.3, -10.5],[40.6, -15.5],[36.5, -20],[35.5, -23.9],[32.6, -26],[31, -29.3],[27, -33],[20, -34.8],[18.4, -33.9],[17, -32.5],[14.5, -22.6],[12, -18],[13.4, -12.5],[13.2, -8.5],[9.3, -0.8],[9.2, 3.9],[6, 4.3],[2.7, 6.4],[-1.2, 5],[-4.5, 5.2],[-7.5, 4.4],[-11.4, 6.9],[-13.2, 7.9],[-16.5, 12.3],[-17.4, 14.7],[-16.1, 16.5],[-16.9, 19.4],[-17, 20.8],[-15.9, 23.7],[-14.9, 26.1],[-13, 27.7],[-9.6, 31.1],[-8.9, 33],[-6, 35]],
-[[113.6, -22],[113.2, -24.5],[113.6, -26.5],[115, -31.5],[115.1, -33.6],[117.9, -35],[121.9, -33.9],[126, -32.3],[129, -31.7],[132, -32],[133.7, -32.9],[135.9, -34.9],[136.8, -35.1],[138.6, -35.6],[139.7, -37],[141.6, -38.3],[144.7, -38.4],[147.9, -37.5],[150, -37.1],[151.3, -33.9],[153, -30.9],[153.6, -27.1],[153.2, -25.8],[151.3, -23.4],[150.8, -22.3],[149.3, -21.1],[146.3, -19.3],[145.8, -16.9],[143.6, -14.5],[142.6, -10.7],[141.6, -12.6],[141.5, -17.6],[140.9, -17.7],[139.2, -17.6],[136.7, -15.5],[135.5, -12.3],[132.6, -11.3],[130.2, -12.4],[129.5, -14.9],[126.5, -13.9],[125.2, -16.4],[122.2, -17],[118.5, -20.3],[116.8, -20.6],[114.9, -21.7],[113.6, -22]]];
-var ISLAND_LL=[
-[[-58, 64.2],[-53, 60.2],[-44, 59.9],[-40.2, 63.2],[-32, 68.2],[-24, 70],[-21, 73],[-20, 76.5],[-28, 80],[-42, 80.3],[-54, 77],[-58, 72],[-56, 68],[-58, 64.2]],
-[[-22.5, 63.9],[-18, 63.4],[-14, 64.4],[-13.6, 66.4],[-18, 66.5],[-21.9, 65.6],[-22.5, 63.9]],
-[[-5.7, 50.1],[-3.5, 50.7],[-1.2, 50.8],[1.4, 51.2],[1.7, 52.6],[0.5, 54.5],[-1.5, 55],[-2.2, 57.6],[-4, 58.6],[-5.2, 58.3],[-5.7, 56.5],[-4.8, 54.4],[-3.1, 53.3],[-4.6, 53.4],[-5.3, 51.9],[-5.7, 50.1]],
-[[-10.4, 51.8],[-8.2, 51.5],[-6, 52.2],[-5.6, 54.4],[-7, 55.2],[-8.3, 55.2],[-10.1, 54.1],[-9.1, 53.3],[-10.4, 51.8]],
-[[130.2, 31.2],[131.7, 32.8],[133, 33.9],[134.7, 34.2],[136.9, 34.6],[138.9, 34.7],[140.4, 35.1],[140.9, 36.8],[141.5, 39.9],[141.4, 41.3],[140.4, 41.2],[139.9, 38.3],[137.8, 37.4],[135.8, 35.6],[133.3, 35.5],[131, 34],[129.9, 32.6],[130.2, 31.2]],
-[[140.4, 42.6],[141.9, 42.3],[143.7, 42],[145.8, 43.3],[144.4, 44.1],[142, 45.4],[140.4, 43.3],[140.4, 42.6]],
-[[119.2, 24.3],[119.5, 22.4],[120.7, 21.3],[121.9, 22.2],[122.9, 23.9],[122.6, 25.4],[121.5, 26.2],[120.0, 25.7],[119.2, 24.3]],
-[[108.7, 19.9],[109.6, 20.1],[110.6, 20],[110.5, 18.9],[109.5, 18.2],[108.8, 18.6],[108.7, 19.9]],
-[[113.6, 22.4],[114.9, 22.45],[114.95, 21.9],[114.2, 21.7],[113.7, 21.95],[113.6, 22.4]],
-[[119.9, 18.3],[121.6, 18.3],[122.2, 16.8],[121.9, 15.2],[122, 13.9],[121, 13.6],[120.6, 14.2],[120, 15.8],[119.9, 17.2],[119.9, 18.3]],
-[[122.3, 11.6],[124.6, 11.9],[124.9, 10.6],[123.2, 10.1],[122.3, 10.6],[122.3, 11.6]],
-[[122.1, 7.9],[124, 8.9],[126.4, 9.3],[126.4, 7.2],[124.5, 6],[122.3, 6.8],[122.1, 7.9]],
-[[95.3, 5.6],[97.5, 5.2],[99.5, 2.6],[102.5, -1.5],[104.6, -4.8],[105.8, -5.9],[104, -5.7],[101, -2.9],[98, 1.7],[95.9, 4.4],[95.3, 5.6]],
-[[105.3, -6.9],[106.2, -6.0],[108.5, -6.1],[110.5, -6.6],[113, -7],[114.6, -7.6],[114.4, -8.7],[110, -7.9],[106.5, -7.8],[105.4, -7.7],[105.3, -6.9]],
-[[109.6, 1.2],[110.3, 2.9],[113, 4.6],[116.3, 6.9],[117.9, 4.2],[119, 1.2],[117.6, -1.8],[116.3, -3.3],[114.4, -3.4],[111, -2.9],[109.6, -0.5],[109.6, 1.2]],
-[[119.4, -0.6],[121.5, 0.9],[123.8, 0.9],[123.9, -0.8],[121, -1.3],[120.4, -5.6],[119.4, -3],[119.4, -0.6]],
-[[131, -1],[134, -2.6],[138, -1.9],[141, -2.7],[144, -4],[147, -6.8],[150.8, -9.6],[147.5, -9.2],[143.5, -8.2],[139, -7.2],[134.5, -4.2],[132, -3.6],[131, -1]],
-[[79.8, 9.8],[81, 9.8],[81.9, 8.6],[81.6, 6.1],[80.1, 5.9],[79.7, 7.5],[79.8, 9.8]],
-[[43.3, -16.2],[46, -13.2],[49, -12.3],[50.3, -15.3],[49.4, -19],[47.5, -23.4],[45.2, -25.6],[43.9, -22.4],[43.3, -18.5],[43.3, -16.2]],
-[[172.9, -34.5],[175, -36.4],[178, -37.6],[177.9, -39.5],[176.9, -40.6],[174.8, -41.3],[174.9, -39.5],[173.9, -37],[172.9, -34.5]],
-[[172.7, -40.6],[173.9, -41.7],[172.7, -43.6],[171, -45],[168.9, -46.6],[166.6, -46],[167.7, -45.2],[169.8, -43.6],[171.2, -41.8],[172.7, -40.6]],
-[[-84.9, 21.9],[-82, 23.1],[-78, 21.5],[-74.2, 20.2],[-75.5, 20],[-79, 21.9],[-82.5, 22],[-84.9, 21.9]],
-[[-74.5, 19.9],[-71.8, 19.9],[-68.7, 18.5],[-69.5, 18.3],[-71.9, 18.1],[-74.4, 18.3],[-74.5, 19.9]],
-[[12.5, 37.8],[15.1, 38.2],[15.65, 37.5],[14.2, 36.7],[12.5, 37.8]]];
-var SEA_LL=[
-[[9.5, 54.2],[14, 54.6],[18, 55.2],[20.5, 57.5],[21.5, 59.5],[24, 59.4],[29.8, 59.85],[28, 60.4],[24.5, 60.2],[22.5, 61.5],[21.3, 63.8],[19.5, 62.5],[17.5, 60.8],[16.5, 58],[13, 55.8],[9.5, 54.2]],
-[[-95, 63],[-90, 63.5],[-85, 66],[-82, 62.5],[-78.5, 62],[-77.5, 58],[-79, 55],[-82, 52],[-87, 52.5],[-92, 55],[-94.5, 58],[-95, 63]],
-[[28, 41.2],[32, 42],[36, 41.8],[39.5, 41.6],[41.5, 42.5],[40, 44.5],[37, 45.5],[33, 46.3],[30, 46.2],[28.5, 44],[28, 41.2]],
-[[47, 44.5],[50, 46.8],[53.5, 45.5],[54, 42],[53.8, 39],[54, 37.2],[51, 36.8],[49.5, 38],[48.5, 40.5],[47, 44.5]],
-[[48.2, 29.8],[50.5, 27.5],[53, 25.8],[56.2, 26.3],[56.5, 27.1],[54, 26.6],[51.8, 28],[49.5, 30],[48.2, 29.8]],
-[[32.5, 30.5],[34.8, 27.8],[36.5, 24],[38.5, 20.5],[40.8, 15.8],[43.2, 11.9],[42.6, 14.5],[40, 18.5],[37.5, 22.5],[35, 26.5],[33, 29.5],[32.5, 30.5]]];
-function llPoly(poly){return poly.map(function(p){var q=proj(p[0],p[1]);return [q.x,q.y];});}
-var CONTINENTS=LAND_LL.map(llPoly),ISLANDS=ISLAND_LL.map(llPoly),SEAS=SEA_LL.map(llPoly);
-/* 山脈 [經度,緯度,高,半徑]、沙漠 [經度,緯度,寬,深]、森林 [經度,緯度]，皆依真實地理位置 */
-var MOUNTAINS=[[-110, 45, 1.2, 2.0], [-108, 39, 1.4, 2.1], [-106.5, 34.5, 1.1, 1.8], [-72.5, -14, 1.3, 1.7], [-70.5, -24, 1.5, 1.8], [-71.8, -32.5, 1.25, 1.6], [-73, -40, 1.1, 1.6], [8, 46.6, 0.9, 1.6], [12.5, 47.2, 0.95, 1.7], [-5.5, 32.5, 0.85, 1.7], [38.5, 9.5, 0.95, 1.8], [29.5, -29.5, 0.85, 1.6], [44, 42.5, 0.9, 1.7], [48, 33.5, 0.95, 1.7], [70, 35.5, 1.35, 1.9], [79, 32, 1.55, 2.1], [85, 28.5, 1.65, 2.2], [92, 28.3, 1.3, 1.9], [88, 49, 0.95, 1.9], [105, 63, 0.9, 2.0], [130, 64.5, 0.85, 2.0], [121.1, 23.6, 0.8, 1.0], [148, -28.5, 0.8, 1.6], [149.5, -36.5, 0.75, 1.5], [170, -43.5, 0.85, 1.3], [138, 36.8, 0.8, 1.2]].map(function(m){return [projX(m[0]),projY(m[1]),m[2],m[3]];});
-var DESERTS=[[8, 24, 6.5, 2.6], [21, 23, 5.5, 2.4], [45, 22.5, 4.2, 2.2], [133, -25, 5.5, 2.4], [22, -24, 3.6, 2.0], [-112, 34.5, 2.8, 1.6], [102, 42, 4.6, 1.9], [70.5, 27, 2.4, 1.6]].map(function(m){return [projX(m[0]),projY(m[1]),m[2],m[3]];});
-var FORESTS=[[-63, -4], [-58, -8], [22, 0], [98.5, 18.5], [95, 62], [120, 63], [-100, 55], [-85, 50], [20, 50], [113, 0.5]].map(function(m){return [projX(m[0]),projY(m[1])];});
-function updateRouteGlow(){
-  var here=G.players.length&&G.phase!=="setup"?G.players[G.current].city:null;
-  routeMeshes.forEach(function(r,i){
-    var on=here&&(r.a===here||r.b===here);
-    r.mat.color.setHex(on?0x7fe3e0:0xc9a86a);
-    r.mat.opacity=on?.9:.22;
-    if(r.coreMat){r.coreMat.color.setHex(on?0xd8fbfa:0xffe9b8);r.coreMat.opacity=on?.85:.22;}
-    if(routePulse&&routePulse.geometry.attributes.color){
-      var col=routePulse.geometry.attributes.color;
-      if(on)col.setXYZ(i,.55,1,1);else col.setXYZ(i,.85,.68,.38);
-      col.needsUpdate=true;}});}
-function initGL(){
-  var el=$("gl");
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setClearColor(0x030b16,0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.05;
-  el.appendChild(renderer.domElement);
-  ROLES.forEach(function(r){try{pawnSpriteTex(r);}catch(e){}}); /* 預載 7 職業精靈圖，棋子出現不閃爍 */
-  AMBIENT.forEach(function(d){try{ambientTex(d.id);}catch(e){}}); /* 預載環境小物件精靈 */
-  scene=new THREE.Scene();scene.fog=new THREE.Fog(0x04101f,200,360);
-  raycaster=new THREE.Raycaster(); /* THREE 延遲載入：解析期建立會是 null，必須在此補建 */
-  camera=new THREE.PerspectiveCamera(46,1,.1,600);
-  /* 群組提前建立：initGL 中途失敗（iOS WebGL/記憶體）時 cubeGroup 等仍存在，
-     refreshCubes 等存取 .children 不再爆 undefined */
-  cubeGroup=new THREE.Group();stationGroup=new THREE.Group();pawnGroup=new THREE.Group();
-  fxGroup=new THREE.Group();ringGroup=new THREE.Group();
-  scene.add(cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup);
-  scene.add(new THREE.HemisphereLight(0x7ea8cc,0x0a181e,.5));
-  var key=new THREE.DirectionalLight(0xd4e6f2,1.55);key.position.set(-45,80,35);key.castShadow=true;
-  key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-130;key.shadow.camera.right=130;
-  key.shadow.camera.top=60;key.shadow.camera.bottom=-60;key.shadow.camera.far=240;key.shadow.bias=-.0004;
-  scene.add(key);
-  var fill=new THREE.DirectionalLight(0x5fb8d8,.5);fill.position.set(60,40,-50);scene.add(fill);
-  var rim=new THREE.PointLight(0xf0d27a,650,220,1.8);rim.position.set(0,34,-52);scene.add(rim);
-  /* 桌面 */
-  var table=new THREE.Mesh(new THREE.BoxGeometry(320,3,132),
-    new THREE.MeshStandardMaterial({map:canvasTex(512,320,function(g,w,h){
-      var gr=g.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.72);
-      gr.addColorStop(0,"#171008");gr.addColorStop(.6,"#100a05");gr.addColorStop(1,"#060403");
-      g.fillStyle=gr;g.fillRect(0,0,w,h);g.strokeStyle="rgba(201,162,39,.07)";g.lineWidth=2;
-      for(var i=0;i<9;i++){g.beginPath();g.ellipse(w/2,h/2,40+i*30,24+i*19,0,0,7);g.stroke();}}),roughness:.8}));
-  table.position.y=-3.4;table.receiveShadow=true;scene.add(table);
-  /* 版圖本體：海洋漸層＋經緯線＋淡淡洋流與羅盤 */
-  var oceanTex=canvasTex(2048,1280,function(g,w,h){
-    var gr=g.createLinearGradient(0,0,0,h);
-    gr.addColorStop(0,"#061f36");gr.addColorStop(.35,"#04182b");gr.addColorStop(.62,"#031222");gr.addColorStop(1,"#020c18");
-    g.fillStyle=gr;g.fillRect(0,0,w,h);
-    var rg=g.createRadialGradient(w*.5,h*.48,60,w*.5,h*.48,w*.62);
-    rg.addColorStop(0,"rgba(90,180,225,.13)");rg.addColorStop(1,"rgba(0,0,0,.34)");
-    g.fillStyle=rg;g.fillRect(0,0,w,h);
-    /* 海面微光斑點（確定性偽隨機，避免每次不同） */
-    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
-    for(var i=0;i<2600;i++){g.fillStyle="rgba(190,225,250,"+(0.03+rnd()*0.07)+")";
-      g.fillRect(rnd()*w,rnd()*h,2.4,2.4);}
-    /* 洋流弧線 */
-    g.strokeStyle="rgba(110,200,240,.16)";g.lineWidth=4;g.lineCap="round";
-    [[.12,.62,.3,.5],[.55,.78,.72,.66],[.3,.2,.46,.13],[.78,.3,.9,.42]].forEach(function(a){
-      g.beginPath();g.moveTo(w*a[0],h*a[1]);
-      g.quadraticCurveTo(w*(a[0]+a[2])/2,h*(a[1]+a[3])/2-26,w*a[2],h*a[3]);g.stroke();});
-    /* 經緯線 */
-    g.strokeStyle="rgba(120,200,240,.06)";g.lineWidth=1;
-    for(var i2=1;i2<36;i2++){g.beginPath();g.moveTo(w*i2/36,0);g.lineTo(w*i2/36,h);g.stroke();}
-    for(var j=1;j<24;j++){g.beginPath();g.moveTo(0,h*j/24);g.lineTo(w,h*j/24);g.stroke();}
-    g.strokeStyle="rgba(130,210,245,.13)";g.lineWidth=1.6;
-    for(var i3=1;i3<12;i3++){g.beginPath();g.moveTo(w*i3/12,0);g.lineTo(w*i3/12,h);g.stroke();}
-    for(var j2=1;j2<8;j2++){g.beginPath();g.moveTo(0,h*j2/8);g.lineTo(w,h*j2/8);g.stroke();}
-    g.strokeStyle="rgba(240,210,122,.28)";g.lineWidth=1.6;
-    g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke(); /* 赤道 */
-    /* 羅盤（南太平洋空海域） */
-    var cx=w*.145,cy=h*.85;g.save();g.translate(cx,cy);
-    g.strokeStyle="rgba(240,210,122,.5)";g.fillStyle="rgba(240,210,122,.55)";g.lineWidth=1.6;
-    g.beginPath();g.arc(0,0,30,0,7);g.stroke();g.beginPath();g.arc(0,0,22,0,7);g.stroke();
-    for(var k=0;k<8;k++){var a2=k*Math.PI/4,L=k%2?17:29;
-      g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a2)*L,Math.sin(a2)*L);g.stroke();
-      g.beginPath();g.moveTo(Math.cos(a2)*L,Math.sin(a2)*L);
-      g.lineTo(Math.cos(a2+.32)*7,Math.sin(a2+.32)*7);g.lineTo(Math.cos(a2-.32)*7,Math.sin(a2-.32)*7);
-      g.closePath();g.fill();}
-    g.restore();
-    g.strokeStyle="rgba(240,210,122,.85)";g.lineWidth=7;g.strokeRect(7,7,w-14,h-14);
-    g.strokeStyle="rgba(240,210,122,.45)";g.lineWidth=2;g.strokeRect(20,20,w-40,h-40);});
-  var boardSide=mat(0x6b4d16,.5,.35);
-  var board=new THREE.Mesh(new THREE.BoxGeometry(177,2.4,74),
-    [boardSide,boardSide,new THREE.MeshStandardMaterial({map:oceanTex,roughness:.38,metalness:.1}),boardSide,boardSide,boardSide]);
-  board.position.y=-1.2;board.receiveShadow=true;board.castShadow=true;scene.add(board);
-  /* 金色邊框飾條＋轉角 */
-  var trimMat=mat(0xd9b64a,.3,.8);
-  [[0,-36.6,177.6,.7],[0,36.6,177.6,.7],[-87.9,0,.7,74.6],[87.9,0,.7,74.6]].forEach(function(t){
-    var bar=new THREE.Mesh(new THREE.BoxGeometry(t[2],.55,t[3]),trimMat);
-    bar.position.set(t[0],.18,t[1]);bar.castShadow=true;scene.add(bar);});
-  [[-87.9,-36.6],[87.9,-36.6],[-87.9,36.6],[87.9,36.6]].forEach(function(c){
-    var orb=new THREE.Mesh(new THREE.SphereGeometry(.95,16,12),trimMat);
-    orb.position.set(c[0],.45,c[1]);orb.castShadow=true;scene.add(orb);});
-  /* 陸地生物群系色帶貼圖（冰原→針葉林→溫帶→沙漠帶→熱帶，柔和克制） */
-  var landTex=canvasTex(1024,640,function(g,w,h){
-    var bands=[[0,"#8fa5a0"],[.1,"#42584c"],[.2,"#123528"],[.34,"#143c2c"],[.44,"#2e3d20"],
-      [.52,"#4c3e20"],[.6,"#173d2a"],[.72,"#123c28"],[.84,"#1e4028"],[.94,"#36452f"],[1,"#7e9188"]];
-    var gr=g.createLinearGradient(0,0,0,h);
-    bands.forEach(function(b){gr.addColorStop(b[0],b[1]);});
-    g.fillStyle=gr;g.fillRect(0,0,w,h);
-    var seed=13;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
-    for(var i=0;i<900;i++){ /* 地貌斑駁：水彩暈染 */
-      g.fillStyle="rgba("+(rnd()<.5?"8,36,28":"210,200,160")+","+(0.04+rnd()*0.09)+")";
-      g.beginPath();g.ellipse(rnd()*w,rnd()*h,8+rnd()*42,5+rnd()*22,rnd()*3,0,7);g.fill();}
-    /* 手繪排線：克制的地形筆觸 */
-    g.strokeStyle="rgba(220,235,220,.055)";g.lineWidth=1.4;g.lineCap="round";
-    for(var i2=0;i2<520;i2++){var hx=rnd()*w,hy=rnd()*h,hl=7+rnd()*16,ha=rnd()*Math.PI;
-      g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+Math.cos(ha)*hl,hy+Math.sin(ha)*hl*.45);g.stroke();}
-    /* 夜色城市微光點（陸地紋理層，極淡） */
-    for(var i3=0;i3<420;i3++){g.fillStyle="rgba(255,220,150,"+(0.05+rnd()*0.12)+")";
-      g.fillRect(rnd()*w,rnd()*h,2,2);}});
-  landTex.wrapS=landTex.wrapT=THREE.ClampToEdgeWrapping;
-  landTex.repeat.set(1/177,1/74);landTex.offset.set(.5,.5);
-  function landMesh(poly,tint,depth){
-    var shape=new THREE.Shape();
-    poly.forEach(function(p,i){var w=W(p[0],p[1]);if(i===0)shape.moveTo(w.x,-w.z);else shape.lineTo(w.x,-w.z);});
-    shape.closePath();
-    var geo=new THREE.ExtrudeGeometry(shape,{depth:depth||1.32,bevelEnabled:true,bevelThickness:.42,bevelSize:.5,bevelSegments:2});
-    /* 頂面手繪夜色陸地＋側面深色岩壁，呈現沙盤板塊厚度 */
-    var topMat=new THREE.MeshStandardMaterial({map:landTex,color:tint,roughness:.82,
-      emissive:0x0a1c16,emissiveIntensity:.12});
-    var sideMat=new THREE.MeshStandardMaterial({color:0x1c2e33,roughness:.92,
-      emissive:0x06141c,emissiveIntensity:.35});
-    var m=new THREE.Mesh(geo,[topMat,sideMat]);
-    m.rotation.x=-Math.PI/2;m.position.y=.04;m.castShadow=true;m.receiveShadow=true;return m;}
-  function coastShelf(poly){
-    var cx=0,cy=0;poly.forEach(function(p){cx+=p[0];cy+=p[1];});cx/=poly.length;cy/=poly.length;
-    var shape=new THREE.Shape();
-    poly.forEach(function(p,i){var dx=p[0]-cx,dy=p[1]-cy,L=Math.hypot(dx,dy)||1,
-      w=W(p[0]+dx/L*.55,p[1]+dy/L*.55);
-      if(i===0)shape.moveTo(w.x,-w.z);else shape.lineTo(w.x,-w.z);});
-    shape.closePath();
-    var m=new THREE.Mesh(new THREE.ShapeGeometry(shape),
-      new THREE.MeshBasicMaterial({color:0x1f7fa8,transparent:true,opacity:.20,depthWrite:false}));
-    m.rotation.x=-Math.PI/2;m.position.y=.06;return m;}
-  function coastLine(poly,y){
-    var pts=poly.map(function(p){var w=W(p[0],p[1]);return new THREE.Vector3(w.x,y==null?LAND_TOP+.03:y,w.z);});
-    return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({color:0x9fe0d8,transparent:true,opacity:.5}));}
-  CONTINENTS.forEach(function(poly,ci){
-    scene.add(coastShelf(poly));
-    scene.add(landMesh(poly,[0xffffff,0xeef7e2,0xffffff,0xf7ecd2,0xeaf7ea,0xf7ecd0][ci]));
-    scene.add(coastLine(poly));});
-  ISLANDS.forEach(function(poly){
-    scene.add(coastShelf(poly));scene.add(landMesh(poly,0xffffff,.95));scene.add(coastLine(poly,LAND_TOP-.34));});
-  /* 海灣刻劃：海洋色面覆蓋陸地，讓波羅的海/哈德遜灣/黑海/裏海/波斯灣/紅海成形 */
-  SEAS.forEach(function(poly){
-    var shape=new THREE.Shape();
-    poly.forEach(function(p,i){var w=W(p[0],p[1]);if(i===0)shape.moveTo(w.x,-w.z);else shape.lineTo(w.x,-w.z);});
-    shape.closePath();
-    var sea=new THREE.Mesh(new THREE.ShapeGeometry(shape),
-      new THREE.MeshStandardMaterial({color:0x082a47,roughness:.32,metalness:.1,emissive:0x041c30,emissiveIntensity:.5}));
-    sea.rotation.x=-Math.PI/2;sea.position.y=LAND_TOP-.02;sea.receiveShadow=true;scene.add(sea);
-    scene.add(coastLine(poly,LAND_TOP+.02));});
-  /* 南極冰原（南緣細條） */
-  var antarctica=[[6,59.4],[30,58.5],[55,59.1],[80,58.5],[97,59.4],[97,60.6],[6,60.6]];
-  var ice=new THREE.Mesh(new THREE.ExtrudeGeometry((function(){var sh=new THREE.Shape();
-    antarctica.forEach(function(p,i){var w=W(p[0],p[1]);if(i===0)sh.moveTo(w.x,-w.z);else sh.lineTo(w.x,-w.z);});
-    sh.closePath();return sh;})(),{depth:.5,bevelEnabled:true,bevelThickness:.25,bevelSize:.4,bevelSegments:1}),
-    mat(0x465e6a,.65));
-  ice.rotation.x=-Math.PI/2;ice.position.y=.02;ice.receiveShadow=true;scene.add(ice);
-  /* ---- 克制的地形地貌 ---- */
-  var rockMat=mat(0x4a5e70,.88),rockMat2=mat(0x655a4a,.88),snowMat=mat(0xb9cdd6,.6);
-  MOUNTAINS.forEach(function(mt,i){var w=W(mt[0],mt[1]);
-    var peak=new THREE.Mesh(new THREE.ConeGeometry(mt[3]*.82,mt[2]*.78,7),i%2?rockMat:rockMat2);
-    peak.position.set(w.x,LAND_TOP-.12+mt[2]*.39,w.z);peak.scale.z=.72;peak.rotation.y=i*1.7;
-    peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
-    if(mt[2]>=1.1){var cap=new THREE.Mesh(new THREE.ConeGeometry(mt[3]*.3,mt[2]*.34,7),snowMat);
-      cap.position.set(w.x,LAND_TOP-.12+mt[2]*.64,w.z);cap.scale.z=.72;cap.rotation.y=i*1.7;scene.add(cap);}
-    var foot=new THREE.Mesh(new THREE.ConeGeometry(mt[3]*.5,mt[2]*.46,7),i%2?rockMat2:rockMat);
-    foot.position.set(w.x+mt[3]*.7,LAND_TOP-.12+mt[2]*.23,w.z+mt[3]*.34);foot.scale.z=.7;foot.rotation.y=i*2.3;
-    foot.castShadow=true;scene.add(foot);});
-  var sandMat=new THREE.MeshStandardMaterial({color:0x8a6f3f,roughness:.92,transparent:true,opacity:.5});
-  DESERTS.forEach(function(d){var w=W(d[0],d[1]);
-    var dune=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),sandMat);
-    dune.scale.set(d[2]*1.05,.2,d[3]*1.05);dune.position.set(w.x,LAND_TOP-.04,w.z);
-    dune.receiveShadow=true;scene.add(dune);});
-  var treeMat=mat(0x14402e,.85),trunkMat=mat(0x3c2a18,.9);
-  FORESTS.forEach(function(f,fi){for(var k=0;k<3;k++){
-    var w=W(f[0]+((k*37+fi*11)%10-5)*.34,f[1]+((k*53+fi*7)%10-5)*.3);
-    var tree=new THREE.Mesh(new THREE.ConeGeometry(.34,.92,8),treeMat);
-    tree.position.set(w.x,LAND_TOP+.52,w.z);tree.castShadow=true;scene.add(tree);
-    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.32,6),trunkMat);
-    trunk.position.set(w.x,LAND_TOP+.14,w.z);scene.add(trunk);}});
-  /* 格陵蘭冰蓋 */
-  var gq=proj(-40,72),gw=W(gq.x,gq.y),iceCap=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),
-    new THREE.MeshStandardMaterial({color:0xc9dde2,roughness:.5,transparent:true,opacity:.9}));
-  iceCap.scale.set(3.4,.42,2.1);iceCap.position.set(gw.x,LAND_TOP-.25,gw.z);scene.add(iceCap);
-  /* 航線：細光軌＋流動光點，當前玩家相鄰航線轉青色高亮（克制不花俏） */
-  routeCurves=[];
-  LINKS.forEach(function(p){var a=CITIES[p[0]],b=CITIES[p[1]],wa=W(a.x,a.y),wb=W(b.x,b.y);
-    var dist=Math.hypot(wa.x-wb.x,wa.z-wb.z),pts=[];
-    for(var i=0;i<=20;i++){var t=i/20;
-      pts.push(new THREE.Vector3(wa.x+(wb.x-wa.x)*t,LAND_TOP+.32+Math.sin(t*Math.PI)*Math.min(2.6,dist*.07),wa.z+(wb.z-wa.z)*t));}
-    var curve=new THREE.CatmullRomCurve3(pts);routeCurves.push(curve);
-    var tubeMat=new THREE.MeshBasicMaterial({color:0xc9a86a,transparent:true,opacity:.22,depthWrite:false});
-    var tube=new THREE.Mesh(new THREE.TubeGeometry(curve,20,.05,5,false),tubeMat);
-    scene.add(tube);
-    var coreMat=new THREE.LineBasicMaterial({color:0xffe9b8,transparent:true,opacity:.22});
-    var core=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),coreMat);
-    scene.add(core);routeMeshes.push({a:p[0],b:p[1],mat:tubeMat,coreMat:coreMat});});
-  /* 城市節點＋標籤＋疾病光暈 */
-  var glowTex=canvasTex(128,128,function(g){var gr=g.createRadialGradient(64,64,4,64,64,62);
-    gr.addColorStop(0,"rgba(255,255,255,.95)");gr.addColorStop(.35,"rgba(255,255,255,.45)");
-    gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);});
-  GLOW_TEX=glowTex;
-  /* 航線流動光點（單一 Points，效能友善） */
-  routePulsePos=new Float32Array(routeCurves.length*3);
-  var pulseCol=new Float32Array(routeCurves.length*3);
-  for(var pi=0;pi<routeCurves.length;pi++){pulseCol[pi*3]=.85;pulseCol[pi*3+1]=.68;pulseCol[pi*3+2]=.38;}
-  var pulseGeo=new THREE.BufferGeometry();
-  pulseGeo.setAttribute("position",new THREE.BufferAttribute(routePulsePos,3));
-  pulseGeo.setAttribute("color",new THREE.BufferAttribute(pulseCol,3));
-  routePulse=new THREE.Points(pulseGeo,new THREE.PointsMaterial({size:1.05,map:glowTex,
-    transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true}));
-  routePulse.renderOrder=8;scene.add(routePulse);
-  /* 城市圓形地台：石材底座＋金屬飾邊＋「整面疾病色」中間平台，
-     平台頂面整片著所屬疾病顏色（藍／黃／黑／紅），一眼可辨、不只一個點；
-     黑色平台用炭黑漸層＋銀白亮邊與光澤，在夜色地圖上仍清楚。
-     大小適中（直徑約 2.3）不遮地圖與標籤；研究站＝中心十字鑲嵌，
-     玩家所在＝地台外青色環。地台顏色固定為所屬疾病色、不隨疫情改變；
-     疫情警示只靠外圍光圈（3 單位紅色光環＋光暈脈動）與標籤數字/⚠。 */
-  var plinthStoneDark=mat(0x2a3644,.55,.45),
-      plinthGold=mat(0xd9b64a,.28,.85),
-      plinthWhite=mat(0xf4f8fb,.4),plinthRed=mat(0xd63a2a,.4);
-  /* 平台頂面貼圖：放射漸層（中心亮、邊緣深）＋刻紋環＋光澤弧，
-     四色各一張，48 城共用（不隨疫情換色） */
-  function plinthFaceTex(center,edge,groove,gloss){
-    return canvasTex(256,256,function(g){
-      var gr=g.createRadialGradient(112,104,10,128,128,128);
-      gr.addColorStop(0,center);gr.addColorStop(.55,edge);gr.addColorStop(1,edge);
-      g.fillStyle=gr;g.fillRect(0,0,256,256);
-      g.strokeStyle=groove;g.lineWidth=5;
-      g.beginPath();g.arc(128,128,104,0,7);g.stroke();
-      g.lineWidth=3;g.beginPath();g.arc(128,128,72,0,7);g.stroke();
-      g.strokeStyle=gloss;g.lineWidth=13;g.lineCap="round";
-      g.beginPath();g.arc(128,128,92,Math.PI*1.08,Math.PI*1.52);g.stroke();
-      g.lineWidth=6;g.beginPath();g.arc(128,128,58,Math.PI*1.15,Math.PI*1.45);g.stroke();});}
-  var PLINTH_FACE={
-    blue:{tex:plinthFaceTex("#6fc3f2","#1f6fb4","rgba(8,42,72,.55)","rgba(255,255,255,.5)"),
-      hex:0x2f8fd6,side:0x1a5c96,ring:0xbfe6ff},
-    yellow:{tex:plinthFaceTex("#ffe08a","#d99a16","rgba(110,72,4,.5)","rgba(255,255,255,.55)"),
-      hex:0xf2c230,side:0xb57f10,ring:0xfff3c4},
-    black:{tex:plinthFaceTex("#5d6b78","#232b33","rgba(238,246,251,.65)","rgba(255,255,255,.75)"),
-      hex:0x39434e,side:0x1c232b,ring:0xeef6fb},
-    red:{tex:plinthFaceTex("#ff9a7a","#c23a28","rgba(96,18,8,.5)","rgba(255,255,255,.5)"),
-      hex:0xe05545,side:0x9c2f20,ring:0xffd2c4}};
-  window.__plinthFace=PLINTH_FACE;
-  var plinthStepGeo=new THREE.CylinderGeometry(1.02,1.15,.24,28),
-      plinthTopGeo=new THREE.CylinderGeometry(.88,.99,.22,32),
-      plinthTrimGeo=new THREE.TorusGeometry(.98,.04,8,40),
-      plinthFaceGeo=new THREE.CircleGeometry(.87,36),
-      plinthRingGeo=new THREE.TorusGeometry(.6,.028,8,40),
-      plinthCrossDiscGeo=new THREE.CircleGeometry(.34,24);
-  CITYLIST.forEach(function(c){var w=W(c.x,c.y),col=COLORS[c.color];
-    var g=new THREE.Group();g.position.set(w.x,0,w.z);
-    var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col.hex,transparent:true,
-      opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending}));
-    glow.scale.set(2.6,2.6,1);glow.position.y=LAND_TOP+.5;glow.userData.base=.18;
-    glow.userData.danger=false;glow.userData.size=2.6;
-    g.add(glow);nodeGlows[c.id]=glow;
-    var step=new THREE.Mesh(plinthStepGeo,plinthStoneDark);
-    step.position.y=LAND_TOP+.1;step.castShadow=true;step.receiveShadow=true;
-    step.userData.city=c.id;g.add(step);
-    var trim=new THREE.Mesh(plinthTrimGeo,plinthGold);
-    trim.rotation.x=Math.PI/2;trim.position.y=LAND_TOP+.22;g.add(trim);
-    /* 中間平台整面疾病色：圓柱側面深一階同色、頂面整片彩色貼圖，
-       邊緣保留金屬飾邊（上方金環），黑色平台另有銀白刻紋亮邊 */
-    var faceDef=PLINTH_FACE[c.color];
-    var sideMat=new THREE.MeshStandardMaterial({color:faceDef.side,roughness:.38,metalness:.25,
-      emissive:faceDef.hex,emissiveIntensity:.22});
-    var faceMat=new THREE.MeshStandardMaterial({map:faceDef.tex,roughness:.3,metalness:.18,
-      emissive:faceDef.hex,emissiveIntensity:.34});
-    var disc=new THREE.Mesh(plinthTopGeo,[sideMat,faceMat,plinthStoneDark]);
-    disc.position.y=LAND_TOP+.31;disc.castShadow=true;disc.receiveShadow=true;
-    disc.userData.city=c.id;g.add(disc);
-    var face=new THREE.Mesh(plinthFaceGeo,faceMat);
-    face.rotation.x=-Math.PI/2;face.position.y=LAND_TOP+.425;
-    face.receiveShadow=true;face.userData.city=c.id;g.add(face);
-    /* 平台上的淺色刻紋環（裝飾＋黑色平台的亮邊識別） */
-    var ringMat=new THREE.MeshStandardMaterial({color:faceDef.ring,roughness:.25,metalness:.35,
-      emissive:faceDef.ring,emissiveIntensity:c.color==="black"?.5:.22});
-    var diseaseRing=new THREE.Mesh(plinthRingGeo,ringMat);
-    diseaseRing.rotation.x=Math.PI/2;diseaseRing.position.y=LAND_TOP+.435;
-    diseaseRing.userData.city=c.id;g.add(diseaseRing);
-    /* 研究站十字鑲嵌（白底紅十字，浮在彩色平台正中央，不被顏色蓋掉） */
-    var crossG=new THREE.Group();crossG.position.y=LAND_TOP+.445;crossG.visible=false;
-    var crossDisc=new THREE.Mesh(plinthCrossDiscGeo,plinthWhite);
-    crossDisc.rotation.x=-Math.PI/2;crossG.add(crossDisc);
-    [[.5,.16],[.16,.5]].forEach(function(s){
-      var arm=new THREE.Mesh(new THREE.BoxGeometry(s[0],.05,s[1]),plinthRed);
-      arm.position.y=.03;crossG.add(arm);});
-    g.add(crossG);
-    /* 玩家所在青色環（貼著地台外緣） */
-    var presence=new THREE.Mesh(new THREE.TorusGeometry(1.09,.04,8,40),
-      new THREE.MeshBasicMaterial({color:0x7fe3e0,transparent:true,opacity:.6,depthWrite:false}));
-    presence.rotation.x=Math.PI/2;presence.position.y=LAND_TOP+.16;presence.visible=false;
-    presence.renderOrder=4;g.add(presence);
-    /* 3 單位危險紅色脈動光環（地台外圍；平台本身維持所屬疾病色不變） */
-    var dangerHalo=new THREE.Mesh(new THREE.RingGeometry(1.2,1.62,40),
-      new THREE.MeshBasicMaterial({color:0xff3b26,transparent:true,opacity:.65,
-        side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-    dangerHalo.rotation.x=-Math.PI/2;dangerHalo.position.y=LAND_TOP+.13;
-    dangerHalo.visible=false;dangerHalo.renderOrder=4;g.add(dangerHalo);
-    var hit=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,3.4,10),
-      new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
-    hit.position.y=LAND_TOP+1.2;hit.userData.city=c.id;g.add(hit);
-    var label=makeCityLabel(c);
-    label.position.set((c.lx||0)*.85,LAND_TOP+1.5+(c.ly||0)*.72,0);g.add(label);
-    labelSprites[c.id]=label;
-    var ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.85,40),
-      new THREE.MeshBasicMaterial({color:0x7fe3e0,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
-    ring.rotation.x=-Math.PI/2;ring.position.y=LAND_TOP+.1;g.add(ring);highlightRings[c.id]=ring;
-    scene.add(g);
-    cityMeshes[c.id]={group:g,disc:disc,hit:hit,ringMat:ringMat,faceMat:faceMat,
-      sideMat:sideMat,cross:crossG,presence:presence,dangerHalo:dangerHalo,danger:false};});
-  glReady=true;
-  resize();
-  var resizeTimer=null;
-  function onViewportChange(){
-    resize();
-    clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){resize();if(G.players.length)renderHand();},120);}
-  window.addEventListener("resize",onViewportChange);
-  window.addEventListener("orientationchange",function(){setTimeout(onViewportChange,60);});
-  if(window.visualViewport)window.visualViewport.addEventListener("resize",onViewportChange);
-  requestAnimationFrame(function(){resize();if(G.players.length)renderHand();});
-  bindPointer();
-  var clock=new THREE.Clock();
-  (function loop(){requestAnimationFrame(loop);
-    try{var dt=Math.min(clock.getDelta(),.05),now=performance.now()/1000;
-      for(var i=tweens.length-1;i>=0;i--){var tw=tweens[i];
-        var k=Math.min(1,(performance.now()-tw.t0)/tw.dur);
-        try{tw.fn(k);}catch(te){k=1;}
-        if(k>=1){clearTimeout(tw.timer);tw.finish();}}
-      Object.keys(highlightRings).forEach(function(id){var r=highlightRings[id];
-        if(r.material.opacity>0){var s=1+Math.sin(now*5)*.13;r.scale.set(s,s,1);r.material.opacity=.65+Math.sin(now*5)*.3;}});
-      /* 職業角色等待（idle）動作：呼吸起伏（腳底不離地）＋輕微搖擺
-         ＋偶爾低頭看道具的小點頭，各職業節奏/幅度略異（見 makeSpritePawn） */
-      pawnMeshes.forEach(function(p,i){if(!p)return;
-        if(p.userData.idle&&p.userData.sprite&&!REDUCED){
-          var u=p.userData,id=u.idleCfg||{freq:2,sway:.02,breath:.016,nod:.03};
-          var t=now*id.freq+u.idlePhase;
-          var br=Math.sin(t)*id.breath;                 /* 呼吸 */
-          var h=5.5*(1+br),w=(u.spriteBaseW||2.42)*(1+br*.55);
-          u.sprite.scale.set(w,h,1);
-          u.sprite.position.y=u.spriteBaseY+(h-5.5)/2;  /* 腳底固定貼地 */
-          var nod=Math.pow(Math.max(0,Math.sin(now*.55+u.idlePhase*1.7)),10)*id.nod;
-          u.spriteMat.rotation=Math.sin(t*.5)*id.sway-nod; /* 搖擺＋看道具點頭 */
-        }
-        if(p.userData.halo){var hs=1+Math.sin(now*4)*.14;p.userData.halo.scale.set(hs,hs,1);
-          p.userData.halo.material.opacity=.72+Math.sin(now*4)*.26;}});
-      Object.keys(labelSprites).forEach(function(id){var ls=labelSprites[id];if(!ls)return;
-        var bp=(ls.userData.danger?1+Math.sin(now*5.2)*.09:1)*(ls.userData.pop||1);
-        ls.scale.set(ls.userData.baseScale.x*bp,ls.userData.baseScale.y*bp,1);
-        if(ls.userData.baseX==null)ls.userData.baseX=ls.position.x;
-        ls.position.x=ls.userData.baseX+
-          (performance.now()<ls.userData.shakeUntil?Math.sin(now*62)*.2:0);});
-      Object.keys(nodeGlows).forEach(function(id){var gl=nodeGlows[id];
-        if(gl.userData.danger){var gs=gl.userData.size*(1+Math.sin(now*5.2)*.18);
-          gl.scale.set(gs,gs,1);gl.material.opacity=.58+Math.sin(now*5.2)*.24;}
-        else{gl.scale.set(gl.userData.size,gl.userData.size,1);
-          gl.material.opacity=gl.userData.base+Math.sin(now*2.4+gl.position.x)*.035;}});
-      /* 地台狀態動畫：3 單位外圍紅色光環脈動擴散、玩家所在青環呼吸
-         （地台平台顏色固定，不隨疫情脈動變色） */
-      CITYLIST.forEach(function(c){var cm=cityMeshes[c.id];if(!cm)return;
-        if(cm.dangerHalo.visible){var hs=1+Math.sin(now*5.2)*.16;
-          cm.dangerHalo.scale.set(hs,hs,1);
-          cm.dangerHalo.material.opacity=.55+Math.sin(now*5.2)*.35;}
-        if(cm.presence.visible)
-          cm.presence.material.opacity=(cm.presence.userData.current?.85:.5)+Math.sin(now*3.4)*.15;});
-      if(routePulse&&!REDUCED){for(var ri=0;ri<routeCurves.length;ri++){
-          var rp=routeCurves[ri].getPoint((now*.055+ri*.173)%1);
-          routePulsePos[ri*3]=rp.x;routePulsePos[ri*3+1]=rp.y+.12;routePulsePos[ri*3+2]=rp.z;}
-        routePulse.geometry.attributes.position.needsUpdate=true;}
-      if(now-labelTick>.14){labelTick=now;updateCityLabels();}
-      if(!MAP2D.on){updateAmbient(dt,now);updateCamera();renderer.render(scene,camera);}
-    }catch(e){console.error(e);}
-  })();
-}
-function resize(){if(!renderer||!camera)return;var el=$("gl"),w=el.clientWidth||800,h=el.clientHeight||500;
-  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(cam.mode==="pan"||cam.mode==="top")fitDistance();}
-/* 可視地圖區：左側欄（快報/參謀/地圖切換）與右側牌堆面板之間。
-   全景/俯視以此區置中（非全舞台），左右留白對稱、不被覆蓋面板擋住。 */
-function mapViewRect(){
-  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
-  var left=116,right=w-144;
-  try{
-    var rail=["btnNews","advisor","mapToggleWrap"],mx=0;
-    rail.forEach(function(id){var el=$(id);if(el)mx=Math.max(mx,el.offsetLeft+el.offsetWidth);});
-    if(mx>40&&mx<w*.3)left=mx+8;
-    var deck=$("deckOverlay");
-    if(deck&&deck.offsetLeft>w*.55)right=deck.offsetLeft-4;
-  }catch(e){}
-  if(right-left<200){left=0;right=w;}
-  return {x0:left,x1:right,cx:(left+right)/2,w:right-left,h:h,cy:h/2};
-}
-/* 全景／俯視預設：完整地圖入鏡（版圖四角＋城市標籤高度全在畫面內；3D 牌堆已移除）。
-   以實際投影二分搜尋最小距離，任何長寬比都保證 48 城全入鏡，
-   並把版圖投影外框中心對齊可視地圖區中心（左右欄/牌堆面板之間）。 */
-var FIT_POINTS=[[-89,-37],[89,-37],[-89,37],[89,37],[0,-37],[0,37],[-89,0],[89,0]];
-function fitDistance(){
-  if(!camera||!window.THREE)return;
-  var vr=mapViewRect(),sw=($("gl").clientWidth)||956,sh=($("gl").clientHeight)||249;
-  var minX=2*(vr.x0+8)/sw-1,maxX=2*(vr.x1-8)/sw-1; /* 邊緣城市標籤留白 */
-  var boardPts=FIT_POINTS.map(function(q){return new THREE.Vector3(q[0],0,q[1]);});
-  var pts=boardPts.slice();
-  CITYLIST.forEach(function(c){var w=W(c.x,c.y);pts.push(new THREE.Vector3(w.x,4.6,w.z));});
-  function place(dist){
-    var sp=Math.sin(cam.pol);
-    camera.position.set(cam.tx+dist*sp*Math.sin(cam.az),Math.max(dist*Math.cos(cam.pol),9),
-      cam.tz+dist*sp*Math.cos(cam.az));
-    camera.lookAt(cam.tx,0,cam.tz);camera.updateMatrixWorld();}
-  function fits(dist){
-    place(dist);
-    for(var i=0;i<pts.length;i++){
-      var v=pts[i].clone().project(camera);
-      if(v.x>maxX||v.x<minX||Math.abs(v.y)>.94)return false;}
-    return true;}
-  function boardCenterPx(dist){
-    place(dist);
-    var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    boardPts.forEach(function(q){var v=q.clone().project(camera);
-      var px=(v.x+1)/2*sw,py=(1-v.y)/2*sh;
-      x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py);});
-    return {x:(x0+x1)/2,y:(y0+y1)/2};}
-  /* 先置中再入鏡、交替迭代：置中會改變左右邊界需求，入鏡距離隨之收斂 */
-  for(var round=0;round<4;round++){
-    var lo=24,hi=320;
-    for(var i=0;i<42;i++){var mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid;}
-    cam.dist=hi;
-    var bc=boardCenterPx(hi);
-    var dx=vr.cx-bc.x,dy=vr.cy-bc.y;
-    if(Math.abs(dx)<.5&&Math.abs(dy)<.5)break;
-    var scale=2*hi*Math.tan(camera.fov*Math.PI/360)/sh; /* 目標深度處 px→世界單位 */
-    cam.tx-=dx*scale;
-    /* tz 往南移，版圖在畫面往北移；比例約 1/scale px/單位，迭代收斂 */
-    cam.tz-=dy*scale;
-  }
-  cam.dist=hi;}
-function updateCamera(){if(!camera)return;
-  var sp=Math.sin(cam.pol),x=cam.tx+cam.dist*sp*Math.sin(cam.az),
-      y=cam.dist*Math.cos(cam.pol),z=cam.tz+cam.dist*sp*Math.cos(cam.az);
-  camera.position.set(x,Math.max(y,9),z);camera.lookAt(cam.tx,0,cam.tz);}
-function setCam(mode){if(mode==="reset")mode="pan";
-  if(MAP2D.on){map2dCam(mode);return;}
-  if(!camera)return;
-  cam.mode=mode;
-  document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
-    b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
-  if(mode==="pan"){cam.az=0;var asp=camera.aspect||1.6;
-    /* 地圖全寬後舞台更寬扁：全景改較斜視角壓縮縱深，讓版圖橫向放大填滿寬度 */
-    cam.pol=asp>3.2?.98:(asp>2?.7:.9);cam.tx=0;cam.tz=asp>3.2?7:(asp>2?9:12);fitDistance();}
-  else if(mode==="top"){cam.az=0;cam.pol=.16;cam.tx=0;cam.tz=1;fitDistance();}
-  else if(mode==="follow"&&G.players.length){var c=CITIES[G.players[G.current].city],w=W(c.x,c.y);
-    cam.tx=w.x;cam.tz=w.z;cam.pol=.85;cam.dist=(camera.aspect||1.6)>3.5?24:38;}}
-document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
-  b.addEventListener("click",function(){setCam(b.dataset.cam);sfx("card");});});
-function clampCamTarget(){cam.tx=Math.max(-95,Math.min(95,cam.tx));
-  cam.tz=Math.max(-50,Math.min(50,cam.tz));}
-function panCamera(dx,dy){if(!camera)return;
-  /* 舞台座標增量 → 地面平移：拖向哪，地圖就往哪移；有邊界不拉丟 */
-  var h=($("gl").clientHeight||400);
-  var scale=2*cam.dist*Math.tan(camera.fov*Math.PI/360)/h;
-  var saz=Math.sin(cam.az),caz=Math.cos(cam.az);
-  var rx=caz,rz=-saz;      /* 畫面右方的地面方向 */
-  var fx=-saz,fz=-caz;     /* 畫面上方的地面方向 */
-  cam.tx+=(-rx*dx+fx*dy)*scale;
-  cam.tz+=(-rz*dx+fz*dy)*scale;
-  clampCamTarget();cam.mode="free";
-  document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
-function focusCity(id){if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"focus",city:id});
-  if(MAP2D.on){map2dCenterCity(id,Math.max(MAP2D.scale,MAP2D.fitScale*2.2));drawMap2d();return;}
-  var c=CITIES[id],w=W(c.x,c.y);cam.tx=w.x;cam.tz=w.z;
-  if(cam.dist>46)cam.dist=46;cam.mode="free";clampCamTarget();
-  document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
-/* 感染速率／爆發／解藥改由介面進度條呈現（見 renderProgress），版圖不再放實體軌道 */
-function updateMarkers(){renderProgress();}
-/* 牌堆資訊由介面右側牌堆面板呈現（玩家/感染牌堆與棄牌數量、點棄牌查看），3D 版圖不再放牌堆模型 */
-/* 角色棋：7 職業皆為精緻手繪全身精靈圖（billboard），職業道具一眼分辨
-   醫護=白袍紅十字醫療包 / 科學家=護目鏡實驗袍燒瓶 / 研究員=書本眼鏡背包
-   營運=安全帽扳手工具箱 / 調度=耳機指揮旗平板 / 檢疫=防護服面罩盾牌 / 計畫員=地圖無線電背心 */
-var pawnLabelCache={};
-function pawnLabel(role){
-  if(!pawnLabelCache[role.id])pawnLabelCache[role.id]=makeLabel(role.zh,null,role.css,.4);
-  return pawnLabelCache[role.id].clone();}
-/* 7 職業 3D 精靈圖：精緻手繪全身圖（高 1152 透明 WebP，去背乾淨）
-   以 billboard 精靈直接站在地圖上（無地台，避免與城市圓形底座混淆），
-   永遠面向相機；只留接觸陰影落地，alphaTest 讓遮擋正確不留矩形邊。
-   當前玩家以腳下脈動光環＋名牌標示。寬度依各圖實際比例（載入後
-   校正），高度一致 5.5，不遮城市標籤。 */
-var pawnSpriteTexCache={},pawnSpriteAspect={medic:531/1152};
-function pawnSpriteTex(role){
-  if(!pawnSpriteTexCache[role.id]){
-    var tex=new THREE.TextureLoader().load("assets/pawn-"+role.id+".webp",function(t){
-      if(t.image&&t.image.width){
-        pawnSpriteAspect[role.id]=t.image.width/t.image.height;
-        pawnMeshes.forEach(function(p){
-          if(p&&p.userData.roleId===role.id&&p.userData.sprite){
-            p.userData.spriteBaseW=5.5*pawnSpriteAspect[role.id];
-            p.userData.sprite.scale.x=p.userData.spriteBaseW;}});}});
-    tex.colorSpace=THREE.SRGBColorSpace;
-    tex.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
-    pawnSpriteTexCache[role.id]=tex;}
-  return pawnSpriteTexCache[role.id];}
-function makeSpritePawn(role){
-  var g=new THREE.Group();
-  /* 接觸陰影（精靈本身不投射陰影，用橢圓暗面落地；無地台，
-     避免與城市圓形底座混淆） */
-  var contact=new THREE.Mesh(new THREE.CircleGeometry(1.05,28),
-    new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.34,depthWrite:false}));
-  contact.rotation.x=-Math.PI/2;contact.position.y=.04;contact.scale.y=.72;g.add(contact);
-  /* 人物精靈：7 職業同高 5.5，寬依各圖比例，腳底直接貼地 */
-  var spriteMat=new THREE.SpriteMaterial({map:pawnSpriteTex(role),transparent:true,
-    alphaTest:.1,depthWrite:true,toneMapped:false});
-  var sprite=new THREE.Sprite(spriteMat);
-  sprite.scale.set(5.5*(pawnSpriteAspect[role.id]||.44),5.5,1);
-  sprite.position.y=5.5/2-.06;
-  sprite.renderOrder=6;g.add(sprite);
-  var label=pawnLabel(role);label.position.y=5.95;g.add(label);
-  g.userData.nameLabel=label;
-  g.userData.roleId=role.id;g.userData.sprite=sprite;
-  g.userData.spriteMat=spriteMat;
-  g.userData.spriteBaseW=5.5*(pawnSpriteAspect[role.id]||.44);
-  g.userData.spriteBaseY=sprite.position.y;
-  /* 等待動作參數：呼吸頻率/搖擺/呼吸幅度/看道具點頭，各職業略異
-     醫護沉穩、科學家頻繁看燒瓶、調度員搖擺大（講耳機）、檢疫最靜 */
-  g.userData.idleCfg={
-    medic:{freq:1.9,sway:.016,breath:.015,nod:.035},
-    scientist:{freq:2.3,sway:.02,breath:.017,nod:.055},
-    researcher:{freq:2.0,sway:.024,breath:.016,nod:.05},
-    operations:{freq:1.7,sway:.028,breath:.019,nod:.03},
-    dispatcher:{freq:2.5,sway:.034,breath:.016,nod:.04},
-    quarantine:{freq:1.55,sway:.011,breath:.013,nod:.02},
-    planner:{freq:2.15,sway:.022,breath:.016,nod:.048}
-  }[role.id]||{freq:2,sway:.02,breath:.016,nod:.035};
-  g.userData.idlePhase=Math.random()*20;
-  g.userData.haloR=1.12;
-  g.userData.baseY=LAND_TOP-.08;g.userData.idle=true;
-  return g;}
-function makePawn(role){return makeSpritePawn(role);}
-/* ===== 地圖環境小物件精靈（純趣味，不影響遊戲）=====
-   隨機出現/消失、同時最多 3 個、小巧不遮標籤（標籤 renderOrder 更高
-   且不做深度測試）、不參與城市點選 raycast 故不擋點擊。
-   Q版小飛機沿航線飛、鯊魚鰭追漂流木筏/郵輪、海鷗繞岸盤旋、郵輪緩航、
-   沙塵暴原地旋轉擴散、翼手龍飛越、熱氣球緩漂、鯨魚浮沉噴水、
-   企鵝群冰原搖擺、駱駝商隊緩行、極光波動、漂流瓶海上緩漂、
-   雷雨烏雲漂移落雨（無閃電圖形，打雷以烏雲內閃黃光呈現）、
-   彩虹弧光淡入淡出。reduced-motion 時不出現。
-   方向性：所有精靈原圖皆朝右，依移動向量在螢幕上的水平分量翻面，
-   帶遲滯（朝/背相機移動不亂翻）＋平滑轉身（水平縮放過渡），絕不倒退走。 */
-var AMBIENT=[
- {id:"plane",w:4.6,asp:1.585},{id:"raft",w:3.4,asp:.99},{id:"shark",w:3.2,asp:1.42},
- {id:"gulls",w:4.2,asp:1.46},{id:"cruise",w:6.0,asp:1.59},{id:"sandstorm",w:4.0,asp:.94},
- {id:"ptero",w:5.8,asp:1.26},{id:"balloon",w:3.4,asp:.63},{id:"whale",w:5.6,asp:1.32},
- {id:"penguins",w:3.8,asp:1.32},{id:"camels",w:5.2,asp:1.84},{id:"aurora",w:14,asp:1.64},
- {id:"bottle",w:3.0,asp:1.182},{id:"storm",w:5.4,asp:.934},{id:"rainbow",w:7.6,asp:1.62}];
-var ambientTexCache={},ambientActive=[],ambientNextAt=2.5,ambientGroup=null;
-function ambientTex(id){
-  if(!ambientTexCache[id]){
-    var tex=new THREE.TextureLoader().load("assets/ambient-"+id+".webp");
-    tex.colorSpace=THREE.SRGBColorSpace;
-    tex.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
-    ambientTexCache[id]=tex;}
-  return ambientTexCache[id];}
-function aRnd(a,b){return a+Math.random()*(b-a);}
-function aPick(arr){return arr[Math.floor(Math.random()*arr.length)];}
-function llWorld(lon,lat){var q=proj(lon,lat);return W(q.x,q.y);}
-/* 朝向判定：移動向量投影到相機右向，水平分量夠大才翻面（遲滯），
-   朝向/背向相機移動時維持原朝向，避免抖動與倒退走的錯覺 */
-function ambientFace(a,vx,vz){
-  var rx=Math.cos(cam.az),rz=-Math.sin(cam.az);
-  var len=Math.hypot(vx,vz);if(len<.02)return;
-  var d=(vx*rx+vz*rz)/len;
-  if(d>.14)a.faceSign=1;else if(d<-.14)a.faceSign=-1;}
-function ambientTilt(a,dir){
-  var p1=a.sprite.position.clone().project(camera);
-  var p2=a.sprite.position.clone().add(dir).project(camera);
-  var dx=p2.x-p1.x,dy=p2.y-p1.y;
-  if(Math.abs(dx)>.004)a.faceSign=dx>=0?1:-1;
-  var rot=a.faceSign>=0?Math.atan2(dy,Math.abs(dx)||.0001)
-                        :Math.atan2(-dy,Math.abs(dx)||.0001);
-  a.mat.rotation=Math.max(-.85,Math.min(.85,rot));}
-/* 海洋範圍判定：以大陸/島嶼輪廓多邊形做 point-in-polygon，
-   內海（波羅的海/黑海等 SEAS）算水面；海上物件只在海洋活動不上陸 */
-function pointInPoly(x,y,poly){var inside=false;
-  for(var i=0,j=poly.length-1;i<poly.length;j=i++){
-    var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
-    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;}
-  return inside;}
-function isLandBoard(bx,by){
-  if(bx<1||bx>99||by<1||by>59.2)return true;      /* 版圖外視為不可航行 */
-  if(by>58.4)return true;                          /* 南極冰原 */
-  for(var i=0;i<SEAS.length;i++)if(pointInPoly(bx,by,SEAS[i]))return false;
-  for(var k=0;k<CONTINENTS.length;k++)if(pointInPoly(bx,by,CONTINENTS[k]))return true;
-  for(var m=0;m<ISLANDS.length;m++)if(pointInPoly(bx,by,ISLANDS[m]))return true;
-  return false;}
-function isOceanWorld(wx,wz){return !isLandBoard(wx/1.12+50,wz/1.12+30);}
-/* 前方是否仍是海洋（含邊距取樣），供海上物件轉向避陸 */
-function oceanAhead(wx,wz,vx,vz,look){
-  var l=Math.hypot(vx,vz)||1,ux=vx/l,uz=vz/l;
-  return isOceanWorld(wx+ux*look,wz+uz*look)&&
-         isOceanWorld(wx+ux*look-uz*1.1,wz+uz*look+ux*1.1)&&
-         isOceanWorld(wx+ux*look+uz*1.1,wz+uz*look-ux*1.1);}
-/* 浪花/尾跡/塵粒粒子：單一 Points 環形緩衝，additive 以顏色衰減做淡出，
-   每物件 ≤120 顆、同時最多 3 物件，手機效能友善、不擋點擊 */
-function makeWake(n,size,hex,additive){
-  var pos=new Float32Array(n*3),col=new Float32Array(n*3);
-  for(var i=0;i<n;i++)pos[i*3+1]=-50;
-  var geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-  geo.setAttribute("color",new THREE.BufferAttribute(col,3));
-  var m=new THREE.PointsMaterial({size:size,map:GLOW_TEX,transparent:true,opacity:.85,
-    depthWrite:false,vertexColors:true,
-    blending:additive===false?THREE.NormalBlending:THREE.AdditiveBlending});
-  var pts=new THREE.Points(geo,m);pts.renderOrder=3;pts.frustumCulled=false;
-  return {pts:pts,geo:geo,pos:pos,col:col,n:n,head:0,
-    life:new Float32Array(n),maxLife:new Float32Array(n),
-    vel:new Float32Array(n*3),base:new THREE.Color(hex),emitAcc:0};}
-function wakeEmit(wk,x,y,z,vx,vy,vz,life,bright){
-  var i=wk.head;wk.head=(wk.head+1)%wk.n;
-  wk.pos[i*3]=x;wk.pos[i*3+1]=y;wk.pos[i*3+2]=z;
-  wk.vel[i*3]=vx;wk.vel[i*3+1]=vy;wk.vel[i*3+2]=vz;
-  wk.life[i]=life;wk.maxLife[i]=life;wk.bright=bright==null?1:bright;
-  wk.col[i*3]=wk.base.r*wk.bright;wk.col[i*3+1]=wk.base.g*wk.bright;wk.col[i*3+2]=wk.base.b*wk.bright;}
-function wakeUpdate(wk,dt,grav,drag,fadePow){
-  var any=false;
-  for(var i=0;i<wk.n;i++){if(wk.life[i]<=0)continue;any=true;
-    wk.life[i]-=dt;
-    if(wk.life[i]<=0){wk.pos[i*3+1]=-50;wk.col[i*3]=wk.col[i*3+1]=wk.col[i*3+2]=0;continue;}
-    wk.vel[i*3+1]-=(grav||0)*dt;
-    var dr=Math.max(0,1-(drag||0)*dt);
-    wk.vel[i*3]*=dr;wk.vel[i*3+2]*=dr;
-    wk.pos[i*3]+=wk.vel[i*3]*dt;wk.pos[i*3+1]+=wk.vel[i*3+1]*dt;wk.pos[i*3+2]+=wk.vel[i*3+2]*dt;
-    if(wk.pos[i*3+1]<.1&&grav)wk.pos[i*3+1]=.1;
-    var f=Math.pow(wk.life[i]/wk.maxLife[i],fadePow||1.4)*(wk.bright||1);
-    wk.col[i*3]=wk.base.r*f;wk.col[i*3+1]=wk.base.g*f;wk.col[i*3+2]=wk.base.b*f;}
-  wk.geo.attributes.position.needsUpdate=true;
-  wk.geo.attributes.color.needsUpdate=true;
-  return any;}
-/* 海面泡沫環：貼在水面跟隨船體，脈動擴散，強化「激起浪花」讀感 */
-function makeFoamRing(rx,rz){
-  var m=new THREE.Mesh(new THREE.RingGeometry(.82,1,36),
-    new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.4,
-      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  m.rotation.x=-Math.PI/2;m.position.y=.16;m.renderOrder=3;
-  m.userData.rx=rx;m.userData.rz=rz;return m;}
-function spawnAmbient(forceId){
-  if(!scene||!glReady||REDUCED)return null;
-  if(!ambientGroup){ambientGroup=new THREE.Group();scene.add(ambientGroup);}
-  var activeIds=ambientActive.map(function(a){return a.id;});
-  var def=null;
-  if(forceId)def=AMBIENT.filter(function(d){return d.id===forceId;})[0];
-  if(!def){
-    var pool=AMBIENT.filter(function(d){return activeIds.indexOf(d.id)<0;});
-    if(!pool.length)return null;
-    def=aPick(pool);
-    if(def.id==="shark"&&activeIds.indexOf("raft")<0&&activeIds.indexOf("cruise")<0){
-      if(ambientActive.length<=1)spawnAmbient("raft");
-      else def=aPick(pool.filter(function(d){return d.id!=="shark";}));}}
-  var mat=new THREE.SpriteMaterial({map:ambientTex(def.id),transparent:true,opacity:0,
-    depthWrite:false,alphaTest:.02,toneMapped:false,
-    blending:def.id==="aurora"?THREE.AdditiveBlending:THREE.NormalBlending});
-  var sprite=new THREE.Sprite(mat);
-  var h=def.w/def.asp;
-  sprite.scale.set(def.w,h,1);sprite.renderOrder=4;
-  var a={id:def.id,sprite:sprite,mat:mat,w:def.w,h:h,t:0,life:aRnd(17,26),
-    maxOp:def.id==="aurora"?.55:def.id==="rainbow"?.92:.96,seed:Math.random()*100,
-    faceSign:1,faceCur:null,sx:1,sy:1,flap:Math.random()*6.28,heading:Math.random()*6.28};
-  var P=sprite.position;
-  if(def.id==="plane"){
-    a.curve=aPick(routeCurves);a.dir=Math.random()<.5?1:-1;
-    a.life=Math.max(7,Math.min(17,a.curve.getLength()/6.5));a.fade=.9;
-  }else if(def.id==="raft"||def.id==="whale"){
-    var spot=aPick(def.id==="raft"
-      ?[[-144,8],[-35,16],[-24,-14],[66,-20],[92,4],[-160,-16],[-120,-30],[-45,32]]
-      :[[-148,20],[-158,-4],[158,26],[-140,-18],[75,-28],[-30,42]]);
-    var w=null;
-    for(var tries=0;tries<10;tries++){ /* 出生點必須在海洋 */
-      var cand=llWorld(spot[0]+aRnd(-4,4),spot[1]+aRnd(-3,3));
-      if(isOceanWorld(cand.x,cand.z)){w=cand;break;}}
-    if(!w)w=llWorld(-35,16); /* 安全海域 fallback */
-    P.set(w.x,def.id==="raft"?1.3:1.6,w.z);
-    a.vx=aRnd(-.4,.4);a.vz=aRnd(-.25,.25);a.baseY=P.y;
-  }else if(def.id==="shark"){
-    a.target=ambientActive.filter(function(x){return x.id==="raft"||x.id==="cruise";})[0]||null;
-    var tp=a.target?a.target.sprite.position:llWorld(-35,16);
-    P.set(tp.x-4.5,.9,tp.z+1.5);
-    if(!isOceanWorld(P.x,P.z))P.set(tp.x+3.5,.9,tp.z-1.5);
-    if(!isOceanWorld(P.x,P.z))P.set(tp.x,.9,tp.z);
-    a.baseY=.9;
-  }else if(def.id==="gulls"){
-    var city=aPick(["san-francisco","new-york","london","sydney","tokyo","lagos",
-      "buenos-aires","mumbai","istanbul","los-angeles","shanghai","cairo"]);
-    var cw=W(CITIES[city].x,CITIES[city].y);
-    a.cx=cw.x;a.cz=cw.z;a.ang=aRnd(0,6.28);a.rad=aRnd(3.4,4.4);
-    a.speed=(Math.random()<.5?1:-1)*aRnd(.45,.65);
-  }else if(def.id==="cruise"){
-    var lane=aPick([[[-42,26],[-18,36]],[[-155,22],[-132,30]],[[58,-14],[82,-24]],
-      [[96,-14],[116,-18]],[[-28,-22],[-6,-30]],[[142,32],[160,40]]]); /* 全程海洋航線 */
-    var s0=llWorld(lane[0][0],lane[0][1]),s1=llWorld(lane[1][0],lane[1][1]);
-    if(Math.random()<.5){var tmp=s0;s0=s1;s1=tmp;}
-    P.set(s0.x,1.45,s0.z);
-    var dl=Math.hypot(s1.x-s0.x,s1.z-s0.z)||1;
-    a.vx=(s1.x-s0.x)/dl*.85;a.vz=(s1.z-s0.z)/dl*.85;a.baseY=1.45;
-    a.life=Math.min(30,dl/.85);
-  }else if(def.id==="sandstorm"){
-    var d=aPick(DESERTS),dw=W(d[0]+aRnd(-1,1),d[1]+aRnd(-.7,.7));
-    P.set(dw.x,LAND_TOP+h/2-.35,dw.z);a.baseY=P.y;
-    /* 沙塵暴在所屬沙漠範圍內自然漂移：記住家園中心與活動半徑 */
-    var home=W(d[0],d[1]);a.homeX=home.x;a.homeZ=home.z;
-    a.rangeX=Math.max(2.2,d[2]*.95);a.rangeZ=Math.max(1.6,d[3]*.95);
-    a.vx=Math.cos(a.heading)*.55;a.vz=Math.sin(a.heading)*.4;
-  }else if(def.id==="ptero"){
-    var from=aPick([[-72,-8],[-58,6],[18,2],[98,14],[-95,18],[36,-14]]);
-    var pw=llWorld(from[0],from[1]);
-    a.dir=Math.random()<.5?1:-1;
-    P.set(pw.x,8.2,pw.z);a.vx=a.dir*aRnd(2,2.6);a.vz=aRnd(-.5,.5);a.baseY=8.2;
-    a.life=13;
-  }else if(def.id==="balloon"){
-    var bw=llWorld(aRnd(-2,18),aRnd(43,50));
-    a.cx=bw.x;a.cz=bw.z;a.ang=aRnd(0,6.28);a.rad=aRnd(1.6,2.6);a.baseY=8.6;
-  }else if(def.id==="penguins"){
-    var gw=llWorld(aRnd(-68,-36),aRnd(-60,-56));
-    P.set(gw.x,1.2,gw.z);a.baseY=1.2;a.vx=aRnd(-.12,.12);
-  }else if(def.id==="camels"){
-    var kw=llWorld(aRnd(-6,14),aRnd(21,26));
-    P.set(kw.x,LAND_TOP+1.2,kw.z);a.baseY=P.y;
-    a.vx=(Math.random()<.5?1:-1)*aRnd(.45,.65);
-  }else if(def.id==="aurora"){
-    var aw=llWorld(aRnd(-38,38),aRnd(66,72));
-    P.set(aw.x,11,aw.z);a.baseY=11;a.vx=aRnd(-.25,.25);
-  }else if(def.id==="bottle"){
-    var bspot=aPick([[-150,2],[-38,8],[-18,-20],[72,-16],[98,10],[-165,-22],
-      [-128,-34],[-52,26],[150,18],[40,-32]]);
-    var bw2=null;
-    for(var bt=0;bt<10;bt++){ /* 出生點必須在海洋 */
-      var bcand=llWorld(bspot[0]+aRnd(-4,4),bspot[1]+aRnd(-3,3));
-      if(isOceanWorld(bcand.x,bcand.z)){bw2=bcand;break;}}
-    if(!bw2)bw2=llWorld(-35,16);
-    P.set(bw2.x,1.15,bw2.z);a.baseY=1.15;
-    a.vx=aRnd(-.2,.2);a.vz=aRnd(-.12,.12);
-  }else if(def.id==="storm"){
-    var sw=llWorld.apply(null,aPick([[-42,32],[28,8],[102,22],[-102,38],
-      [62,-24],[142,-14],[-8,50],[86,44],[-72,-18],[18,-28]]));
-    P.set(sw.x,4.7,sw.z);a.baseY=4.7;
-    a.vx=(Math.random()<.5?-1:1)*aRnd(.4,.65);a.vz=aRnd(-.18,.18);
-    a.flashAt=aRnd(1.2,3);a.flashT=0;
-  }else if(def.id==="rainbow"){
-    var rw=llWorld.apply(null,aPick([[-22,44],[74,24],[-96,14],[130,-24],
-      [24,-18],[-58,-24],[112,36],[-118,42]]));
-    P.set(rw.x,h/2+.9,rw.z);a.baseY=h/2+.9;
-    a.vx=aRnd(-.16,.16);a.life=aRnd(22,30);a.fade=3.6;a.fadeOutT=4;
-  }
-  /* 每種精靈的動作特效物件（浪花/尾跡/氣旋塵粒/泡沫環） */
-  if(def.id==="cruise"){a.wake=makeWake(120,1.5,0xbfe8ff);a.foam=makeFoamRing(3.1,1.15);}
-  else if(def.id==="raft"){a.wake=makeWake(80,1.25,0xaedcff);a.foam=makeFoamRing(1.9,1.35);}
-  else if(def.id==="shark"){a.wake=makeWake(90,1.35,0xcfeeff);a.foam=makeFoamRing(1.7,.95);}
-  else if(def.id==="whale"){a.wake=makeWake(110,1.6,0xd6f2ff);a.foam=makeFoamRing(2.9,1.5);}
-  else if(def.id==="plane"){a.wake=makeWake(90,1.7,0xe8f4ff);}
-  else if(def.id==="sandstorm"){a.wake=makeWake(110,1.9,0xd9a95e,false);a.foam=makeFoamRing(2.2,1.7);
-    if(a.foam){a.foam.material.color.setHex(0xd9a95e);a.foam.position.y=LAND_TOP+.12;}}
-  else if(def.id==="camels"){a.wake=makeWake(50,1.3,0xd9b878,false);}
-  else if(def.id==="bottle"){a.wake=makeWake(60,1.15,0xaedcff);a.foam=makeFoamRing(1.55,1.0);}
-  else if(def.id==="storm"){a.wake=makeWake(120,1.05,0x9fd4ff);
-    /* 打雷黃光暈：疊在烏雲內部（雲體上方中央），平時透明、打雷時閃黃光 */
-    a.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW_TEX,color:0xffd23c,
-      transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
-    a.glow.scale.set(def.w*.92,def.w/def.asp*.58,1);a.glow.renderOrder=5;}
-  else if(def.id==="rainbow"){a.wake=makeWake(70,1.25,0xffe9a8);}
-  if(a.glow)ambientGroup.add(a.glow);
-  if(a.wake)ambientGroup.add(a.wake.pts);
-  if(a.foam)ambientGroup.add(a.foam);
-  ambientGroup.add(sprite);ambientActive.push(a);
-  return a;}
-/* 海上物件避陸轉向：前方非海洋時逐步轉向，直到前方回到海洋 */
-function steerOcean(a,dt,turnRate){
-  var P=a.sprite.position;
-  if(oceanAhead(P.x,P.z,a.vx,a.vz,3.2))return;
-  var sp=Math.hypot(a.vx,a.vz)||.5,ang=Math.atan2(a.vz,a.vx);
-  var best=null,bestScore=-1e9;
-  for(var k=-6;k<=6;k++){
-    var na=ang+k*.32,nvx=Math.cos(na)*sp,nvz=Math.sin(na)*sp;
-    if(!oceanAhead(P.x,P.z,nvx,nvz,3.6))continue;
-    var score=-Math.abs(k);
-    if(score>bestScore){bestScore=score;best=na;}}
-  var target=best==null?ang+Math.PI:best;
-  var da=target-ang;
-  while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
-  var step=Math.max(-turnRate*dt,Math.min(turnRate*dt,da));
-  ang+=step;a.vx=Math.cos(ang)*sp;a.vz=Math.sin(ang)*sp;
-  if(a.heading!=null)a.heading=ang; /* 同步漂移航向，避免被拉回陸地 */}
-function updateAmbient(dt,now){
-  if(!scene||REDUCED||!camera)return;
-  if(now>=ambientNextAt){
-    ambientNextAt=now+aRnd(6,13);
-    if(ambientActive.length<2||(ambientActive.length<3&&Math.random()<.45))
-      spawnAmbient();}
-  for(var i=ambientActive.length-1;i>=0;i--){
-    var a=ambientActive[i];a.t+=dt;
-    var fadeIn=Math.min(1,a.t/(a.fade||1.6));
-    var fadeOut=Math.min(1,Math.max(0,(a.life-a.t)/(a.fadeOutT||2.2)));
-    var fade=Math.min(fadeIn,fadeOut);
-    a.mat.opacity=a.maxOp*fade;
-    a.sx=1;a.sy=1;
-    var P=a.sprite.position,ph=now*1.7+a.seed;
-    if(a.id==="plane"){
-      var u=a.dir>0?a.t/a.life:1-a.t/a.life;
-      u=Math.max(0,Math.min(1,u));
-      var pt=a.curve.getPoint(u),tan=a.curve.getTangent(u);
-      P.set(pt.x,pt.y+3.4+Math.sin(u*Math.PI)*1.3,pt.z);
-      ambientTilt(a,tan.clone().multiplyScalar(a.dir));
-      a.mat.rotation+=Math.sin(ph*1.4)*.035;      /* 輕微壓坡搖擺 */
-      a.sy=1+Math.sin(ph*2.2)*.02;
-      a.sx=1+Math.sin(now*38+a.seed)*.012;        /* 螺旋槳轉動的細微震動 */
-      /* 凝結尾跡 */
-      if(a.wake){a.wake.emitAcc+=dt*26;
-        var tv=tan.multiplyScalar(a.dir);
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          wakeEmit(a.wake,P.x-tv.x*2.2,P.y-.25,P.z-tv.z*2.2,
-            -tv.x*.4+(Math.random()-.5)*.25,-.12,-tv.z*.4+(Math.random()-.5)*.25,
-            aRnd(1.6,2.6),.5*fade);}}
-    }else if(a.id==="raft"||a.id==="whale"){
-      /* 只在海洋漂移：緩慢遊走＋避陸轉向 */
-      a.heading+=Math.sin(now*.23+a.seed)*dt*.14;
-      var dsp=a.id==="whale"?.55:.34;
-      var dvx=Math.cos(a.heading)*dsp,dvz=Math.sin(a.heading)*dsp*.7;
-      a.vx+=(dvx-a.vx)*dt*.35;a.vz+=(dvz-a.vz)*dt*.35;
-      steerOcean(a,dt,1.5);
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      if(!isOceanWorld(P.x,P.z)){P.x-=a.vx*dt;P.z-=a.vz*dt;
-        a.heading+=2.4;a.vx*=-.7;a.vz*=-.7;} /* 觸岸/版圖邊界立即反彈，不卡住 */
-      if(a.id==="raft"){
-        P.y=a.baseY+Math.sin(ph*1.5)*.14;                       /* 隨浪起伏 */
-        a.mat.rotation=Math.sin(ph*1.1)*.06+Math.sin(ph*.63)*.03; /* 船身搖晃 */
-        a.sy=1+Math.sin(ph*1.5)*.025;
-        ambientFace(a,a.vx||.1,a.vz);
-        /* 木筏四周漣漪浪花 */
-        if(a.wake){a.wake.emitAcc+=dt*15;
-          while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-            var ra=Math.random()*6.28,rr=aRnd(1.1,1.7);
-            wakeEmit(a.wake,P.x+Math.cos(ra)*rr,.16,P.z+Math.sin(ra)*rr*.72,
-              Math.cos(ra)*.55,.35,Math.sin(ra)*.4,aRnd(.9,1.7),.75*fade);}}
-      }else{ /* whale：浮沉換氣，上升時噴水花、入水時激浪 */
-        var cyc=Math.sin(ph*.72);
-        P.y=a.baseY+cyc*.42;
-        a.mat.rotation=Math.cos(ph*.72)*.085*(a.faceSign||1);  /* 俯仰 */
-        ambientFace(a,a.vx||.1,a.vz);
-        if(a.wake){
-          a.wake.emitAcc+=dt*(cyc>.55?34:12);
-          while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-            if(cyc>.55&&Math.random()<.55) /* 噴水柱水花 */
-              wakeEmit(a.wake,P.x+(Math.random()-.5)*.7,P.y+a.h*.42,P.z+(Math.random()-.5)*.5,
-                (Math.random()-.5)*1.1,aRnd(1.8,3), (Math.random()-.5)*.8,aRnd(.7,1.2),.95*fade);
-            else{var wa=Math.random()*6.28,wr=aRnd(1.6,2.7);
-              wakeEmit(a.wake,P.x+Math.cos(wa)*wr,.16,P.z+Math.sin(wa)*wr*.6,
-                Math.cos(wa)*.8,.5,Math.sin(wa)*.55,aRnd(1,1.9),.85*fade);}}}
-      }
-    }else if(a.id==="shark"){
-      if(a.target&&ambientActive.indexOf(a.target)<0){a.target=null;
-        a.life=Math.min(a.life,a.t+2);}
-      var mvx=0,mvz=0;
-      if(a.target){
-        var tp=a.target.sprite.position;
-        var tvx=a.target.vx||0,tvz=a.target.vz||0;
-        var tl=Math.hypot(tvx,tvz)||1;
-        var gx=tp.x-tvx/tl*2.7+Math.sin(ph*.8)*1.25;
-        var gz=tp.z-tvz/tl*2.7+Math.cos(ph*.8)*.9;
-        var dx=gx-P.x,dz=gz-P.z,dl2=Math.hypot(dx,dz)||1;
-        var sp=Math.min(3,dl2*1.6+.8);
-        mvx=dx/dl2*sp;mvz=dz/dl2*sp;
-        /* 只在海洋追獵：下一步若上陸，沿岸滑行 */
-        if(isOceanWorld(P.x+mvx*dt,P.z+mvz*dt)){P.x+=mvx*dt;P.z+=mvz*dt;}
-        else if(isOceanWorld(P.x+mvx*dt,P.z)){P.x+=mvx*dt;}
-        else if(isOceanWorld(P.x,P.z+mvz*dt)){P.z+=mvz*dt;}
-        ambientFace(a,mvx,mvz);}
-      P.y=a.baseY+Math.sin(ph*1.9)*.16;                    /* 鰭上下浮沉 */
-      a.mat.rotation=Math.sin(ph*2.6)*.07;                 /* 尾鰭擺動帶動身體 */
-      a.sx=1+Math.sin(ph*2.6)*.045;
-      /* 鰭後尾跡浪花 */
-      if(a.wake&&(mvx||mvz)){a.wake.emitAcc+=dt*30;
-        var ml=Math.hypot(mvx,mvz)||1;
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          wakeEmit(a.wake,P.x-mvx/ml*1.2,.16,P.z-mvz/ml*1.2+(Math.random()-.5)*.7,
-            -mvx/ml*.7+(Math.random()-.5)*.8,.55,-mvz/ml*.7+(Math.random()-.5)*.8,
-            aRnd(.9,1.8),.9*fade);}}
-    }else if(a.id==="gulls"){
-      a.ang+=a.speed*dt;
-      /* 揮翅：拍翅與滑翔交替，翅膀上下以縱向伸縮＋身體起伏呈現 */
-      var glide=.35+.65*Math.max(0,Math.sin(now*.55+a.seed));
-      a.flap+=dt*(7+9*glide);
-      var flap=Math.sin(a.flap)*(.08+.14*glide);
-      P.set(a.cx+Math.cos(a.ang)*a.rad,6.4+Math.sin(ph)*.45+flap*.55,
-            a.cz+Math.sin(a.ang)*a.rad);
-      ambientFace(a,-Math.sin(a.ang)*a.speed,Math.cos(a.ang)*a.speed);
-      a.mat.rotation=Math.sin(ph*1.3)*.08+Math.cos(a.flap)*.05*glide;
-      a.sy=1+flap;a.sx=1-flap*.38;
-    }else if(a.id==="cruise"){
-      steerOcean(a,dt,.55);                                /* 航線只走海洋 */
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      if(!isOceanWorld(P.x,P.z)){P.x-=a.vx*dt;P.z-=a.vz*dt;
-        var ca=Math.atan2(a.vz,a.vx)+2.6,cs=Math.hypot(a.vx,a.vz);
-        a.vx=Math.cos(ca)*cs;a.vz=Math.sin(ca)*cs;}
-      P.y=a.baseY+Math.sin(ph*.85)*.09;                    /* 船身起伏 */
-      a.mat.rotation=Math.sin(ph*.7)*.022;                 /* 輕微橫搖 */
-      ambientFace(a,a.vx,a.vz);
-      /* 船尾 V 形尾跡＋船首浪花 */
-      if(a.wake){a.wake.emitAcc+=dt*42;
-        var cl=Math.hypot(a.vx,a.vz)||1,ux=a.vx/cl,uz=a.vz/cl;
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          var side=Math.random()<.5?-1:1;
-          if(Math.random()<.78) /* 尾跡雙臂 */
-            wakeEmit(a.wake,P.x-ux*2.7-uz*side*.55,.16,P.z-uz*2.7+ux*side*.55,
-              -ux*.5-uz*side*aRnd(.7,1.25),.4,-uz*.5+ux*side*aRnd(.7,1.25),
-              aRnd(1.8,3.2),.95*fade);
-          else /* 船首激浪 */
-            wakeEmit(a.wake,P.x+ux*2.6-uz*side*.8,.2,P.z+uz*2.6+ux*side*.8,
-              ux*.4-uz*side*1.1,.75,uz*.4+ux*side*1.1,aRnd(.7,1.3),1*fade);}}
-    }else if(a.id==="sandstorm"){
-      /* 氣旋＋自然移動：在沙漠範圍內緩慢漂移、轉向遊走、大小呼吸 */
-      a.heading+=Math.sin(now*.31+a.seed)*dt*.5+Math.sin(now*.83+a.seed*2)*dt*.22;
-      var ex=(P.x-a.homeX)/a.rangeX,ez=(P.z-a.homeZ)/a.rangeZ;
-      if(ex*ex+ez*ez>.72){ /* 靠近沙漠邊界，轉回中心 */
-        var toHome=Math.atan2(a.homeZ-P.z,a.homeX-P.x);
-        var dh=toHome-a.heading;
-        while(dh>Math.PI)dh-=Math.PI*2;while(dh<-Math.PI)dh+=Math.PI*2;
-        a.heading+=dh*dt*1.4;}
-      var ssp=.62+.3*Math.sin(now*.47+a.seed);
-      a.vx=Math.cos(a.heading)*ssp;a.vz=Math.sin(a.heading)*ssp*.72;
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      var pulse=1+Math.sin(ph*.6)*.15;
-      /* 旋轉柱體錯覺：水平快速伸縮＋輕微搖擺，不再整圖打轉 */
-      a.sx=pulse*(1+Math.sin(now*7.5+a.seed)*.13);
-      a.sy=(1+Math.sin(ph*.6)*.1)*(1+Math.cos(now*7.5+a.seed)*.045);
-      a.mat.rotation=Math.sin(now*1.9+a.seed)*.05;
-      P.y=a.baseY+Math.sin(ph*.6)*.16;
-      /* 螺旋上升的塵粒氣旋 */
-      if(a.wake){a.wake.emitAcc+=dt*46;
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          var sa=Math.random()*6.28,sr=aRnd(.5,1.75);
-          wakeEmit(a.wake,P.x+Math.cos(sa)*sr,LAND_TOP+.25,P.z+Math.sin(sa)*sr*.7,
-            -Math.sin(sa)*aRnd(2.2,3.6)+a.vx*.5,aRnd(1.5,2.7),
-            Math.cos(sa)*aRnd(1.6,2.6)+a.vz*.5,aRnd(1.1,1.9),.62*fade);}}
-    }else if(a.id==="ptero"){
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      /* 揮動翅膀：強力拍翅（縱向伸縮）＋拍翅帶動身體上下與俯仰 */
-      a.flap+=dt*8.6;
-      var pf=Math.sin(a.flap);
-      P.y=a.baseY+Math.sin(ph*1.05)*.6+pf*.34;
-      ambientTilt(a,new THREE.Vector3(a.vx,Math.cos(ph*1.05)*.45+Math.cos(a.flap)*.5,a.vz));
-      a.sy=1+pf*.21;a.sx=1-pf*.09;
-    }else if(a.id==="balloon"){
-      a.ang+=dt*.16;
-      P.set(a.cx+Math.cos(a.ang)*a.rad,a.baseY+Math.sin(ph*.55)*.65,
-            a.cz+Math.sin(a.ang)*a.rad);
-      a.mat.rotation=Math.sin(ph*.5)*.055;                 /* 吊籃搖擺 */
-      a.sy=1+Math.sin(ph*.9)*.022;a.sx=1+Math.cos(ph*.9)*.018; /* 熱氣球呼吸 */
-    }else if(a.id==="penguins"){
-      P.x+=a.vx*dt;
-      ambientFace(a,a.vx,0);                               /* 朝行進方向，不倒退走 */
-      a.mat.rotation=Math.sin(ph*3.1)*.1*(a.faceSign||1);  /* 搖搖擺擺走路 */
-      P.y=a.baseY+Math.abs(Math.sin(ph*3.1))*.11;
-      a.sy=1+Math.sin(ph*6.2)*.02;
-    }else if(a.id==="camels"){
-      P.x+=a.vx*dt;
-      P.y=a.baseY+Math.abs(Math.sin(ph*2.3))*.12;          /* 步行起伏 */
-      a.mat.rotation=Math.sin(ph*2.3)*.028;
-      ambientFace(a,a.vx,0);
-      if(a.wake){a.wake.emitAcc+=dt*13;                    /* 腳下揚塵 */
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          wakeEmit(a.wake,P.x-a.vx*2.2+(Math.random()-.5)*2.6,LAND_TOP+.3,P.z+(Math.random()-.5)*.8,
-            -a.vx*.5,.5,(Math.random()-.5)*.5,aRnd(.8,1.5),.4*fade);}}
-    }else if(a.id==="aurora"){
-      P.x+=a.vx*dt;
-      a.sx=1+Math.sin(ph*.45)*.1;                          /* 光幕波動 */
-      a.sy=1+Math.sin(ph*.62+1.2)*.14;
-      a.mat.opacity=a.maxOp*fade*(.68+Math.sin(ph*.7)*.32);
-      a.mat.rotation=Math.sin(ph*.4)*.045;
-    }else if(a.id==="bottle"){
-      /* 漂流瓶：只在海洋緩漂、隨浪起伏搖晃、瓶口朝行進方向 */
-      a.heading+=Math.sin(now*.19+a.seed)*dt*.12;
-      var bvx=Math.cos(a.heading)*.24,bvz=Math.sin(a.heading)*.17;
-      a.vx+=(bvx-a.vx)*dt*.3;a.vz+=(bvz-a.vz)*dt*.3;
-      steerOcean(a,dt,1.5);
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      if(!isOceanWorld(P.x,P.z)){P.x-=a.vx*dt;P.z-=a.vz*dt;
-        a.heading+=2.4;a.vx*=-.7;a.vz*=-.7;}
-      P.y=a.baseY+Math.sin(ph*1.6)*.13;
-      ambientFace(a,a.vx||.1,a.vz);
-      a.mat.rotation=Math.sin(ph*1.25)*.09*(a.faceSign||1);
-      a.sy=1+Math.sin(ph*1.6)*.02;
-      if(a.wake){a.wake.emitAcc+=dt*11;                    /* 瓶身四周微波浪花 */
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          var ba=Math.random()*6.28,br2=aRnd(.85,1.35);
-          wakeEmit(a.wake,P.x+Math.cos(ba)*br2,.16,P.z+Math.sin(ba)*br2*.7,
-            Math.cos(ba)*.45,.3,Math.sin(ba)*.35,aRnd(.9,1.6),.7*fade);}}
-    }else if(a.id==="storm"){
-      /* 雷雨：烏雲緩慢漂移（近版圖邊緣轉回）、雨絲落下、偶爾打雷閃黃光 */
-      a.heading+=Math.sin(now*.27+a.seed)*dt*.3;
-      var svx=Math.cos(a.heading)*.55,svz=Math.sin(a.heading)*.38;
-      if(Math.abs(P.x)>46||Math.abs(P.z)>27){
-        var toC=Math.atan2(-P.z,-P.x),dc=toC-a.heading;
-        while(dc>Math.PI)dc-=Math.PI*2;while(dc<-Math.PI)dc+=Math.PI*2;
-        a.heading+=dc*dt*1.6;}
-      a.vx+=(svx-a.vx)*dt*.4;a.vz+=(svz-a.vz)*dt*.4;
-      P.x+=a.vx*dt;P.z+=a.vz*dt;
-      P.y=a.baseY+Math.sin(ph*.6)*.22;
-      a.mat.rotation=Math.sin(ph*.5)*.02;
-      a.sx=1+Math.sin(ph*.8)*.03;a.sy=1+Math.cos(ph*.7)*.025; /* 烏雲翻湧 */
-      /* 打雷：不畫閃電，改烏雲內部透出黃光——每隔數秒雙閃，
-         雲體染上黃色、內部黃光暈同步明滅（雨絲照常落下） */
-      a.flashAt-=dt;
-      if(a.flashAt<=0){a.flashT=.5;a.flashAt=aRnd(2.4,5.2);}
-      var fl=0;
-      if(a.flashT>0){a.flashT-=dt;
-        fl=(Math.sin(a.flashT*40)>-.15)?1:.22;
-        a.mat.color.setRGB(1+fl*.8,1+fl*.52,1-fl*.48);}
-      else a.mat.color.setRGB(1,1,1);
-      if(a.glow){a.glow.position.set(P.x,P.y+a.h*.24,P.z);
-        a.glow.material.opacity=fl*.6*fade;
-        var gs=1+fl*.16;a.glow.scale.set(a.w*.92*gs,a.h*.58*gs,1);}
-      if(a.wake){a.wake.emitAcc+=dt*95;                    /* 雨絲 */
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          wakeEmit(a.wake,P.x+(Math.random()-.5)*4.4,P.y-a.h*.18,
-            P.z+(Math.random()-.5)*1.6,
-            a.vx*.35-.7,aRnd(-8.5,-6.5),a.vz*.35,
-            aRnd(.42,.6),.8*fade);}}
-    }else if(a.id==="rainbow"){
-      /* 彩虹：弧光緩慢漂移、呼吸般明暗、星塵閃爍，淡入淡出 */
-      P.x+=a.vx*dt;
-      P.y=a.baseY+Math.sin(ph*.4)*.18;
-      a.mat.rotation=Math.sin(ph*.35)*.012;
-      a.sx=1+Math.sin(ph*.5)*.015;a.sy=1+Math.sin(ph*.62)*.02;
-      a.mat.opacity=a.maxOp*fade*(.86+Math.sin(ph*.8)*.14);
-      if(a.wake){a.wake.emitAcc+=dt*14;                    /* 沿弧星塵 */
-        while(a.wake.emitAcc>=1){a.wake.emitAcc-=1;
-          var ra2=aRnd(.15,Math.PI-.15);
-          wakeEmit(a.wake,P.x+Math.cos(ra2)*a.w*.44,
-            P.y-a.h/2+Math.sin(ra2)*a.h*.92,P.z+(Math.random()-.5)*.8,
-            (Math.random()-.5)*.4,aRnd(-.5,-.15),(Math.random()-.5)*.3,
-            aRnd(1,1.9),.85*fade);}}
-    }
-    /* 統一套用朝向翻轉＋動作伸縮：轉身平滑過渡（水平縮放收放），
-       不瞬間鏡像；首次出現直接以正確朝向亮相 */
-    if(a.faceCur==null)a.faceCur=a.faceSign||1;
-    else{var fd=(a.faceSign||1)-a.faceCur,fs=dt*4.6;
-      a.faceCur+=Math.max(-fs,Math.min(fs,fd));
-      if(Math.abs(a.faceCur)<.07)a.faceCur=a.faceCur<0?-.07:.07;}
-    a.sprite.scale.set(a.w*a.faceCur*a.sx,a.h*a.sy,1);
-    /* 泡沫環跟隨＋脈動擴散 */
-    if(a.foam){a.foam.position.x=P.x;a.foam.position.z=P.z;
-      if(a.id!=="sandstorm")a.foam.position.y=.16;
-      var fp=1+Math.sin(now*3.2+a.seed)*.13;
-      a.foam.scale.set(a.foam.userData.rx*fp,a.foam.userData.rz*fp,1);
-      a.foam.material.opacity=(a.id==="sandstorm"?.3:.42)*fade*(0.75+0.25*Math.sin(now*3.2+a.seed));}
-    if(a.wake){
-      var isDust=a.id==="sandstorm"||a.id==="camels";
-      wakeUpdate(a.wake,dt,isDust?-.25:(a.id==="plane"||a.id==="storm")?0:
-        a.id==="rainbow"?.35:2.6,isDust?.55:a.id==="storm"?.05:.85,1.35);
-      a.wake.pts.material.opacity=.9*fade;}
-    if(a.t>=a.life){
-      ambientGroup.remove(a.sprite);a.mat.dispose();
-      if(a.wake){ambientGroup.remove(a.wake.pts);a.wake.geo.dispose();a.wake.pts.material.dispose();}
-      if(a.foam){ambientGroup.remove(a.foam);a.foam.geometry.dispose();a.foam.material.dispose();}
-      if(a.glow){ambientGroup.remove(a.glow);a.glow.material.dispose();}
-      ambientActive.splice(i,1);}}}
-
-function refreshPawns(){
-  if(!pawnGroup){if(MAP2D.on)drawMap2d();return;}
-  pawnMeshes.forEach(function(p){if(p)pawnGroup.remove(p);});pawnMeshes=[];
-  var byCity={};
-  G.players.forEach(function(pl,i){(byCity[pl.city]=byCity[pl.city]||[]).push(i);});
-  G.players.forEach(function(pl,i){
-    var pawn=makePawn(pl.role),c=CITIES[pl.city],w=W(c.x,c.y);
-    var mates=byCity[pl.city],idx=mates.indexOf(i),n=mates.length;
-    /* 棋子排在城市前方（西南弧線），不繞到後方被城市標籤遮住；
-       同城人數越多弧線越寬，精靈圖與名牌錯開不重疊 */
-    var step=n===2?.98:n===3?.88:n===4?.8:n>=5?.62:0;
-    var ang=2.35+(n===1?0:(idx-(n-1)/2)*step),
-        rad=n===1?2.05:n===2?2.45:n===3?2.95:n===4?3.35:(idx%2?4.2:2.95);
-    if(n>=2&&pawn.userData.nameLabel)
-      pawn.userData.nameLabel.position.y=5.95+(n>=5?(idx%3)*.52:(idx%2?.58:0));
-    pawn.position.set(w.x+Math.cos(ang)*rad,LAND_TOP-.08,w.z+Math.sin(ang)*rad);
-    pawn.rotation.y=.5;
-    if(i===G.current&&G.phase==="action"){
-      /* 當前玩家：腳下金色脈動雙光環（與城市地台/青色環明顯區分） */
-      var hr=pawn.userData.haloR||1.12;
-      var halo=new THREE.Mesh(new THREE.RingGeometry(hr,hr+.3,36),
-        new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
-      halo.rotation.x=-Math.PI/2;halo.position.y=.1;
-      var halo2=new THREE.Mesh(new THREE.RingGeometry(hr+.48,hr+.62,36),
-        new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false}));
-      halo.add(halo2);pawn.add(halo);
-      pawn.userData.halo=halo;}
-    pawnGroup.add(pawn);pawnMeshes[i]=pawn;});
-  refreshPlinths();}
-/* 疫情呈現全在城市標籤數字上：地圖不放立體疾病方塊。
-   城市地台同步狀態：中間平台整面固定所屬疾病顏色（不隨疫情改變）、
-   3 單位外圍紅色光環＋光暈脈動、研究站中心十字、玩家所在青色環 */
-function refreshPlinths(){
-  if(!G||!cityMeshes||!Object.keys(cityMeshes).length)return;
-  var here={},currentHere=null;
-  if(G.players)G.players.forEach(function(pl,i){here[pl.city]=1;
-    if(i===G.current)currentHere=pl.city;});
-  CITYLIST.forEach(function(c){var cm=cityMeshes[c.id];if(!cm)return;
-    var maxN=0;
-    if(G.cubes&&G.cubes[c.id])Object.keys(COLORS).forEach(function(col){
-      maxN=Math.max(maxN,G.cubes[c.id][col]||0);});
-    var danger=maxN>=3;
-    var station=!!(G.stations&&G.stations.indexOf(c.id)>=0);
-    var hex=danger?0xff3b26:COLORS[c.color].hex;
-    /* 平台整面顏色固定為所屬疾病色，疫情程度不改變地台顏色與亮度；
-       警示只由外圍紅色光環/光暈脈動與標籤數字/⚠ 呈現 */
-    var fd=window.__plinthFace&&window.__plinthFace[c.color];if(!fd)return;
-    if(cm.faceMat){cm.faceMat.map=fd.tex;cm.faceMat.needsUpdate=true;
-      cm.faceMat.emissive.setHex(fd.hex);
-      cm.faceMat.emissiveIntensity=.34;
-      cm.sideMat.color.setHex(fd.side);cm.sideMat.emissive.setHex(fd.hex);
-      cm.sideMat.emissiveIntensity=.22;
-      cm.ringMat.color.setHex(fd.ring);cm.ringMat.emissive.setHex(fd.ring);
-      cm.ringMat.emissiveIntensity=c.color==="black"?.55:.22;}
-    cm.danger=danger;
-    cm.cross.visible=station;
-    cm.dangerHalo.visible=danger;
-    cm.presence.visible=!!here[c.id];
-    cm.presence.userData.current=currentHere===c.id;
-    var gl=nodeGlows[c.id];
-    if(gl){gl.material.color.setHex(hex);
-      gl.userData.danger=danger;
-      gl.userData.base=danger?.55:(.16+.08*maxN);
-      gl.userData.size=danger?4.4:(2.6+.35*maxN);
-      gl.scale.set(gl.userData.size,gl.userData.size,1);}});}
-function refreshCubes(){
-  if(cubeGroup)while(cubeGroup.children.length)cubeGroup.remove(cubeGroup.children[0]);
-  refreshPlinths();
-  refreshCityLabels();
-  updateCityLabels();}
-function refreshStations(){
-  /* 研究站：標籤白色十字＋地台中心十字鑲嵌，不另放站體物件 */
-  if(stationGroup)while(stationGroup.children.length)stationGroup.remove(stationGroup.children[0]);
-  refreshPlinths();
-  refreshCityLabels();updateCityLabels();}
-/* 特效 */
+  CITIES[cityId].links.forEach(function(nb){
+    MAP2D.flash[nb]=performance.now()+620;});
+  drawMap2d();return tween(400,function(){});}
+/* 2D 粒子/波紋特效：存入 MAP2D.fx，由 drawMap2d 逐幀繪製 */
+function fxColorCss(hex){
+  if(typeof hex==="string")return hex;
+  return "#"+("000000"+(hex>>>0).toString(16)).slice(-6);}
 function particlesAt(cityId,colorHex,count,spread,up){
-  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"particles",city:cityId,color:colorHex,count:count,spread:spread,up:up});
-  if(!fxGroup)return Promise.resolve();
-  var c=CITIES[cityId],w=W(c.x,c.y),n=count||46;
-  var pos=new Float32Array(n*3),vel=[];
-  for(var i=0;i<n;i++){pos[i*3]=w.x;pos[i*3+1]=LAND_TOP+.8;pos[i*3+2]=w.z;
-    vel.push([(Math.random()-.5)*(spread||9),Math.random()*(up||8)+3,(Math.random()-.5)*(spread||9)]);}
-  var geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-  var tex=canvasTex(64,64,function(g){var gr=g.createRadialGradient(32,32,2,32,32,30);
-    gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.4,"rgba(255,255,255,.75)");gr.addColorStop(1,"rgba(255,255,255,0)");
-    g.fillStyle=gr;g.fillRect(0,0,64,64);});
-  var pts=new THREE.Points(geo,new THREE.PointsMaterial({color:colorHex,size:1.15,map:tex,transparent:true,
-    depthWrite:false,blending:THREE.AdditiveBlending}));
-  fxGroup.add(pts);
-  return tween(850,function(k){var arr=geo.attributes.position.array;
-    for(var i=0;i<n;i++){arr[i*3]+=vel[i][0]*.016;arr[i*3+1]+=vel[i][1]*.016-k*.14;arr[i*3+2]+=vel[i][2]*.016;}
-    geo.attributes.position.needsUpdate=true;pts.material.opacity=1-k;
-  }).then(function(){fxGroup.remove(pts);geo.dispose();});}
+  if(NET.mode==="host"&&NET.started)
+    netBroadcastFx({fx:"particles",city:cityId,color:colorHex,count:count,spread:spread,up:up});
+  var c=CITIES[cityId];if(!c)return;
+  var n=Math.min(count||30,60),now=performance.now();
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2,sp=.4+Math.random()*1.4;
+    MAP2D.fx.push({kind:"p",x:c.x,y:c.y,vx:Math.cos(a)*sp*.35,
+      vy:-(0.5+Math.random()*(up||8)*.12),t0:now,
+      dur:650+Math.random()*550,color:fxColorCss(colorHex),
+      r:1.6+Math.random()*2.2});}
+  drawMap2d();}
 function shockwave(cityId,colorHex,maxR,durMs){
-  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"shock",city:cityId,color:colorHex,maxR:maxR});
-  if(!fxGroup)return Promise.resolve();
-  var c=CITIES[cityId],w=W(c.x,c.y);
-  var ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),
-    new THREE.MeshBasicMaterial({color:colorHex||0xe05545,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
-  ring.rotation.x=-Math.PI/2;ring.position.set(w.x,LAND_TOP+.12,w.z);fxGroup.add(ring);
-  return tween(durMs||560,function(k){var r=1+k*(maxR||13);ring.scale.set(r,r,1);ring.material.opacity=.95*(1-k);})
-    .then(function(){fxGroup.remove(ring);});}
+  if(NET.mode==="host"&&NET.started&&!(NET.suppressToastFx))
+    netBroadcastFx({fx:"shock",city:cityId,color:colorHex,maxR:maxR});
+  var c=CITIES[cityId];if(!c)return Promise.resolve();
+  MAP2D.fx.push({kind:"ring",x:c.x,y:c.y,t0:performance.now(),
+    dur:durMs||520,maxR:(maxR||6)*1.6,color:fxColorCss(colorHex)});
+  drawMap2d();
+  return tween(durMs||520,function(){});}
+function drawMap2dFx(g,now){
+  if(!MAP2D.fx.length)return;
+  MAP2D.fx=MAP2D.fx.filter(function(f){return now-f.t0<f.dur;});
+  MAP2D.fx.forEach(function(f){
+    var k=(now-f.t0)/f.dur;
+    if(f.kind==="ring"){
+      var p=map2dToScreen(f.x,f.y);
+      g.beginPath();g.arc(p.x,p.y,4+f.maxR*MAP2D.scale*.55*k,0,7);
+      g.strokeStyle=f.color;g.globalAlpha=.85*(1-k);g.lineWidth=2.6;g.stroke();
+      g.globalAlpha=1;}
+    else{
+      var dt=(now-f.t0)/1000;
+      var p2=map2dToScreen(f.x+f.vx*dt*3,f.y+(f.vy*dt+2.2*dt*dt)*1.6);
+      g.beginPath();g.arc(p2.x,p2.y,f.r*(1-k*.5),0,7);
+      g.fillStyle=f.color;g.globalAlpha=.9*(1-k);g.fill();g.globalAlpha=1;}});}
 function dropCubeFx(cityId,color){
   /* 感染落點動畫：標籤閃爍放大＋小波紋（數字跳增由狀態更新呈現） */
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"drop",city:cityId,color:color});
@@ -3544,145 +2150,40 @@ function dropCubeFx(cityId,color){
     shockwave(cityId,COLORS[color].hex,4.5,260)]);}
 function animatePawn(playerIdx,fromId,toId,fly){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"pawn",idx:playerIdx,from:fromId,to:toId,fly:!!fly});
-  if(MAP2D.on){
-    var ca2=CITIES[fromId],cb2=CITIES[toId];
-    var dist2=Math.hypot(cb2.x-ca2.x,cb2.y-ca2.y);
-    var dur2=fly?950:Math.min(900,380+dist2*26);
-    sfx("move");
-    MAP2D.anim={idx:playerIdx,from:fromId,to:toId,fly:!!fly,
-      t0:performance.now(),dur:REDUCED?Math.min(dur2,80):dur2};
-    return tween(dur2,function(){}).then(function(){MAP2D.anim=null;drawMap2d();});}
-  var pawn=pawnMeshes[playerIdx];if(!pawn)return Promise.resolve();
-  pawn.userData.idle=false;
-  var a=CITIES[fromId],b=CITIES[toId],wa=W(a.x,a.y),wb0=W(b.x,b.y);
-  var wb={x:wb0.x+Math.cos(2.35)*2.05,z:wb0.z+Math.sin(2.35)*2.05};
-  var start=pawn.position.clone();
-  var dist=Math.hypot(wb.x-wa.x,wb.z-wa.z);
+  var ca=CITIES[fromId],cb=CITIES[toId];
+  var dist=Math.hypot(cb.x-ca.x,cb.y-ca.y);
   var dur=fly?950:Math.min(900,380+dist*26);
   sfx("move");
-  /* 軌跡線 */
-  var pts=[];for(var i=0;i<=24;i++){var t=i/24;
-    pts.push(new THREE.Vector3(start.x+(wb.x-start.x)*t,(LAND_TOP-.08)+Math.sin(t*Math.PI)*(fly?9:3.8),start.z+(wb.z-start.z)*t));}
-  var trail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({color:0x7fe3e0,transparent:true,opacity:.85}));
-  if(fxGroup)fxGroup.add(trail);
-  return tween(dur,function(k){var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    pawn.position.x=start.x+(wb.x-start.x)*e;
-    pawn.position.z=start.z+(wb.z-start.z)*e;
-    pawn.position.y=(LAND_TOP-.08)+Math.sin(e*Math.PI)*(fly?9:3.8);
-    pawn.rotation.y=.5+e*1.2;
-    if(pawn.userData.spriteMat) /* 精靈移動時微微前傾 */
-      pawn.userData.spriteMat.rotation=-.07*Math.sin(e*Math.PI)*(fly?1:.6);
-  }).then(function(){if(fxGroup)fxGroup.remove(trail);pawn.userData.idle=true;
-    if(pawn.userData.spriteMat)pawn.userData.spriteMat.rotation=0;
+  MAP2D.anim={idx:playerIdx,from:fromId,to:toId,fly:!!fly,
+    t0:performance.now(),dur:REDUCED?Math.min(dur,80):dur};
+  return tween(dur,function(){}).then(function(){
+    MAP2D.anim=null;drawMap2d();
     return shockwave(toId,0x7fe3e0,5);});}
-/* 指標輸入（沙盤式）：單指旋轉傾斜 / 雙指平移縮放 / 輕點城市 */
+/* 呈現刷新（2D：重繪地圖即可，簽名保留供遊戲邏輯呼叫） */
+function refreshPawns(){drawMap2d();}
+function refreshCubes(){drawMap2d();}
+function refreshStations(){drawMap2d();}
+function updateRouteGlow(){drawMap2d();}
+function updateMarkers(){renderProgress();drawMap2d();}
+function focusCity(id){
+  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"focus",city:id});
+  map2dCenterCity(id,MAP2D.fitScale*2.6);drawMap2d();}
+function setCam(mode){map2dCam(mode);}
+function mapViewRect(){
+  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
+  var left=116,right=w-144;
+  try{
+    var rail=["btnNews","advisor"],mx=0;
+    rail.forEach(function(id){var el=$(id);if(el)mx=Math.max(mx,el.offsetLeft+el.offsetWidth);});
+    if(mx>40&&mx<w*.3)left=mx+8;
+    var deck=$("deckOverlay");
+    if(deck&&deck.offsetLeft>w*.55)right=deck.offsetLeft-4;
+  }catch(e){}
+  if(right-left<200){left=0;right=w;}
+  return {x0:left,x1:right,cx:(left+right)/2,w:right-left,h:h,cy:h/2};}
+/* 模擬橫屏座標換算（觸控增量→舞台座標） */
 function isRotated(){return document.body.classList.contains("rotated");}
-/* 模擬橫屏時把視窗座標增量換算成舞台座標增量（旋轉 90° 順時針） */
 function remapDelta(dx,dy){var sc=frameScale();dx/=sc;dy/=sc;if(!isRotated())return{x:dx,y:dy};return window.__rotDir<0?{x:-dy,y:dx}:{x:dy,y:-dx};}
-/* 傾斜上下限：.14≈近正俯視、1.32≈斜視（相機仍在地平線上，不翻面） */
-var POL_MIN=.14,POL_MAX=1.32;
-function orbitCamera(dx,dy){
-  /* 舞台座標增量 → 繞目標旋轉＋俯仰：左右拖旋轉；上拖更斜視、下拖回俯視 */
-  cam.az-=dx*.0038;
-  cam.pol=Math.max(POL_MIN,Math.min(POL_MAX,cam.pol-dy*.0032));
-  cam.mode="free";
-  document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
-function zoomCamera(f){
-  cam.dist=Math.max(16,Math.min(220,cam.dist*f));
-  if(cam.mode==="pan"||cam.mode==="top"){cam.mode="free";
-    document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}}
-function bindPointer(){
-  /* 沙盤式手勢（無模式切換）：單指/左鍵拖曳旋轉＋傾斜視角；
-     雙指拖曳平移（中點移動）＋捏合縮放，不再扭轉旋轉；
-     桌機右鍵/中鍵/Shift 拖曳平移、滾輪縮放。
-     輕點與拖曳以位移門檻區分（輕點選城、超過門檻才轉視角）；
-     座標增量經 remapDelta 換算模擬橫屏。只綁地圖 canvas，
-     不與玩家列表滑動／書本翻頁衝突。 */
-  if(!renderer)return;
-  var el=renderer.domElement,pointers={},downAt=null,maxPtr=0,dragging=false,
-      lastPinch=0,lastMid=null;
-  var TAP_PX=9;
-  el.addEventListener("contextmenu",function(e){e.preventDefault();});
-  function ptrCount(){return Object.keys(pointers).length;}
-  el.addEventListener("pointerdown",function(e){
-    if(MAP2D.on)return;
-    try{el.setPointerCapture(e.pointerId);}catch(err){}
-    pointers[e.pointerId]={x:e.clientX,y:e.clientY,btn:e.button,shift:!!e.shiftKey};
-    if(ptrCount()===1){downAt={x:e.clientX,y:e.clientY,t:Date.now()};maxPtr=1;dragging=false;}
-    maxPtr=Math.max(maxPtr,ptrCount());
-    /* 第二指按下當下就建雙指基準（中點＋指距），之後每個 move 的
-       平移/捏合增量精確抵銷，純平移不誤縮放、純捏合不誤平移 */
-    if(ptrCount()===2){var ids=Object.keys(pointers),p1=pointers[ids[0]],p2=pointers[ids[1]];
-      lastPinch=Math.hypot(p1.x-p2.x,p1.y-p2.y);
-      lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
-    else{lastPinch=0;lastMid=null;}
-    el.classList.add("dragging");});
-  el.addEventListener("pointermove",function(e){
-    if(MAP2D.on)return;
-    var prev=pointers[e.pointerId];if(!prev)return;
-    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
-    pointers[e.pointerId]={x:e.clientX,y:e.clientY,btn:prev.btn,shift:prev.shift};
-    var ids=Object.keys(pointers);
-    if(ids.length===2){
-      var p1=pointers[ids[0]],p2=pointers[ids[1]];
-      var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
-      var mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
-      if(lastPinch&&d>0)zoomCamera(lastPinch/d);
-      if(lastMid){var md=remapDelta(mid.x-lastMid.x,mid.y-lastMid.y);
-        if(md.x||md.y)panCamera(md.x,md.y);}
-      lastPinch=d;lastMid=mid;return;}
-    if(ids.length>2||!downAt)return;
-    if(!dragging){
-      if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<=TAP_PX)return;
-      dragging=true; /* 超過門檻才開始轉，用增量不補累計位移，避免跳一下 */}
-    var rd=remapDelta(dx,dy);
-    if(prev.btn===2||prev.btn===1||prev.shift)panCamera(rd.x,rd.y);
-    else orbitCamera(rd.x,rd.y);});
-  function up(e){
-    var wasTap=downAt&&maxPtr===1&&!dragging&&Date.now()-downAt.t<600&&
-      (e.button===0||e.pointerType!=="mouse");
-    delete pointers[e.pointerId];
-    if(ptrCount()===2){var ids=Object.keys(pointers),p1=pointers[ids[0]],p2=pointers[ids[1]];
-      lastPinch=Math.hypot(p1.x-p2.x,p1.y-p2.y);
-      lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
-    else if(ptrCount()<2){lastPinch=0;lastMid=null;}
-    if(ptrCount()===1){
-      /* 雙指放開一指：剩下那指重新過門檻才轉視角，且 maxPtr 仍為 2 不誤觸選城 */
-      var rest=pointers[Object.keys(pointers)[0]];
-      downAt={x:rest.x,y:rest.y,t:Date.now()};dragging=false;}
-    if(!ptrCount()){el.classList.remove("dragging");downAt=null;dragging=false;}
-    if(wasTap)pickCity(e);}
-  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
-  el.addEventListener("wheel",function(e){if(MAP2D.on)return;e.preventDefault();
-    zoomCamera(e.ctrlKey?Math.exp(e.deltaY*.01):(e.deltaY>0?1.1:.9));},{passive:false});
-}
-function pickCity(e){
-  if(MAP2D.on||!glReady||!renderer||!camera||!window.THREE)return;
-  if(!raycaster)raycaster=new THREE.Raycaster();
-  var rect=renderer.domElement.getBoundingClientRect();
-  var px,py,lw,lh;
-  if(isRotated()){
-    /* 旋轉後 getBoundingClientRect 為軸對齊外框（寬高互換），換算回舞台座標 */
-    var cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-    lw=rect.height;lh=rect.width;
-    if(window.__rotDir<0){px=-(e.clientY-cy)+lw/2;py=(e.clientX-cx)+lh/2;}
-    else{px=(e.clientY-cy)+lw/2;py=-(e.clientX-cx)+lh/2;}
-  }else{lw=rect.width;lh=rect.height;px=e.clientX-rect.left;py=e.clientY-rect.top;}
-  var nx=(px/lw)*2-1,ny=-(py/lh)*2+1;
-  raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
-  var meshes=[];CITYLIST.forEach(function(c){var cm=cityMeshes[c.id];if(cm&&cm.hit&&cm.disc)meshes.push(cm.hit,cm.disc);});
-  var hits=raycaster.intersectObjects(meshes);
-  /* 容錯：找投影距離最近的城市 */
-  var best=null,bestD=44*frameScale();
-  CITYLIST.forEach(function(c){var w=W(c.x,c.y);
-    var v=new THREE.Vector3(w.x,LAND_TOP+.6,w.z).project(camera);
-    var sx=(v.x+1)/2*lw,sy=(1-v.y)/2*lh;
-    var d=Math.hypot(sx-px,sy-py);
-    if(d<bestD){bestD=d;best=c.id;}});
-  var id=hits.length?hits[0].object.userData.city:best;
-  if(id)onCityClicked(id,px/frameScale(),py/frameScale());
-}
 /* ================= 遊戲狀態 ================= */
 var RATES=[2,2,2,3,3,4,4];
 var G=null;
@@ -3800,7 +2301,7 @@ function previewScene(){
       return {role:r,city:"atlanta",hand:[],name:lp.name};});
   }else{
     G.players=ROLES.slice(0,setupCfg.players).map(function(r,i){return {role:r,city:"atlanta",hand:[]};});}
-  G.cubes["atlanta"].blue=0;refreshPawns();refreshCubes();refreshStations();updateMarkers();}
+  G.cubes["atlanta"].blue=0;updateMarkers();}
 async function startGame(netRoles,netNames){
   var roles;
   if(netRoles&&netRoles.length){roles=netRoles;}
@@ -4115,15 +2616,14 @@ function renderAll(){
   if(__renderQueued)return;__renderQueued=true;
   var run=function(){__renderQueued=false;renderAllNow();};
   if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,16);}
-function renderAllNow(){updateRouteGlow();renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
-  if(MAP2D.on)drawMap2d();
-  refreshPawns();refreshCubes();refreshStations();updateMarkers();
+function renderAllNow(){renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
+  drawMap2d();updateMarkers();
   updateInstruct();
   if(NET.mode==="host"&&NET.started)netScheduleState();}
 function renderSettlementStep(){
   /* 結算中每顆方塊只更新必要資訊，不重建手牌/玩家/紀錄 DOM */
   renderStatus();updateNewsFab();updateMarkers();renderSupply();
-  if(MAP2D.on)drawMap2d();else{refreshCubes();}
+  drawMap2d();
   if(NET.mode==="host"&&NET.started)netScheduleState();}
 function updateInstruct(){
   if(G.over){setInstruct("遊戲結束",G.win?"四種解藥研發完成，世界得救了！":"疫情失控。可查看紀錄，或重新開始再挑戰。",!G.win);return;}
@@ -4218,7 +2718,7 @@ function onCityClicked(id,sx,sy){
     .filter(Boolean).join("、");
   tip.innerHTML="<b>"+c.zh+"</b> "+c.en+"<br>"+COLORS[c.color].sym+" "+COLORS[c.color].zh+"城市 · "+cubeText+
     (G.stations.indexOf(id)>=0?"<br>🏥 研究站":"")+(pawns?"<br>♟ "+pawns:"")+
-    "<br>相鄰："+c.links.map(function(l){return CITIES[l].zh;}).join("、");
+    "<br>相鄰："+adjacentHTML(c);
   tip.style.display="block";
   var stageW=$("stage").clientWidth,stageH=$("stage").clientHeight;
   tip.style.left=Math.max(8,Math.min(sx+14,stageW-tip.offsetWidth-8))+"px";
@@ -4747,7 +3247,7 @@ function newsCityClicked(cityId){
     .join("、")||"無方塊";
   var info=COLORS[c.color].sym+" "+COLORS[c.color].zh+"城市 · "+cubeText+
     (G.stations.indexOf(cityId)>=0?" · 🏥 研究站":"")+
-    "<br>相鄰："+c.links.map(function(l){return CITIES[l].zh;}).join("、");
+    "<br>相鄰："+adjacentHTML(c);
   var here=G.players.length&&G.phase!=="setup"?cur().city:null;
   if(cityId===here){
     newsConfirmBox("📍 "+c.zh+"（目前所在城市）",info+
@@ -5126,18 +3626,10 @@ function frameOffset(el){var x=0,y=0;
   while(el&&el.id!=="frame"){x+=el.offsetLeft||0;y+=el.offsetTop||0;el=el.offsetParent;}
   return {x:x,y:y};}
 function cityFramePos(id){
-  var stage=$("stage");
-  if(MAP2D.on&&stage){
-    var c2=CITIES[id],sp=map2dToScreen(c2.x,c2.y),off2=frameOffset(stage);
-    return {x:Math.max(40,Math.min(916,off2.x+sp.x)),
-            y:Math.max(40,Math.min(400,off2.y+sp.y))};}
-  if(!window.THREE||!camera||!stage)return {x:478,y:170};
-  var w=W(CITIES[id].x,CITIES[id].y);
-  var v=new THREE.Vector3(w.x,2,w.z).project(camera);
-  var sx=(v.x+1)/2*stage.clientWidth,sy=(1-v.y)/2*stage.clientHeight;
-  var off=frameOffset(stage);
-  return {x:Math.max(40,Math.min(916,off.x+sx)),
-          y:Math.max(40,Math.min(400,off.y+sy))};}
+  var stage=$("stage");if(!stage)return {x:478,y:170};
+  var c=CITIES[id],sp=map2dToScreen(c.x,c.y),off=frameOffset(stage);
+  return {x:Math.max(40,Math.min(916,off.x+sp.x)),
+          y:Math.max(40,Math.min(400,off.y+sp.y))};}
 function sleepFx(ms){
   return new Promise(function(res){
     var t0=Date.now(),limit=REDUCED?Math.min(ms,60):ms;
@@ -5536,7 +4028,7 @@ function bookRightHTML(card){
       (danger?' <span class="bpDanger">⚠ 即將爆發</span>':"")+"</div>"+
     '<div><span class="k">研究站</span>　'+(hasStation?"🏥 有研究站":"無")+"</div>"+
     '<div><span class="k">玩家在此</span>　'+(here.length?here.join("、"):"無")+"</div>"+
-    '<div><span class="k">相鄰城市</span>　'+esc(c.links.map(function(l){return CITIES[l].zh;}).join("、"))+"</div>"+
+    '<div><span class="k">相鄰城市</span>　'+adjacentHTML(c)+"</div>"+
     "</div></div>"+
     '<div class="bpFoot">持有者：'+holder+(p?" · 在"+esc(CITIES[p.city].zh):"")+
     " · 手牌 "+(bookState.idx+1)+" / "+bookCards().length+"</div></div>";}
@@ -5587,7 +4079,7 @@ function renderBook(){
           return COLORS[k].sym+COLORS[k].zh+" × "+cubes[k];}).join("、"):"無疾病方塊")+"</div>"+
         '<div><span class="k">研究站</span>　'+(G.stations&&G.stations.indexOf(c.id)>=0?"🏥 有研究站":"無")+"</div>"+
         '<div style="grid-column:1/-1"><span class="k">相鄰城市</span>　'+
-        esc(c.links.map(function(l){return CITIES[l].zh;}).join("、"))+"</div></div></div>";}
+        adjacentHTML(c)+"</div></div></div>";}
     $("bookRight").innerHTML='<div class="bpIn"><div class="bpTitle"><span class="nm">'+esc(g.name)+
       '</span><span class="en">'+esc(g.en)+'</span></div>'+extra+
       '<div class="bpSec"><h4>卡片說明</h4><div style="font-size:14.5px;line-height:1.7">'+esc(g.desc)+"</div></div>"+
@@ -5720,15 +4212,6 @@ async function eventAirlift(){
     pickCityTarget("✈ 空運","把玩家 "+(pick+1)+" 飛往任意城市（事件卡，不花行動）。",
       CITYLIST.map(function(c){return c.id;}).filter(function(x){return x!==G.players[pick].city;}),
       async function(to){
-        /* 飛機軌跡特效 */
-        if(!MAP2D.on&&fxGroup&&window.THREE){
-          var a=CITIES[G.players[pick].city],b=CITIES[to],wa=W(a.x,a.y),wb=W(b.x,b.y);
-          var plane=new THREE.Mesh(new THREE.ConeGeometry(.9,3.4,10),mat(0xffffff,.3,.4));
-          plane.castShadow=true;fxGroup.add(plane);
-          await tween(800,function(k){
-            plane.position.set(wa.x+(wb.x-wa.x)*k,3+Math.sin(k*Math.PI)*13,wa.z+(wb.z-wa.z)*k);
-            plane.rotation.z=-Math.PI/2;plane.rotation.y=-Math.atan2(wb.z-wa.z,wb.x-wa.x);});
-          fxGroup.remove(plane);}
         await movePawnTo(pick,to,true,"空運");res(true);});
     var cancel=$("targetCancel");
     var once=function(){cancel.removeEventListener("click",once);res(false);};
@@ -5777,7 +4260,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。左下角小字是各色疾病方塊的供應剩餘（每色 24 顆，用完即失敗）。</p>"+
-"<h3>畫面配置</h3><p>中央是全寬 3D 世界地圖版圖；地圖右側覆蓋半透明縱向牌堆資訊面板（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌與兩行式「操作選單」按鈕。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；參考卡常駐在手牌區右側、操作按鈕左側，疾病方塊與研究站剩餘在版圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「全球疫情快報」可看報紙版快報並點城市移動；玩家操作收在「操作選單」按鈕裡，點擊才展開。地圖操作（沙盤式）：<b>單指拖曳旋轉＋傾斜</b>視角（左右拖繞中心旋轉、上下拖調整俯仰），<b>雙指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放；輕點城市看詳情（與拖曳以移動距離區分），「全景」（斜視完整）／「俯視」（正俯完整）可快速回正方向，「跟隨／重置」也在地圖下方。地圖上偶爾會隨機出現小物件精靈——Q版小飛機沿航線飛、漂流木筏與追它的鯊魚鰭、岸邊海鷗、郵輪、沙漠沙塵暴、翼手龍、熱氣球、噴水鯨魚、企鵝群、駱駝商隊、極光、漂流瓶、雷雨烏雲與彩虹——純屬趣味，不影響遊戲，也不會擋住點擊。</p>"],
+"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；地圖右側覆蓋半透明縱向牌堆資訊面板（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與「操作選單」按鈕。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報並點城市移動；玩家操作收在「操作選單」按鈕裡，點擊才展開。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」／「俯視」完整地圖置中、「跟隨」置中當前玩家城市、「重置」回全景，都在地圖下方。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
@@ -5823,7 +4306,7 @@ $("btnRef").addEventListener("click",function(){openOverlay("ref");});
 /* 圖鑑 */
 var galleryCards=[];
 CITYLIST.forEach(function(c){galleryCards.push({cat:"player",id:c.id,name:c.zh,en:c.en,art:cityArt(c.id),
-  type:"玩家城市卡",desc:COLORS[c.color].sym+" "+COLORS[c.color].zh+"疾病城市。相鄰："+c.links.map(function(l){return CITIES[l].zh;}).join("、")+"。"});});
+  type:"玩家城市卡",desc:COLORS[c.color].sym+" "+COLORS[c.color].zh+"疾病城市。"});});
 CITYLIST.forEach(function(c){galleryCards.push({cat:"infection",id:c.id,name:c.zh,en:c.en,
   art:infectionArt(c.id),type:"感染卡",
   desc:"抽到時在"+c.zh+"放置 1 個"+COLORS[c.color].zh+"方塊。"});});
@@ -6685,7 +5168,7 @@ function applyFx(m){
   NET.suppressToastFx=true;
   try{
     if(m.fx==="pawn"){NET.ignoreShockUntil=Date.now()+1600;
-      animatePawn(m.idx,m.from,m.to,m.fly).then(function(){refreshPawns();});}
+      animatePawn(m.idx,m.from,m.to,m.fly);}
     else if(m.fx==="drop"){NET.ignoreShockUntil=Date.now()+1200;dropCubeFx(m.city,m.color);}
     else if(m.fx==="particles")particlesAt(m.city,m.color,m.count,m.spread,m.up);
     else if(m.fx==="shock"){
@@ -7435,18 +5918,18 @@ function initNetUI(){
   },1000);
 })();
 /* ================= 2D 俯視水彩地圖 =================
-   與 3D 沙盤共用同一套經緯度投影與城市座標（CITIES x/y），底圖
+   經緯度投影與城市座標（CITIES x/y），底圖
    assets/map2d-watercolor.webp 以相同海岸線多邊形程式繪製，
-   城市節點與底圖精準對齊。切換只換呈現層，遊戲狀態與連線同步
-   完全共用：點城市走快報式移動確認（confirmNewsMove→intent），
-   目標選擇、感染閃爍、爆發震動、棋子移動動畫皆有 2D 對應呈現。 */
+   城市節點與底圖精準對齊。點城市走快報式移動確認
+   （confirmNewsMove→intent），目標選擇、感染閃爍、爆發震動、
+   棋子移動動畫皆在 2D Canvas 呈現。 */
 var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
-/* 2D 同步橫向拉伸 1.5 倍（與 3D MAP_X_STRETCH 一致）：以版圖中心 50.5 為軸 */
+/* 橫向拉伸 1.5 倍：以版圖中心 50.5 為軸，城市間距加大 */
 function map2dSX(x){return 50.5+(x-50.5)*MAP_X_STRETCH;}
 var MAP2D_EXTS={x0:map2dSX(MAP2D_EXT.x0),x1:map2dSX(MAP2D_EXT.x1)};
 function map2dFit(){
   /* 置中基準＝全舞台中心（非左欄/牌堆之間的可視區中心）：2D 地圖寬
-     約 579px，比 3D 版圖窄，以可視區中心（約 x464）置中時左右留白
+     約 579px，地圖較窄，以可視區中心（約 x464）置中時左右留白
      差約 28px，真機觀感明顯偏左；全舞台中心（x478）留白對稱，
      且地圖左右緣（約 188/767）仍避開左欄（~113）與牌堆面板（816）。 */
   var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
@@ -7472,7 +5955,8 @@ function map2dCenterCity(id,scale){
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
   MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
-  MAP2D.mode=mode;
+  if(mode==="reset")mode="pan";
+  MAP2D.mode=mode;cam.mode=mode;
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
   if(mode==="follow"&&G.players.length)
@@ -7493,44 +5977,9 @@ function loadMap2dArt(){
     window.__artLoad(name).then(function(url){
       var img=new Image();img.onload=function(){MAP2D.roleImgs[r.id]=img;};img.src=url;
     }).catch(function(){});});}
-var __glLoading=false;
-function ensure3D(){
-  if(glReady)return Promise.resolve(true);
-  if(__glLoading)return Promise.resolve(false);
-  __glLoading=true;
-  return window.__ensureTHREE().then(function(ok){
-    __glLoading=false;
-    if(!ok)return false;
-    try{initGL();previewScene();return true;}
-    catch(e){return false;}});}
-function toggleMap2d(force){
-  MAP2D.on=force!=null?!!force:!MAP2D.on;
-  if(!MAP2D.on&&!glReady){MAP2D.on=true;
-    if(typeof toast==="function")toast("正在載入 3D 地圖…");
-    ensure3D().then(function(ok){
-      if(ok)toggleMap2d(false);
-      else if(typeof toast==="function")toast("3D 地圖載入失敗，先以 2D 地圖遊玩，可稍後再切換");});}
-  $("map2d").classList.toggle("on",MAP2D.on);
-  $("gl").style.visibility=MAP2D.on?"hidden":"visible";
-  var btn=$("btnMapToggle");
-  btn.setAttribute("aria-checked",MAP2D.on?"true":"false");
-  btn.setAttribute("aria-label","地圖切換："+(MAP2D.on?"2D 俯視水彩地圖":"3D 沙盤地圖"));
-  btn.title=MAP2D.on?"目前 2D 地圖，點切換為 3D 沙盤地圖":"目前 3D 地圖，點切換為 2D 俯視水彩地圖";
-  try{localStorage.setItem("pandemic-map2d",MAP2D.on?"1":"0");}catch(e){}
-  if(MAP2D.on){
-    loadMap2dArt();
-    /* 每次切回 2D 都以當下版面重算置中（字體/面板/方向可能已變），
-       全景/俯視不沿用舊 fit；跟隨模式保留視角 */
-    if(MAP2D.mode!=="follow"){map2dFit();MAP2D.fitted=true;}
-    startMap2dLoop();drawMap2d();
-  }else{
-    hideMap2dConfirm();
-    if(glReady){refreshPawns();refreshCubes();refreshStations();resize();}}
-  sfx("card");}
 function startMap2dLoop(){
   if(MAP2D.looping)return;MAP2D.looping=true;
   (function loop(){
-    if(!MAP2D.on){MAP2D.looping=false;return;}
     /* 開始頁/覆蓋層開啟時暫停 60fps 重繪，讓出主執行緒給點按 */
     if(document.querySelector(".overlay.open,#vkbWrap.open")){
       setTimeout(loop,250);return;}
@@ -7547,7 +5996,6 @@ function map2dPawnPos(idx){
       lift:Math.sin(e*Math.PI)*(a.fly?3.2:1.4)};}
   var c=CITIES[p.city];return {x:c.x,y:c.y,lift:0};}
 function drawMap2d(){
-  if(!MAP2D.on)return;
   var cv=$("map2dCanvas"),st=$("stage");
   if(!cv||!st)return;
   var w=st.clientWidth||956,h=st.clientHeight||249;
@@ -7620,7 +6068,7 @@ function drawMap2d(){
       g.beginPath();g.arc(px,py,r+5+Math.sin(now/220)*1.6,0,7);
       g.strokeStyle="rgba(240,210,74,.95)";g.lineWidth=2.4;g.stroke();}
   });
-  /* 標籤（優先序避讓，與 3D 版一致：爆發>玩家>研究站>有方塊>重要城市） */
+  /* 標籤（優先序避讓：爆發>玩家>研究站>有方塊>重要城市） */
   var hereSet={},dangerSet={};
   G.players.forEach(function(pl){hereSet[pl.city]=1;});
   CITYLIST.forEach(function(c){
@@ -7693,6 +6141,7 @@ function drawMap2d(){
       g.fillText(String(i+1),px,py+.5);g.textAlign="left";}
     g.beginPath();g.moveTo(px-4,py+10);g.lineTo(px+4,py+10);g.lineTo(px,py+16);
     g.closePath();g.fillStyle=pl.role.css;g.fill();});
+  drawMap2dFx(g,now);
 }
 /* 點城市：快報式移動確認／資訊（與快報共用判定與執行通道） */
 function hideMap2dConfirm(){
@@ -7721,7 +6170,7 @@ function map2dCityClicked(cityId){
     .filter(Boolean).join("、");
   var info=COLORS[c.color].sym+" "+COLORS[c.color].zh+"城市 · "+cubeText+
     (G.stations.indexOf(cityId)>=0?" · 🏥 研究站":"")+(pawns?"<br>♟ "+pawns:"")+
-    "<br>相鄰："+c.links.map(function(l){return CITIES[l].zh;}).join("、");
+    "<br>相鄰："+adjacentHTML(c);
   var here=G.players.length&&G.phase!=="setup"?cur().city:null;
   if(cityId===here){
     map2dConfirmBox("📍 "+c.zh+"（目前所在城市）",info+"<br>你就在這座城市，不需要移動。",
@@ -7760,7 +6209,7 @@ function bindMap2dPointer(){
     return {x:(e.clientX-rect.left)/frameScale(),y:(e.clientY-rect.top)/frameScale()};}
   el.addEventListener("contextmenu",function(e){e.preventDefault();});
   el.addEventListener("pointerdown",function(e){
-    if(MAP2D.on)return;
+    if(!MAP2D.on)return;
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     if(ptrCount()===1){downAt={x:e.clientX,y:e.clientY,t:Date.now()};maxPtr=1;dragging=false;}
@@ -7770,7 +6219,7 @@ function bindMap2dPointer(){
       lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
     else{lastPinch=0;lastMid=null;}});
   el.addEventListener("pointermove",function(e){
-    if(MAP2D.on)return;
+    if(!MAP2D.on)return;
     var prev=pointers[e.pointerId];if(!prev)return;
     var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -7812,32 +6261,20 @@ function bindMap2dPointer(){
       if(best)map2dCityClicked(best);
       else hideMap2dConfirm();}}
   el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
-  el.addEventListener("wheel",function(e){if(MAP2D.on)return;e.preventDefault();
+  el.addEventListener("wheel",function(e){if(!MAP2D.on)return;e.preventDefault();
     var sp=stagePos(e);
     map2dZoomAt(sp.x,sp.y,e.ctrlKey?Math.exp(-e.deltaY*.01):(e.deltaY>0?.9:1.1));},
     {passive:false});}
-$("btnMapToggle").addEventListener("click",function(){toggleMap2d();});
+document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
+  b.addEventListener("click",function(){map2dCam(b.dataset.cam);});});
 bindMap2dPointer();
-var __mapPref=null;try{__mapPref=localStorage.getItem("pandemic-map2d");}catch(e){}
-/* 地圖偏好在 initGL 之後才套用（見啟動段）：initGL 前 3D 群組未建立，
-   先 toggle 到 3D 會 refreshCubes 存取 undefined 的 cubeGroup 而報錯 */
-
 /* ================= 啟動 ================= */
 [buildHelp,buildGallery,buildRolePick,buildProgress,initNetUI].forEach(function(f){
   try{f();}catch(e){}});
-/* THREE 延遲載入：開始頁/2D 不等 3D 引擎；偏好 3D 時背景載入後切換，
-   失敗只溫和提示、不顯示紅色錯誤條 */
-try{toggleMap2d(true);}catch(e){} /* 預設 2D */
+loadMap2dArt();map2dFit();MAP2D.fitted=true;startMap2dLoop();
 try{previewScene();}catch(e){}
-if(__mapPref==="0"){ensure3D().then(function(ok){
-  if(ok){toggleMap2d(false);setCam("pan");}
-  else toast("3D 地圖載入失敗，先以 2D 地圖遊玩，可稍後再切換");});}
 try{renderAll();}catch(e){}
-window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES,renderAll:renderAll,setCam:setCam,cam:function(){return cam;},ambient:function(id){return spawnAmbient(id);},ambientList:function(){return ambientActive.map(function(a){return a.id;});},
-  ambientState:function(){return ambientActive.map(function(a){var P=a.sprite.position;
-    return {id:a.id,x:P.x,y:P.y,z:P.z,ocean:isOceanWorld(P.x,P.z),
-      sx:a.sprite.scale.x,sy:a.sprite.scale.y,rot:a.mat.rotation};});},
-  isOceanWorld:isOceanWorld,cityMeshes:function(){return cityMeshes;},pawns:function(){return pawnMeshes;},
+window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES,renderAll:renderAll,setCam:setCam,cam:function(){return cam;},
   NET:function(){return NET;},createRoom:createRoom,joinWithInvite:joinWithInvite,
   generateInvite:generateInvite,applyReplyCodes:applyReplyCodes,
   openInviteSheet:openInviteSheet,encodeCode:encodeCode,decodeCode:decodeCode,
@@ -7847,7 +6284,7 @@ window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES
   moveOptionsFor:moveOptionsFor,openNews:openNews,executeNewsMove:executeNewsMove,
   dangerCities:dangerCities,infectionPhase:infectionPhase,
   playInfectionFx:playInfectionFx,resolveEpidemic:resolveEpidemic,
-  toggleMap2d:toggleMap2d,map2d:function(){return MAP2D;},
+  map2d:function(){return MAP2D;},
   map2dCityClicked:map2dCityClicked,drawMap2d:drawMap2d};
 window.__gameReady=true;
 /* 版本只顯示、不檢查、不自動重載（舊檢查器曾造成重載白屏）。 */
