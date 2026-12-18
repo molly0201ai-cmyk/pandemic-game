@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.18-11";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000)r.style.display="flex";},500);</script>
+<script>window.APP_VERSION="2026.12.18-13";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000){r.style.display="flex";r.style.pointerEvents="auto";}},500);</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -64,10 +64,17 @@ window.__artLoad=artLoad;
 function fixImg(img){
   var name=nameOf(img.getAttribute("src"));
   if(!name)return;
+  /* 已處理過且 src 已是目標圖：直接放行，避免 MutationObserver
+     攔截自己寫回的 assets/*.webp 造成無窮迴圈（主執行緒卡死） */
+  if(img.getAttribute("data-art-done")===name)return;
+  if(img.getAttribute("data-art")===name&&img.getAttribute("src")!=="assets/"+name&&
+     img.getAttribute("src")!==BLANK)return;
   img.setAttribute("data-art",name);
-  img.setAttribute("src",BLANK);
+  if(img.getAttribute("src")!=="assets/"+name)img.setAttribute("src",BLANK);
   artLoad(name).then(function(url){
-    if(img.getAttribute("data-art")===name)img.setAttribute("src",url);
+    if(img.getAttribute("data-art")===name){
+      img.setAttribute("data-art-done",name);
+      if(img.getAttribute("src")!==url)img.setAttribute("src",url);}
   }).catch(function(){});}
 function scan(root){
   if(root.nodeType!==1)return;
@@ -1301,6 +1308,17 @@ body.real-landscape #rotateHint{display:none!important}
 #progressBars .plabel b{font-size:11.5px}
 #topbar .sp{flex:1 1 0;min-width:0}
 #topbar .tbtn{flex:none;padding:5px 5px;font-size:11.5px;min-height:32px}
+
+/* ===== 診斷版 -12：開始頁簡化＋即時診斷 ===== */
+#diag{position:fixed;left:4px;bottom:4px;z-index:100000;pointer-events:none;
+  background:rgba(0,0,0,.78);color:#7CFC00;font:10px/1.45 ui-monospace,Menlo,monospace;
+  padding:5px 7px;border-radius:6px;max-width:62vw;white-space:pre-wrap;word-break:break-all}
+#setup.open{z-index:500}
+#setup,#setupSheet{touch-action:manipulation}
+#setupSheet{overflow:hidden}
+#setup *,#setup *::before,#setup *::after{animation:none!important;transition:none!important}
+#setup button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(240,210,122,.5)}
+#bootRescue{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1309,6 +1327,56 @@ body.real-landscape #rotateHint{display:none!important}
 <div style="opacity:.8;font-size:14px">可能是網路或裝置記憶體不足。請點下方按鈕重新載入。</div>
 <button onclick="location.replace(location.pathname+'?v='+Date.now())" style="background:#c9a227;color:#161003;border:none;border-radius:10px;padding:12px 28px;font-size:16px;font-weight:900">重新載入遊戲</button>
 </div>
+<div id="diag">diag…</div>
+<script>
+(function(){
+var last="none",lastXY="",lastTarget="",lastHit="",counts={};
+function nameOf(el){if(!el)return"null";var n=el.tagName||"?";
+ if(el.id)n+="#"+el.id; else if(el.className&&typeof el.className==="string")n+="."+el.className.split(" ")[0];
+ var b=el.closest?el.closest("#setup button"):null;
+ if(b)n+=" btn="+(b.id||b.dataset.mode||b.dataset.v||b.textContent.trim().slice(0,8));
+ return n;}
+function upd(){
+ var d=document.getElementById("diag");if(!d)return;
+ var so=window.screen&&screen.orientation;
+ var f=document.getElementById("frame");
+ var tf=f?getComputedStyle(f).transform:"?";
+ var vv=window.visualViewport;
+ d.textContent="v"+(window.APP_VERSION||"?")+" ready="+!!window.__gameReady+
+  " inner="+innerWidth+"x"+innerHeight+
+  " vv="+(vv?Math.round(vv.width)+"x"+Math.round(vv.height)+"@"+vv.scale.toFixed(2):"-")+
+  "\nori="+(so?so.type+"/"+so.angle:"-")+" cls="+document.body.className+
+  " scale="+(getComputedStyle(document.documentElement).getPropertyValue("--frameScale")||"").trim()+
+  "\ntf="+tf+
+  "\nlast="+last+" xy="+lastXY+" tgt="+lastTarget+" hit="+lastHit+
+  "\ncnt="+JSON.stringify(counts);}
+window.__diagUpd=upd;
+["touchstart","touchend","pointerdown","pointerup","click"].forEach(function(ev){
+ document.addEventListener(ev,function(e){
+  counts[ev]=(counts[ev]||0)+1;
+  var t=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0]||e;
+  last=ev;lastXY=Math.round(t.clientX)+","+Math.round(t.clientY);
+  lastTarget=nameOf(e.target);
+  try{lastHit=nameOf(document.elementFromPoint(t.clientX,t.clientY));}catch(err){lastHit="err";}
+  upd();
+ },{capture:true,passive:true});});
+/* 原生 touchend 啟動開始頁按鈕（pointer 事件沒進來時的備援，去重） */
+var ts=null;
+document.addEventListener("touchstart",function(e){
+ var t=e.changedTouches[0];ts={x:t.clientX,y:t.clientY,t:Date.now(),el:e.target};
+},{capture:true,passive:true});
+document.addEventListener("touchend",function(e){
+ if(!ts)return;var t=e.changedTouches[0];
+ var dx=t.clientX-ts.x,dy=t.clientY-ts.y,dt=Date.now()-ts.t;ts=null;
+ if(dt>900||Math.hypot(dx,dy)>18)return;
+ var b=e.target&&e.target.closest?e.target.closest("#setup button"):null;
+ if(!b||b.disabled)return;
+ if(b._directTapAt&&Date.now()-b._directTapAt<700)return;
+ b._directTapAt=Date.now();e.preventDefault();b.click();
+},{capture:true,passive:false});
+setInterval(upd,600);upd();
+})();
+</script>
 <div id="safeProbe" aria-hidden="true"></div>
 <div id="frame" aria-label="瘟疫危機電子遊戲">
 <script>
@@ -1444,7 +1512,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-11</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-13</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -1912,7 +1980,7 @@ document.addEventListener("focusout",function(){
 setInterval(fitFrameIfChanged,700);
 /* iOS pinch 手勢直接擋下，避免 visualViewport 縮放後舞台座標脫節 */
 ["gesturestart","gesturechange"].forEach(function(ev){
-  document.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
+  document.addEventListener(ev,function(e){if(e.target&&e.target.closest&&e.target.closest("#setup"))return;e.preventDefault();},{passive:false});});
 /* 點按備援：Muse iOS webview 模擬橫屏下，觸控點按有時不產生 click
    （被捲動手勢判定吞掉），按鈕看似點不到。pointerup 後 300ms 內若真
    click 沒來，補發一次 click；之後晚到的真 click 吞掉，避免重複觸發。
