@@ -18,8 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<script>window.APP_VERSION="2026.12.18-3";</script>
-<script src="assets/three.min.js?v=2026.12.18-3"></script>
+<script>window.APP_VERSION="2026.12.18-4";</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -67,8 +66,9 @@ var mo=new MutationObserver(function(muts){
     if(m.type==="attributes")fixImg(m.target);
     else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);}});
 mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
-/* THREE.TextureLoader：回傳 placeholder texture，blob 就緒後填入 image */
-if(window.THREE&&THREE.TextureLoader){
+/* THREE.TextureLoader：回傳 placeholder texture，blob 就緒後填入 image（THREE 延遲載入後呼叫） */
+window.__patchThree=function(){
+if(window.__threePatched||!window.THREE||!THREE.TextureLoader)return;window.__threePatched=true;{
   var origLoad=THREE.TextureLoader.prototype.load;
   THREE.TextureLoader.prototype.load=function(url,onLoad,onProgress,onError){
     var name=nameOf(url);
@@ -80,7 +80,31 @@ if(window.THREE&&THREE.TextureLoader){
       img.onerror=function(e){if(onError)onError(e);};
       img.src=blobUrl;
     }).catch(function(e){if(onError)onError(e);});
-    return tex;};}
+    return tex;};}};
+window.__patchThree();
+/* THREE 延遲載入：開始頁與預設 2D 地圖不需要 865KB 的 three.min.js，
+   同步載入在行動網路不穩時會失敗（Can't find variable: THREE）或黑屏卡住。
+   改為切換 3D 時才載入，失敗自動重試＋CDN 備援。 */
+var __threePromise=null;
+window.__ensureTHREE=function(){
+  if(window.THREE){window.__patchThree();return Promise.resolve(true);}
+  if(__threePromise)return __threePromise;
+  var urls=["assets/three.min.js","assets/three.min.js?retry=1",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js",
+    "assets/three.min.js?retry=2"];
+  __threePromise=new Promise(function(resolve){
+    var i=0;
+    (function attempt(){
+      if(i>=urls.length){__threePromise=null;resolve(false);return;}
+      var sc=document.createElement("script");sc.src=urls[i++];sc.async=true;
+      var done=false;
+      var timer=setTimeout(function(){if(!done){done=true;sc.remove();attempt();}},15000);
+      sc.onload=function(){if(done)return;done=true;clearTimeout(timer);
+        if(window.THREE){window.__patchThree();resolve(true);}else attempt();};
+      sc.onerror=function(){if(done)return;done=true;clearTimeout(timer);sc.remove();
+        setTimeout(attempt,600);};
+      document.head.appendChild(sc);})();});
+  return __threePromise;};
 /* 起始頁背景＋優先預載（卡背/介紹圖），其餘閒置分批預載供圖鑑即開即看 */
 function preload(names,delay){
   names.forEach(function(n,i){setTimeout(function(){artLoad(n,true).catch(function(){});},delay+i*30);});}
@@ -1386,7 +1410,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-3</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-4</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -7253,10 +7277,23 @@ function loadMap2dArt(){
     window.__artLoad(name).then(function(url){
       var img=new Image();img.onload=function(){MAP2D.roleImgs[r.id]=img;};img.src=url;
     }).catch(function(){});});}
+var __glLoading=false;
+function ensure3D(){
+  if(glReady)return Promise.resolve(true);
+  if(__glLoading)return Promise.resolve(false);
+  __glLoading=true;
+  return window.__ensureTHREE().then(function(ok){
+    __glLoading=false;
+    if(!ok)return false;
+    try{initGL();previewScene();return true;}
+    catch(e){return false;}});}
 function toggleMap2d(force){
   MAP2D.on=force!=null?!!force:!MAP2D.on;
   if(!MAP2D.on&&!glReady){MAP2D.on=true;
-    if(typeof toast==="function")toast("3D 場景未就緒，先以 2D 地圖遊玩");}
+    if(typeof toast==="function")toast("正在載入 3D 地圖…");
+    ensure3D().then(function(ok){
+      if(ok)toggleMap2d(false);
+      else if(typeof toast==="function")toast("3D 地圖載入失敗，先以 2D 地圖遊玩，可稍後再切換");});}
   $("map2d").classList.toggle("on",MAP2D.on);
   $("gl").style.visibility=MAP2D.on?"hidden":"visible";
   var btn=$("btnMapToggle");
@@ -7565,12 +7602,13 @@ var __mapPref=null;try{__mapPref=localStorage.getItem("pandemic-map2d");}catch(e
 
 /* ================= 啟動 ================= */
 buildHelp();buildGallery();buildRolePick();buildProgress();initNetUI();
-try{initGL();previewScene();}catch(e){
-  var b=$("errBox");b.style.display="block";
-  b.textContent="3D 場景初始化失敗，已切換 2D 地圖："+e.message;}
-toggleMap2d(!glReady||__mapPref!=="0"); /* 預設 2D；記住選擇；WebGL 失敗強制 2D 可玩 */
-if(glReady&&!MAP2D.on)setCam("pan");
-if(!glReady)previewScene();
+/* THREE 延遲載入：開始頁/2D 不等 3D 引擎；偏好 3D 時背景載入後切換，
+   失敗只溫和提示、不顯示紅色錯誤條 */
+toggleMap2d(true); /* 預設 2D */
+previewScene();
+if(__mapPref==="0"){ensure3D().then(function(ok){
+  if(ok){toggleMap2d(false);setCam("pan");}
+  else toast("3D 地圖載入失敗，先以 2D 地圖遊玩，可稍後再切換");});}
 renderAll();
 window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES,renderAll:renderAll,setCam:setCam,cam:function(){return cam;},ambient:function(id){return spawnAmbient(id);},ambientList:function(){return ambientActive.map(function(a){return a.id;});},
   ambientState:function(){return ambientActive.map(function(a){var P=a.sprite.position;
