@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.18-8";</script>
+<script>window.APP_VERSION="2026.12.18-9";</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -134,12 +134,15 @@ document.addEventListener("DOMContentLoaded",function(){
     /* 背景預載全部卡圖（城市/感染/角色/事件），低併發不搶遊戲流量 */
     preload(["news-danger.webp","news-severe.webp","news-mild.webp","news-cure.webp","ambient-aurora.webp", "ambient-balloon.webp", "ambient-bottle.webp", "ambient-camels.webp", "ambient-cruise.webp", "ambient-gulls.webp", "ambient-penguins.webp", "ambient-plane.webp", "ambient-ptero.webp", "ambient-raft.webp", "ambient-rainbow.webp", "ambient-sandstorm.webp", "ambient-shark.webp", "ambient-storm.webp", "ambient-whale.webp", "city-algiers.webp", "city-atlanta.webp", "city-baghdad.webp", "city-bangkok.webp", "city-beijing.webp", "city-bogota.webp", "city-buenos-aires.webp", "city-cairo.webp", "city-chennai.webp", "city-chicago.webp", "city-delhi.webp", "city-essen.webp", "city-ho-chi-minh-city.webp", "city-hong-kong.webp", "city-istanbul.webp", "city-jakarta.webp", "city-johannesburg.webp", "city-karachi.webp", "city-khartoum.webp", "city-kinshasa.webp", "city-kolkata.webp", "city-lagos.webp", "city-lima.webp", "city-london.webp", "city-los-angeles.webp", "city-madrid.webp", "city-manila.webp", "city-mexico-city.webp", "city-miami.webp", "city-milan.webp", "city-montreal.webp", "city-moscow.webp", "city-mumbai.webp", "city-new-york.webp", "city-osaka.webp", "city-paris.webp", "city-riyadh.webp", "city-san-francisco.webp", "city-santiago.webp", "city-sao-paulo.webp", "city-seoul.webp", "city-shanghai.webp", "city-st-petersburg.webp", "city-sydney.webp", "city-tehran.webp", "city-tokyo.webp", "city-washington.webp", "defeat-art.webp", "event-forecast.webp", "event-government-grant.webp", "event-one-quiet-night.webp", "event-resilient-population.webp", "infect-algiers.webp", "infect-atlanta.webp", "infect-baghdad.webp", "infect-bangkok.webp", "infect-beijing.webp", "infect-bogota.webp", "infect-buenos-aires.webp", "infect-cairo.webp", "infect-chennai.webp", "infect-chicago.webp", "infect-delhi.webp", "infect-essen.webp", "infect-ho-chi-minh-city.webp", "infect-hong-kong.webp", "infect-istanbul.webp", "infect-jakarta.webp", "infect-johannesburg.webp", "infect-karachi.webp", "infect-khartoum.webp", "infect-kinshasa.webp", "infect-kolkata.webp", "infect-lagos.webp", "infect-lima.webp", "infect-london.webp", "infect-los-angeles.webp", "infect-madrid.webp", "infect-manila.webp", "infect-mexico-city.webp", "infect-miami.webp", "infect-milan.webp", "infect-montreal.webp", "infect-moscow.webp", "infect-mumbai.webp", "infect-new-york.webp", "infect-osaka.webp", "infect-paris.webp", "infect-riyadh.webp", "infect-san-francisco.webp", "infect-santiago.webp", "infect-sao-paulo.webp", "infect-seoul.webp", "infect-shanghai.webp", "infect-st-petersburg.webp", "infect-sydney.webp", "infect-tehran.webp", "infect-tokyo.webp", "infect-washington.webp", "intro-art.webp", "pawn-dispatcher.webp", "pawn-medic.webp", "pawn-operations.webp", "pawn-planner.webp", "pawn-quarantine.webp", "pawn-researcher.webp", "pawn-scientist.webp", "role-contingency-planner.webp", "role-dispatcher.webp", "role-operations-expert.webp", "role-quarantine-specialist.webp", "role-researcher.webp", "role-scientist.webp", "sample-airlift.webp", "sample-back-infection.webp", "sample-back-player.webp", "sample-epidemic.webp", "sample-medic.webp", "sample-reference.webp", "sample-taipei-infection.webp", "sample-taipei-player.webp", "start-bg.webp", "victory-art.webp"],0);});
 });
+/* 止血版：停用 Service Worker。舊 SW 在 iOS 主畫面 webclip 可能造成
+   更新/重載迴圈卡死，故主動註銷所有註冊並清除快取，不再註冊、不自動重載。
+   圖片快取改靠 HTTP 快取。 */
 if("serviceWorker" in navigator){window.addEventListener("load",function(){
-  var hadController=!!navigator.serviceWorker.controller,reloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange",function(){
-    if(hadController&&!reloaded){reloaded=true;location.reload();}});
-  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
-    if(reg.update)reg.update().catch(function(){});
+  navigator.serviceWorker.getRegistrations().then(function(regs){
+    regs.forEach(function(r){r.unregister().catch(function(){});});
+  }).catch(function(){});
+  if(window.caches&&caches.keys)caches.keys().then(function(keys){
+    keys.forEach(function(k){caches.delete(k).catch(function(){});});
   }).catch(function(){});});}
 })();
 </script>
@@ -7657,15 +7660,11 @@ window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES
   toggleMap2d:toggleMap2d,map2d:function(){return MAP2D;},
   map2dCityClicked:map2dCityClicked,drawMap2d:drawMap2d};
 window.__gameReady=true;
-/* 版本檢查：Pages 快取最長 10 分鐘，裝置可能載入舊版。
-   以 no-store 抓 version.json 比對，有新版自動重載一次（sessionStorage 防迴圈）。 */
+/* 版本檢查：只提示、不自動重載（自動重載在 webclip 可能迴圈卡死）。 */
 (function(){try{
-  fetch("version.json?sw-bypass=1&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;})
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;})
   .then(function(v){if(!v||!v.version||v.version===window.APP_VERSION)return;
-    var k="pandemic-reloaded-"+v.version,n=+(sessionStorage.getItem(k)||0);
-    if(n>=3)return;
-    sessionStorage.setItem(k,String(n+1));
-    location.replace(location.pathname+"?v="+encodeURIComponent(v.version)+"&t="+Date.now());})
+    try{toast("有新版本 "+v.version+"，請手動重新整理頁面");}catch(e){}})
   .catch(function(){});
 }catch(e){}})();
 /* 開始頁直接點按啟動：模擬橫屏下 click 有時被捲動手勢吞掉，
