@@ -18,7 +18,8 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<script src="assets/three.min.js"></script>
+<script>window.APP_VERSION="2026.12.18-3";</script>
+<script src="assets/three.min.js?v=2026.12.18-3"></script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -1385,7 +1386,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲</h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-3</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -1679,7 +1680,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <script>
 "use strict";
-window.addEventListener("error",function(e){var b=document.getElementById("errBox");b.style.display="block";b.textContent="發生錯誤："+(e.message||e.type)+"（可重新整理頁面）";});
+window.addEventListener("error",function(e){var b=document.getElementById("errBox");b.style.display="block";b.textContent="發生錯誤（版本 "+(window.APP_VERSION||"?")+"）："+(e.message||e.type)+"（可重新整理頁面）";});
 /* ================= 資料 ================= */
 var COLORS={blue:{zh:"藍色",sym:"●",hex:0x2f8fd6,css:"#2f8fd6"},yellow:{zh:"黃色",sym:"▲",hex:0xf2c230,css:"#f2c230"},
  black:{zh:"黑色",sym:"◆",hex:0x4a545e,css:"#8a97a3"},red:{zh:"紅色",sym:"■",hex:0xe05545,css:"#e05545"}};
@@ -2081,7 +2082,7 @@ function outbreakRipple(cityId){
 /* 標籤分級避讓：依優先序（3方塊/玩家所在/研究站/有方塊/重要城市）貪婪排版，
    全景只顯示不重疊者，放大後自動全顯示；強制項永遠顯示。 */
 function updateCityLabels(){
-  if(!camera||!renderer)return;
+  if(!camera||!renderer||!window.THREE)return;
   var el=$("gl"),lw=el.clientWidth||956,lh=el.clientHeight||300;
   var pxPerUnit=lh/(2*Math.max(cam.dist,10)*Math.tan(camera.fov*Math.PI/360));
   var here={},danger={},hasCube={};
@@ -2178,6 +2179,11 @@ function initGL(){
   AMBIENT.forEach(function(d){try{ambientTex(d.id);}catch(e){}}); /* 預載環境小物件精靈 */
   scene=new THREE.Scene();scene.fog=new THREE.Fog(0x04101f,200,360);
   camera=new THREE.PerspectiveCamera(46,1,.1,600);
+  /* 群組提前建立：initGL 中途失敗（iOS WebGL/記憶體）時 cubeGroup 等仍存在，
+     refreshCubes 等存取 .children 不再爆 undefined */
+  cubeGroup=new THREE.Group();stationGroup=new THREE.Group();pawnGroup=new THREE.Group();
+  fxGroup=new THREE.Group();ringGroup=new THREE.Group();
+  scene.add(cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup);
   scene.add(new THREE.HemisphereLight(0x7ea8cc,0x0a181e,.5));
   var key=new THREE.DirectionalLight(0xd4e6f2,1.55);key.position.set(-45,80,35);key.castShadow=true;
   key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-130;key.shadow.camera.right=130;
@@ -2466,9 +2472,6 @@ function initGL(){
     scene.add(g);
     cityMeshes[c.id]={group:g,disc:disc,hit:hit,ringMat:ringMat,faceMat:faceMat,
       sideMat:sideMat,cross:crossG,presence:presence,dangerHalo:dangerHalo,danger:false};});
-  cubeGroup=new THREE.Group();stationGroup=new THREE.Group();pawnGroup=new THREE.Group();
-  fxGroup=new THREE.Group();ringGroup=new THREE.Group();
-  scene.add(cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup);
   glReady=true;
   resize();
   var resizeTimer=null;
@@ -2614,7 +2617,7 @@ document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
   b.addEventListener("click",function(){setCam(b.dataset.cam);sfx("card");});});
 function clampCamTarget(){cam.tx=Math.max(-95,Math.min(95,cam.tx));
   cam.tz=Math.max(-50,Math.min(50,cam.tz));}
-function panCamera(dx,dy){
+function panCamera(dx,dy){if(!camera)return;
   /* 舞台座標增量 → 地面平移：拖向哪，地圖就往哪移；有邊界不拉丟 */
   var h=($("gl").clientHeight||400);
   var scale=2*cam.dist*Math.tan(camera.fov*Math.PI/360)/h;
@@ -3352,7 +3355,7 @@ function animatePawn(playerIdx,fromId,toId,fly){
     pts.push(new THREE.Vector3(start.x+(wb.x-start.x)*t,(LAND_TOP-.08)+Math.sin(t*Math.PI)*(fly?9:3.8),start.z+(wb.z-start.z)*t));}
   var trail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
     new THREE.LineBasicMaterial({color:0x7fe3e0,transparent:true,opacity:.85}));
-  fxGroup.add(trail);
+  if(fxGroup)fxGroup.add(trail);
   return tween(dur,function(k){var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     pawn.position.x=start.x+(wb.x-start.x)*e;
     pawn.position.z=start.z+(wb.z-start.z)*e;
@@ -3360,7 +3363,7 @@ function animatePawn(playerIdx,fromId,toId,fly){
     pawn.rotation.y=.5+e*1.2;
     if(pawn.userData.spriteMat) /* 精靈移動時微微前傾 */
       pawn.userData.spriteMat.rotation=-.07*Math.sin(e*Math.PI)*(fly?1:.6);
-  }).then(function(){fxGroup.remove(trail);pawn.userData.idle=true;
+  }).then(function(){if(fxGroup)fxGroup.remove(trail);pawn.userData.idle=true;
     if(pawn.userData.spriteMat)pawn.userData.spriteMat.rotation=0;
     return shockwave(toId,0x7fe3e0,5);});}
 /* 指標輸入（沙盤式）：單指旋轉傾斜 / 雙指平移縮放 / 輕點城市 */
@@ -3386,6 +3389,7 @@ function bindPointer(){
      輕點與拖曳以位移門檻區分（輕點選城、超過門檻才轉視角）；
      座標增量經 remapDelta 換算模擬橫屏。只綁地圖 canvas，
      不與玩家列表滑動／書本翻頁衝突。 */
+  if(!renderer)return;
   var el=renderer.domElement,pointers={},downAt=null,maxPtr=0,dragging=false,
       lastPinch=0,lastMid=null;
   var TAP_PX=9;
@@ -5478,13 +5482,14 @@ async function eventAirlift(){
       CITYLIST.map(function(c){return c.id;}).filter(function(x){return x!==G.players[pick].city;}),
       async function(to){
         /* 飛機軌跡特效 */
-        var a=CITIES[G.players[pick].city],b=CITIES[to],wa=W(a.x,a.y),wb=W(b.x,b.y);
-        var plane=new THREE.Mesh(new THREE.ConeGeometry(.9,3.4,10),mat(0xffffff,.3,.4));
-        plane.castShadow=true;fxGroup.add(plane);
-        await tween(800,function(k){
-          plane.position.set(wa.x+(wb.x-wa.x)*k,3+Math.sin(k*Math.PI)*13,wa.z+(wb.z-wa.z)*k);
-          plane.rotation.z=-Math.PI/2;plane.rotation.y=-Math.atan2(wb.z-wa.z,wb.x-wa.x);});
-        fxGroup.remove(plane);
+        if(!MAP2D.on&&fxGroup&&window.THREE){
+          var a=CITIES[G.players[pick].city],b=CITIES[to],wa=W(a.x,a.y),wb=W(b.x,b.y);
+          var plane=new THREE.Mesh(new THREE.ConeGeometry(.9,3.4,10),mat(0xffffff,.3,.4));
+          plane.castShadow=true;fxGroup.add(plane);
+          await tween(800,function(k){
+            plane.position.set(wa.x+(wb.x-wa.x)*k,3+Math.sin(k*Math.PI)*13,wa.z+(wb.z-wa.z)*k);
+            plane.rotation.z=-Math.PI/2;plane.rotation.y=-Math.atan2(wb.z-wa.z,wb.x-wa.x);});
+          fxGroup.remove(plane);}
         await movePawnTo(pick,to,true,"空運");res(true);});
     var cancel=$("targetCancel");
     var once=function(){cancel.removeEventListener("click",once);res(false);};
@@ -7250,6 +7255,8 @@ function loadMap2dArt(){
     }).catch(function(){});});}
 function toggleMap2d(force){
   MAP2D.on=force!=null?!!force:!MAP2D.on;
+  if(!MAP2D.on&&!glReady){MAP2D.on=true;
+    if(typeof toast==="function")toast("3D 場景未就緒，先以 2D 地圖遊玩");}
   $("map2d").classList.toggle("on",MAP2D.on);
   $("gl").style.visibility=MAP2D.on?"hidden":"visible";
   var btn=$("btnMapToggle");
@@ -7582,6 +7589,17 @@ window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES
   toggleMap2d:toggleMap2d,map2d:function(){return MAP2D;},
   map2dCityClicked:map2dCityClicked,drawMap2d:drawMap2d};
 window.__gameReady=true;
+/* 版本檢查：Pages 快取最長 10 分鐘，裝置可能載入舊版。
+   以 no-store 抓 version.json 比對，有新版自動重載一次（sessionStorage 防迴圈）。 */
+(function(){try{
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;})
+  .then(function(v){if(!v||!v.version||v.version===window.APP_VERSION)return;
+    var k="pandemic-reloaded-"+v.version;
+    if(sessionStorage.getItem(k))return;
+    sessionStorage.setItem(k,"1");
+    location.replace(location.pathname+"?v="+encodeURIComponent(v.version));})
+  .catch(function(){});
+}catch(e){}})();
 if(window.__earlyTaps&&window.__earlyTaps.length){
   var earlyTaps=window.__earlyTaps;window.__earlyTaps=[];
   earlyTaps.forEach(function(q,i){
