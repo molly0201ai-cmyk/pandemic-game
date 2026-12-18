@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<script>window.APP_VERSION="2026.12.18-4";</script>
+<script>window.APP_VERSION="2026.12.18-5";</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -107,7 +107,7 @@ window.__ensureTHREE=function(){
   return __threePromise;};
 /* 起始頁背景＋優先預載（卡背/介紹圖），其餘閒置分批預載供圖鑑即開即看 */
 function preload(names,delay){
-  names.forEach(function(n,i){setTimeout(function(){artLoad(n,true).catch(function(){});},delay+i*30);});}
+  names.forEach(function(n,i){setTimeout(function(){artLoad(n,true).catch(function(){});},delay+i*120);});}
 document.addEventListener("DOMContentLoaded",function(){
   artLoad("start-bg.webp").then(function(url){
     var el=document.getElementById("setup");
@@ -115,6 +115,8 @@ document.addEventListener("DOMContentLoaded",function(){
   }).catch(function(){});
   preload(["sample-back-player.webp","sample-back-infection.webp","intro-art.webp"],0);
   var idle=window.requestIdleCallback||function(f){setTimeout(f,800);};
+  /* 開始頁優先：全圖預載延後 6 秒且只在閒置時跑，避免搶主執行緒讓按鈕點不到 */
+  var __idle0=idle;idle=function(f){setTimeout(function(){__idle0(f);},6000);};
   idle(function(){
     /* 背景預載全部卡圖（城市/感染/角色/事件），低併發不搶遊戲流量 */
     preload(["ambient-aurora.webp", "ambient-balloon.webp", "ambient-bottle.webp", "ambient-camels.webp", "ambient-cruise.webp", "ambient-gulls.webp", "ambient-penguins.webp", "ambient-plane.webp", "ambient-ptero.webp", "ambient-raft.webp", "ambient-rainbow.webp", "ambient-sandstorm.webp", "ambient-shark.webp", "ambient-storm.webp", "ambient-whale.webp", "city-algiers.webp", "city-atlanta.webp", "city-baghdad.webp", "city-bangkok.webp", "city-beijing.webp", "city-bogota.webp", "city-buenos-aires.webp", "city-cairo.webp", "city-chennai.webp", "city-chicago.webp", "city-delhi.webp", "city-essen.webp", "city-ho-chi-minh-city.webp", "city-hong-kong.webp", "city-istanbul.webp", "city-jakarta.webp", "city-johannesburg.webp", "city-karachi.webp", "city-khartoum.webp", "city-kinshasa.webp", "city-kolkata.webp", "city-lagos.webp", "city-lima.webp", "city-london.webp", "city-los-angeles.webp", "city-madrid.webp", "city-manila.webp", "city-mexico-city.webp", "city-miami.webp", "city-milan.webp", "city-montreal.webp", "city-moscow.webp", "city-mumbai.webp", "city-new-york.webp", "city-osaka.webp", "city-paris.webp", "city-riyadh.webp", "city-san-francisco.webp", "city-santiago.webp", "city-sao-paulo.webp", "city-seoul.webp", "city-shanghai.webp", "city-st-petersburg.webp", "city-sydney.webp", "city-tehran.webp", "city-tokyo.webp", "city-washington.webp", "defeat-art.webp", "event-forecast.webp", "event-government-grant.webp", "event-one-quiet-night.webp", "event-resilient-population.webp", "infect-algiers.webp", "infect-atlanta.webp", "infect-baghdad.webp", "infect-bangkok.webp", "infect-beijing.webp", "infect-bogota.webp", "infect-buenos-aires.webp", "infect-cairo.webp", "infect-chennai.webp", "infect-chicago.webp", "infect-delhi.webp", "infect-essen.webp", "infect-ho-chi-minh-city.webp", "infect-hong-kong.webp", "infect-istanbul.webp", "infect-jakarta.webp", "infect-johannesburg.webp", "infect-karachi.webp", "infect-khartoum.webp", "infect-kinshasa.webp", "infect-kolkata.webp", "infect-lagos.webp", "infect-lima.webp", "infect-london.webp", "infect-los-angeles.webp", "infect-madrid.webp", "infect-manila.webp", "infect-mexico-city.webp", "infect-miami.webp", "infect-milan.webp", "infect-montreal.webp", "infect-moscow.webp", "infect-mumbai.webp", "infect-new-york.webp", "infect-osaka.webp", "infect-paris.webp", "infect-riyadh.webp", "infect-san-francisco.webp", "infect-santiago.webp", "infect-sao-paulo.webp", "infect-seoul.webp", "infect-shanghai.webp", "infect-st-petersburg.webp", "infect-sydney.webp", "infect-tehran.webp", "infect-tokyo.webp", "infect-washington.webp", "intro-art.webp", "pawn-dispatcher.webp", "pawn-medic.webp", "pawn-operations.webp", "pawn-planner.webp", "pawn-quarantine.webp", "pawn-researcher.webp", "pawn-scientist.webp", "role-contingency-planner.webp", "role-dispatcher.webp", "role-operations-expert.webp", "role-quarantine-specialist.webp", "role-researcher.webp", "role-scientist.webp", "sample-airlift.webp", "sample-back-infection.webp", "sample-back-player.webp", "sample-epidemic.webp", "sample-medic.webp", "sample-reference.webp", "sample-taipei-infection.webp", "sample-taipei-player.webp", "start-bg.webp", "victory-art.webp"],0);});
@@ -1079,6 +1081,10 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   display:none!important;pointer-events:none!important}
 #banner,#epiFlash,#toast,#rotateHint,#cityTip,#supplyMini,#errBox,.flycard{
   pointer-events:none!important}
+#vkbWrap:not(.open),#advisorPanel:not(.open),#map2dConfirm:not(.open){
+  display:none!important;pointer-events:none!important}
+#setup.open{z-index:120}
+#setup button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 
 /* ===== 遊戲內橫式虛擬鍵盤（英數輸入，取代直式系統鍵盤） ===== */
 #vkbWrap{position:absolute;inset:0;z-index:220;display:none;align-items:flex-end;justify-content:center;
@@ -1410,7 +1416,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-4</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-5</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -7315,6 +7321,9 @@ function startMap2dLoop(){
   if(MAP2D.looping)return;MAP2D.looping=true;
   (function loop(){
     if(!MAP2D.on){MAP2D.looping=false;return;}
+    /* 開始頁/覆蓋層開啟時暫停 60fps 重繪，讓出主執行緒給點按 */
+    if(document.querySelector(".overlay.open,#vkbWrap.open")){
+      setTimeout(loop,250);return;}
     drawMap2d();requestAnimationFrame(loop);})();}
 function map2dPawnPos(idx){
   var p=G.players[idx];if(!p)return null;
@@ -7601,15 +7610,16 @@ var __mapPref=null;try{__mapPref=localStorage.getItem("pandemic-map2d");}catch(e
    先 toggle 到 3D 會 refreshCubes 存取 undefined 的 cubeGroup 而報錯 */
 
 /* ================= 啟動 ================= */
-buildHelp();buildGallery();buildRolePick();buildProgress();initNetUI();
+[buildHelp,buildGallery,buildRolePick,buildProgress,initNetUI].forEach(function(f){
+  try{f();}catch(e){}});
 /* THREE 延遲載入：開始頁/2D 不等 3D 引擎；偏好 3D 時背景載入後切換，
    失敗只溫和提示、不顯示紅色錯誤條 */
-toggleMap2d(true); /* 預設 2D */
-previewScene();
+try{toggleMap2d(true);}catch(e){} /* 預設 2D */
+try{previewScene();}catch(e){}
 if(__mapPref==="0"){ensure3D().then(function(ok){
   if(ok){toggleMap2d(false);setCam("pan");}
   else toast("3D 地圖載入失敗，先以 2D 地圖遊玩，可稍後再切換");});}
-renderAll();
+try{renderAll();}catch(e){}
 window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES,renderAll:renderAll,setCam:setCam,cam:function(){return cam;},ambient:function(id){return spawnAmbient(id);},ambientList:function(){return ambientActive.map(function(a){return a.id;});},
   ambientState:function(){return ambientActive.map(function(a){var P=a.sprite.position;
     return {id:a.id,x:P.x,y:P.y,z:P.z,ocean:isOceanWorld(P.x,P.z),
@@ -7638,6 +7648,34 @@ window.__gameReady=true;
     location.replace(location.pathname+"?v="+encodeURIComponent(v.version));})
   .catch(function(){});
 }catch(e){}})();
+/* 開始頁直接點按啟動：模擬橫屏下 click 有時被捲動手勢吞掉，
+   pointerup 小位移即直接觸發按鈕，並吞掉隨後晚到的真 click 防重複 */
+(function(){
+  var down=null;
+  document.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse")return;
+    var b=e.target&&e.target.closest?e.target.closest("#setup button"):null;
+    down=b?{el:b,x:e.clientX,y:e.clientY,t:Date.now()}:null;
+  },true);
+  document.addEventListener("pointerup",function(e){
+    if(e.pointerType==="mouse"||!down)return;
+    var d=down;down=null;
+    if(Date.now()-d.t>900)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>18)return;
+    var b=e.target&&e.target.closest?e.target.closest("#setup button"):null;
+    if(b!==d.el||b.disabled)return;
+    b._directTapAt=Date.now();
+    e.preventDefault();e.stopPropagation();
+    b.click();
+  },true);
+  document.addEventListener("click",function(e){
+    if(!e.isTrusted)return;
+    var b=e.target&&e.target.closest?e.target.closest("#setup button"):null;
+    if(b&&b._directTapAt&&Date.now()-b._directTapAt<700&&
+       !(b._tapDownAt&&b._tapDownAt>b._directTapAt)){
+      e.preventDefault();e.stopPropagation();}
+  },true);
+})();
 if(window.__earlyTaps&&window.__earlyTaps.length){
   var earlyTaps=window.__earlyTaps;window.__earlyTaps=[];
   earlyTaps.forEach(function(q,i){
