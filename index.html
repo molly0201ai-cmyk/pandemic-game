@@ -1926,7 +1926,7 @@ $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textCont
 var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽（橫向空間較大） */
 function W(x,y){return {x:(x-50)*1.12*MAP_X_STRETCH,z:(y-30)*1.12};} /* 版圖座標→世界座標（橫向拉伸） */
 var renderer,scene,camera,raycaster=window.THREE?new THREE.Raycaster():null;
-var cityMeshes={},labelSprites={},cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup;
+var cityMeshes={},labelSprites={},cubeGroup=null,stationGroup=null,pawnGroup=null,fxGroup=null,ringGroup=null,glReady=false;
 var pawnMeshes=[],highlightRings={},routeMeshes=[],nodeGlows={};
 var routeCurves=[],routePulse=null,routePulsePos=null,GLOW_TEX=null,labelTick=0;
 var LAND_TOP=1.78; /* 沙盤陸地頂面高度，所有坐落物件以此為基準 */
@@ -2061,7 +2061,7 @@ function outbreakRipple(cityId){
   if(MAP2D.on){CITIES[cityId].links.forEach(function(nb){
       MAP2D.flash[nb]=performance.now()+620;});
     return tween(560,function(){});}
-  if(!GLOW_TEX)return Promise.resolve();
+  if(!GLOW_TEX||!fxGroup)return Promise.resolve();
   var jobs=CITIES[cityId].links.map(function(nb){
     var idx=-1;
     for(var i=0;i<routeMeshes.length;i++){
@@ -2469,6 +2469,7 @@ function initGL(){
   cubeGroup=new THREE.Group();stationGroup=new THREE.Group();pawnGroup=new THREE.Group();
   fxGroup=new THREE.Group();ringGroup=new THREE.Group();
   scene.add(cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup);
+  glReady=true;
   resize();
   var resizeTimer=null;
   function onViewportChange(){
@@ -2532,7 +2533,7 @@ function initGL(){
     }catch(e){console.error(e);}
   })();
 }
-function resize(){var el=$("gl"),w=el.clientWidth||800,h=el.clientHeight||500;
+function resize(){if(!renderer||!camera)return;var el=$("gl"),w=el.clientWidth||800,h=el.clientHeight||500;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(cam.mode==="pan"||cam.mode==="top")fitDistance();}
 /* 可視地圖區：左側欄（快報/參謀/地圖切換）與右側牌堆面板之間。
@@ -2593,12 +2594,13 @@ function fitDistance(){
     cam.tz-=dy*scale;
   }
   cam.dist=hi;}
-function updateCamera(){
+function updateCamera(){if(!camera)return;
   var sp=Math.sin(cam.pol),x=cam.tx+cam.dist*sp*Math.sin(cam.az),
       y=cam.dist*Math.cos(cam.pol),z=cam.tz+cam.dist*sp*Math.cos(cam.az);
   camera.position.set(x,Math.max(y,9),z);camera.lookAt(cam.tx,0,cam.tz);}
 function setCam(mode){if(mode==="reset")mode="pan";
   if(MAP2D.on){map2dCam(mode);return;}
+  if(!camera)return;
   cam.mode=mode;
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
@@ -2800,7 +2802,7 @@ function makeFoamRing(rx,rz){
   m.rotation.x=-Math.PI/2;m.position.y=.16;m.renderOrder=3;
   m.userData.rx=rx;m.userData.rz=rz;return m;}
 function spawnAmbient(forceId){
-  if(!scene||REDUCED)return null;
+  if(!scene||!glReady||REDUCED)return null;
   if(!ambientGroup){ambientGroup=new THREE.Group();scene.add(ambientGroup);}
   var activeIds=ambientActive.map(function(a){return a.id;});
   var def=null;
@@ -3220,6 +3222,7 @@ function updateAmbient(dt,now){
       ambientActive.splice(i,1);}}}
 
 function refreshPawns(){
+  if(!pawnGroup){if(MAP2D.on)drawMap2d();return;}
   pawnMeshes.forEach(function(p){if(p)pawnGroup.remove(p);});pawnMeshes=[];
   var byCity={};
   G.players.forEach(function(pl,i){(byCity[pl.city]=byCity[pl.city]||[]).push(i);});
@@ -3264,7 +3267,7 @@ function refreshPlinths(){
     var hex=danger?0xff3b26:COLORS[c.color].hex;
     /* 平台整面顏色固定為所屬疾病色，疫情程度不改變地台顏色與亮度；
        警示只由外圍紅色光環/光暈脈動與標籤數字/⚠ 呈現 */
-    var fd=window.__plinthFace[c.color];
+    var fd=window.__plinthFace&&window.__plinthFace[c.color];if(!fd)return;
     if(cm.faceMat){cm.faceMat.map=fd.tex;cm.faceMat.needsUpdate=true;
       cm.faceMat.emissive.setHex(fd.hex);
       cm.faceMat.emissiveIntensity=.34;
@@ -3284,18 +3287,19 @@ function refreshPlinths(){
       gl.userData.size=danger?4.4:(2.6+.35*maxN);
       gl.scale.set(gl.userData.size,gl.userData.size,1);}});}
 function refreshCubes(){
-  while(cubeGroup.children.length)cubeGroup.remove(cubeGroup.children[0]);
+  if(cubeGroup)while(cubeGroup.children.length)cubeGroup.remove(cubeGroup.children[0]);
   refreshPlinths();
   refreshCityLabels();
   updateCityLabels();}
 function refreshStations(){
   /* 研究站：標籤白色十字＋地台中心十字鑲嵌，不另放站體物件 */
-  while(stationGroup.children.length)stationGroup.remove(stationGroup.children[0]);
+  if(stationGroup)while(stationGroup.children.length)stationGroup.remove(stationGroup.children[0]);
   refreshPlinths();
   refreshCityLabels();updateCityLabels();}
 /* 特效 */
 function particlesAt(cityId,colorHex,count,spread,up){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"particles",city:cityId,color:colorHex,count:count,spread:spread,up:up});
+  if(!fxGroup)return Promise.resolve();
   var c=CITIES[cityId],w=W(c.x,c.y),n=count||46;
   var pos=new Float32Array(n*3),vel=[];
   for(var i=0;i<n;i++){pos[i*3]=w.x;pos[i*3+1]=LAND_TOP+.8;pos[i*3+2]=w.z;
@@ -3313,6 +3317,7 @@ function particlesAt(cityId,colorHex,count,spread,up){
   }).then(function(){fxGroup.remove(pts);geo.dispose();});}
 function shockwave(cityId,colorHex,maxR){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"shock",city:cityId,color:colorHex,maxR:maxR});
+  if(!fxGroup)return Promise.resolve();
   var c=CITIES[cityId],w=W(c.x,c.y);
   var ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),
     new THREE.MeshBasicMaterial({color:colorHex||0xe05545,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
@@ -7260,7 +7265,7 @@ function toggleMap2d(force){
     startMap2dLoop();drawMap2d();
   }else{
     hideMap2dConfirm();
-    refreshPawns();refreshCubes();refreshStations();resize();}
+    if(glReady){refreshPawns();refreshCubes();refreshStations();resize();}}
   sfx("card");}
 function startMap2dLoop(){
   if(MAP2D.looping)return;MAP2D.looping=true;
@@ -7548,13 +7553,17 @@ function bindMap2dPointer(){
 $("btnMapToggle").addEventListener("click",function(){toggleMap2d();});
 bindMap2dPointer();
 var __mapPref=null;try{__mapPref=localStorage.getItem("pandemic-map2d");}catch(e){}
-toggleMap2d(__mapPref!=="0"); /* 預設 2D；使用者切換後記住選擇 */
+/* 地圖偏好在 initGL 之後才套用（見啟動段）：initGL 前 3D 群組未建立，
+   先 toggle 到 3D 會 refreshCubes 存取 undefined 的 cubeGroup 而報錯 */
 
 /* ================= 啟動 ================= */
 buildHelp();buildGallery();buildRolePick();buildProgress();initNetUI();
-try{initGL();previewScene();setCam("pan");}catch(e){
+try{initGL();previewScene();}catch(e){
   var b=$("errBox");b.style.display="block";
-  b.textContent="3D 場景初始化失敗："+e.message+"（請確認瀏覽器支援 WebGL）";}
+  b.textContent="3D 場景初始化失敗，已切換 2D 地圖："+e.message;}
+toggleMap2d(!glReady||__mapPref!=="0"); /* 預設 2D；記住選擇；WebGL 失敗強制 2D 可玩 */
+if(glReady&&!MAP2D.on)setCam("pan");
+if(!glReady)previewScene();
 renderAll();
 window.__game={G:function(){return G;},start:startGame,CITIES:CITIES,ROLES:ROLES,renderAll:renderAll,setCam:setCam,cam:function(){return cam;},ambient:function(id){return spawnAmbient(id);},ambientList:function(){return ambientActive.map(function(a){return a.id;});},
   ambientState:function(){return ambientActive.map(function(a){var P=a.sprite.position;
