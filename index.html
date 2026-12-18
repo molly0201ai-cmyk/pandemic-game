@@ -19,6 +19,84 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="assets/three.min.js"></script>
+<script>
+/* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
+   執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
+   攔截三種引用：<img src="assets/*.webp">、THREE.TextureLoader、起始頁背景。
+   按需載入＋閒置時背景預載，138 張圖不一次全解碼卡住開局；
+   .b64 檔由瀏覽器 HTTP 快取，blob URL 快取於記憶體重複使用。 */
+(function(){
+"use strict";
+var cache={},queue=[],running=0,MAXC=6;
+var BLANK="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function nameOf(u){var m=String(u||"").match(/(?:^|\/)assets\/([\w-]+\.webp)(?:[?#].*)?$/);return m?m[1]:null;}
+function decode(b64){
+  b64=b64.replace(/\s+/g,"");
+  var bin=atob(b64),len=bin.length,bytes=new Uint8Array(len);
+  for(var i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));}
+function pump(){
+  while(running<MAXC&&queue.length){
+    var bi=0;for(var qi=1;qi<queue.length;qi++)if(queue[qi].pri>queue[bi].pri)bi=qi;var job=queue.splice(bi,1)[0];running++;
+    fetch("assets-b64/"+job.name+".b64").then(function(r){
+      if(!r.ok)throw new Error(r.status);return r.text();})
+    .then(function(t){job.resolve(decode(t));})
+    .catch(function(e){delete cache[job.name];job.reject(e);})
+    .then(function(){running--;pump();});}}
+function artLoad(name,low){
+  if(!cache[name])cache[name]=new Promise(function(res,rej){
+    queue.push({name:name,pri:low?0:1,resolve:res,reject:rej});pump();});
+  return cache[name];}
+window.__artLoad=artLoad;
+function fixImg(img){
+  var name=nameOf(img.getAttribute("src"));
+  if(!name)return;
+  img.setAttribute("data-art",name);
+  img.setAttribute("src",BLANK);
+  artLoad(name).then(function(url){
+    if(img.getAttribute("data-art")===name)img.setAttribute("src",url);
+  }).catch(function(){});}
+function scan(root){
+  if(root.nodeType!==1)return;
+  if(root.tagName==="IMG")fixImg(root);
+  var imgs=root.querySelectorAll?root.querySelectorAll("img"):[]; 
+  for(var i=0;i<imgs.length;i++)fixImg(imgs[i]);}
+var mo=new MutationObserver(function(muts){
+  for(var i=0;i<muts.length;i++){var m=muts[i];
+    if(m.type==="attributes")fixImg(m.target);
+    else for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);}});
+mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+/* THREE.TextureLoader：回傳 placeholder texture，blob 就緒後填入 image */
+if(window.THREE&&THREE.TextureLoader){
+  var origLoad=THREE.TextureLoader.prototype.load;
+  THREE.TextureLoader.prototype.load=function(url,onLoad,onProgress,onError){
+    var name=nameOf(url);
+    if(!name)return origLoad.call(this,url,onLoad,onProgress,onError);
+    var tex=new THREE.Texture();
+    artLoad(name).then(function(blobUrl){
+      var img=new Image();
+      img.onload=function(){tex.image=img;tex.needsUpdate=true;if(onLoad)onLoad(tex);};
+      img.onerror=function(e){if(onError)onError(e);};
+      img.src=blobUrl;
+    }).catch(function(e){if(onError)onError(e);});
+    return tex;};}
+/* 起始頁背景＋優先預載（卡背/介紹圖），其餘閒置分批預載供圖鑑即開即看 */
+function preload(names,delay){
+  names.forEach(function(n,i){setTimeout(function(){artLoad(n,true).catch(function(){});},delay+i*30);});}
+document.addEventListener("DOMContentLoaded",function(){
+  artLoad("start-bg.webp").then(function(url){
+    var el=document.getElementById("setup");
+    if(el)el.style.backgroundImage="linear-gradient(180deg,rgba(4,10,18,.34),rgba(4,10,18,.58)),url("+url+")";
+  }).catch(function(){});
+  preload(["sample-back-player.webp","sample-back-infection.webp","intro-art.webp"],0);
+  var idle=window.requestIdleCallback||function(f){setTimeout(f,800);};
+  idle(function(){
+    /* 背景預載全部卡圖（城市/感染/角色/事件），低併發不搶遊戲流量 */
+    preload(["ambient-aurora.webp", "ambient-balloon.webp", "ambient-bottle.webp", "ambient-camels.webp", "ambient-cruise.webp", "ambient-gulls.webp", "ambient-penguins.webp", "ambient-plane.webp", "ambient-ptero.webp", "ambient-raft.webp", "ambient-rainbow.webp", "ambient-sandstorm.webp", "ambient-shark.webp", "ambient-storm.webp", "ambient-whale.webp", "city-algiers.webp", "city-atlanta.webp", "city-baghdad.webp", "city-bangkok.webp", "city-beijing.webp", "city-bogota.webp", "city-buenos-aires.webp", "city-cairo.webp", "city-chennai.webp", "city-chicago.webp", "city-delhi.webp", "city-essen.webp", "city-ho-chi-minh-city.webp", "city-hong-kong.webp", "city-istanbul.webp", "city-jakarta.webp", "city-johannesburg.webp", "city-karachi.webp", "city-khartoum.webp", "city-kinshasa.webp", "city-kolkata.webp", "city-lagos.webp", "city-lima.webp", "city-london.webp", "city-los-angeles.webp", "city-madrid.webp", "city-manila.webp", "city-mexico-city.webp", "city-miami.webp", "city-milan.webp", "city-montreal.webp", "city-moscow.webp", "city-mumbai.webp", "city-new-york.webp", "city-osaka.webp", "city-paris.webp", "city-riyadh.webp", "city-san-francisco.webp", "city-santiago.webp", "city-sao-paulo.webp", "city-seoul.webp", "city-shanghai.webp", "city-st-petersburg.webp", "city-sydney.webp", "city-tehran.webp", "city-tokyo.webp", "city-washington.webp", "defeat-art.webp", "event-forecast.webp", "event-government-grant.webp", "event-one-quiet-night.webp", "event-resilient-population.webp", "infect-algiers.webp", "infect-atlanta.webp", "infect-baghdad.webp", "infect-bangkok.webp", "infect-beijing.webp", "infect-bogota.webp", "infect-buenos-aires.webp", "infect-cairo.webp", "infect-chennai.webp", "infect-chicago.webp", "infect-delhi.webp", "infect-essen.webp", "infect-ho-chi-minh-city.webp", "infect-hong-kong.webp", "infect-istanbul.webp", "infect-jakarta.webp", "infect-johannesburg.webp", "infect-karachi.webp", "infect-khartoum.webp", "infect-kinshasa.webp", "infect-kolkata.webp", "infect-lagos.webp", "infect-lima.webp", "infect-london.webp", "infect-los-angeles.webp", "infect-madrid.webp", "infect-manila.webp", "infect-mexico-city.webp", "infect-miami.webp", "infect-milan.webp", "infect-montreal.webp", "infect-moscow.webp", "infect-mumbai.webp", "infect-new-york.webp", "infect-osaka.webp", "infect-paris.webp", "infect-riyadh.webp", "infect-san-francisco.webp", "infect-santiago.webp", "infect-sao-paulo.webp", "infect-seoul.webp", "infect-shanghai.webp", "infect-st-petersburg.webp", "infect-sydney.webp", "infect-tehran.webp", "infect-tokyo.webp", "infect-washington.webp", "intro-art.webp", "pawn-dispatcher.webp", "pawn-medic.webp", "pawn-operations.webp", "pawn-planner.webp", "pawn-quarantine.webp", "pawn-researcher.webp", "pawn-scientist.webp", "role-contingency-planner.webp", "role-dispatcher.webp", "role-operations-expert.webp", "role-quarantine-specialist.webp", "role-researcher.webp", "role-scientist.webp", "sample-airlift.webp", "sample-back-infection.webp", "sample-back-player.webp", "sample-epidemic.webp", "sample-medic.webp", "sample-reference.webp", "sample-taipei-infection.webp", "sample-taipei-player.webp", "start-bg.webp", "victory-art.webp"],0);});
+});
+})();
+</script>
+
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -265,7 +343,7 @@ body{position:fixed;inset:0}
 #cityTip{max-width:min(230px,calc(100% - 16px))}
 /* ===== 起始頁底圖：手繪世界地圖版圖滿版鋪底，設置放在半透明深色面板 ===== */
 #setup{background:linear-gradient(180deg,rgba(4,10,18,.34),rgba(4,10,18,.58)),
-  url(assets/start-bg.webp) center/cover no-repeat;backdrop-filter:none}
+  center/cover no-repeat;backdrop-filter:none}
 #setupSheet{max-width:min(900px,100%);
   background:linear-gradient(170deg,rgba(13,32,52,.89),rgba(7,19,32,.93));
   backdrop-filter:blur(3px)}
