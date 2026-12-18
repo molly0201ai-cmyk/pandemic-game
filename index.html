@@ -1194,12 +1194,24 @@ body.real-landscape #rotateHint{display:none!important}
 #map2d{position:absolute;inset:0;z-index:1;display:none;background:linear-gradient(180deg,#14486e,#1d6a8c 55%,#0d3a5c)}
 #map2d.on{display:block}
 #map2dCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#btnMapToggle{position:absolute;left:8px;top:148px;z-index:15;width:76px;min-height:36px;
-  background:linear-gradient(175deg,#f7eed6,#ecdcb6);color:#2b2118;border:1.5px solid #8a7648;
-  border-radius:9px;font-family:"Noto Serif TC",serif;font-weight:900;font-size:13px;
-  box-shadow:0 8px 20px rgba(0,0,0,.55);cursor:pointer;padding:6px 2px;white-space:nowrap}
-#btnMapToggle:hover{transform:scale(1.04)}
-#btnMapToggle[aria-pressed="true"]{background:linear-gradient(160deg,#0e6b6e,#35c2c6);color:#04222a;border-color:#7fe3e0}
+#mapToggleWrap{position:absolute;left:8px;top:148px;z-index:15;width:76px;display:flex;
+  flex-direction:column;align-items:center;gap:3px}
+#btnMapToggle{position:relative;width:68px;height:32px;border-radius:999px;cursor:pointer;padding:0;
+  background:linear-gradient(160deg,#0e6b6e,#35c2c6);border:1.5px solid #7fe3e0;
+  box-shadow:0 8px 20px rgba(0,0,0,.55);transition:background .25s}
+#btnMapToggle .mtLbl{position:absolute;top:50%;transform:translateY(-50%);font-weight:900;
+  font-size:12px;pointer-events:none;transition:color .25s}
+#btnMapToggle .mt2d{left:9px;color:#04222a}
+#btnMapToggle .mt3d{right:9px;color:#dff6f6;opacity:.75}
+#btnMapToggle .mtKnob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(175deg,#fffdf4,#f0e2bc);border:1.5px solid #8a7648;
+  box-shadow:0 3px 8px rgba(0,0,0,.45);transition:left .25s;pointer-events:none}
+#btnMapToggle[aria-checked="false"]{background:linear-gradient(175deg,#3a2c18,#6b5636);border-color:#c9a227}
+#btnMapToggle[aria-checked="false"] .mtKnob{left:39px}
+#btnMapToggle[aria-checked="false"] .mt2d{color:#f7eed6;opacity:.75}
+#btnMapToggle[aria-checked="false"] .mt3d{color:#f6e7bd;opacity:1}
+#mapToggleWrap .mtCap{font-family:"Noto Serif TC",serif;font-weight:900;font-size:12px;color:#f6e7bd;
+  text-shadow:0 1px 4px rgba(0,0,0,.85);letter-spacing:.14em;text-indent:.14em;line-height:1.2}
 #chatFab{left:92px}
 #map2dConfirm{position:absolute;left:50%;transform:translateX(-50%);bottom:50px;z-index:16;
   width:min(520px,calc(100% - 190px));display:none;
@@ -1326,7 +1338,10 @@ body.real-landscape #rotateHint{display:none!important}
       </button>
     </div>
     <button type="button" id="advisorOff">🦉 參謀</button>
-    <button type="button" id="btnMapToggle" aria-pressed="false" title="切換為 2D 俯視水彩地圖">🗺 2D 地圖</button>
+    <div id="mapToggleWrap">
+      <button type="button" id="btnMapToggle" role="switch" aria-checked="true" aria-label="地圖切換：2D 俯視水彩地圖" title="切換 2D／3D 地圖"><span class="mtLbl mt2d">2D</span><span class="mtLbl mt3d">3D</span><span class="mtKnob"></span></button>
+      <span class="mtCap">地圖切換</span>
+    </div>
     <div id="advisorPanel" role="dialog" aria-label="AI 參謀建議">
       <div class="advHead"><img src="assets/advisor-owl.webp" alt="">
         <div><b>防疫參謀</b><span>依局勢研析，給你 1–3 個可行操作</span></div>
@@ -1911,7 +1926,7 @@ $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textCont
 var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽（橫向空間較大） */
 function W(x,y){return {x:(x-50)*1.12*MAP_X_STRETCH,z:(y-30)*1.12};} /* 版圖座標→世界座標（橫向拉伸） */
 var renderer,scene,camera,raycaster=window.THREE?new THREE.Raycaster():null;
-var cityMeshes={},labelSprites={},cubeGroup,stationGroup,pawnGroup,deckGroup,fxGroup,ringGroup;
+var cityMeshes={},labelSprites={},cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup;
 var pawnMeshes=[],highlightRings={},routeMeshes=[],nodeGlows={};
 var routeCurves=[],routePulse=null,routePulsePos=null,GLOW_TEX=null,labelTick=0;
 var LAND_TOP=1.78; /* 沙盤陸地頂面高度，所有坐落物件以此為基準 */
@@ -2452,9 +2467,8 @@ function initGL(){
     cityMeshes[c.id]={group:g,disc:disc,hit:hit,ringMat:ringMat,faceMat:faceMat,
       sideMat:sideMat,cross:crossG,presence:presence,dangerHalo:dangerHalo,danger:false};});
   cubeGroup=new THREE.Group();stationGroup=new THREE.Group();pawnGroup=new THREE.Group();
-  deckGroup=new THREE.Group();fxGroup=new THREE.Group();ringGroup=new THREE.Group();
-  scene.add(cubeGroup,stationGroup,pawnGroup,deckGroup,fxGroup,ringGroup);
-  buildDecks3D();
+  fxGroup=new THREE.Group();ringGroup=new THREE.Group();
+  scene.add(cubeGroup,stationGroup,pawnGroup,fxGroup,ringGroup);
   resize();
   var resizeTimer=null;
   function onViewportChange(){
@@ -2521,9 +2535,9 @@ function initGL(){
 function resize(){var el=$("gl"),w=el.clientWidth||800,h=el.clientHeight||500;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(cam.mode==="pan"||cam.mode==="top")fitDistance();}
-/* 全景／俯視預設：完整地圖入鏡（版圖四角＋右側 3D 牌堆＋城市標籤高度全在畫面內）。
+/* 全景／俯視預設：完整地圖入鏡（版圖四角＋城市標籤高度全在畫面內；3D 牌堆已移除）。
    以實際投影二分搜尋最小距離，任何長寬比都保證 48 城全入鏡。 */
-var FIT_POINTS=[[-89,-37],[107,-37],[-89,37],[107,37],[0,-37],[0,37],[-89,0],[107,0]];
+var FIT_POINTS=[[-89,-37],[89,-37],[-89,37],[89,37],[0,-37],[0,37],[-89,0],[89,0]];
 function fitDistance(){
   if(!camera)return;
   var pts=FIT_POINTS.map(function(q){return new THREE.Vector3(q[0],0,q[1]);});
@@ -2553,13 +2567,13 @@ function setCam(mode){if(mode==="reset")mode="pan";
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
   if(mode==="pan"){cam.az=0;var asp=camera.aspect||1.6;
     /* 地圖全寬後舞台更寬扁：全景改較斜視角壓縮縱深，讓版圖橫向放大填滿寬度 */
-    cam.pol=asp>3.2?.98:(asp>2?.7:.9);cam.tx=6;cam.tz=asp>3.2?7:(asp>2?9:12);fitDistance();}
-  else if(mode==="top"){cam.az=0;cam.pol=.16;cam.tx=6;cam.tz=1;fitDistance();}
+    cam.pol=asp>3.2?.98:(asp>2?.7:.9);cam.tx=0;cam.tz=asp>3.2?7:(asp>2?9:12);fitDistance();}
+  else if(mode==="top"){cam.az=0;cam.pol=.16;cam.tx=0;cam.tz=1;fitDistance();}
   else if(mode==="follow"&&G.players.length){var c=CITIES[G.players[G.current].city],w=W(c.x,c.y);
     cam.tx=w.x;cam.tz=w.z;cam.pol=.85;cam.dist=(camera.aspect||1.6)>3.5?24:38;}}
 document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
   b.addEventListener("click",function(){setCam(b.dataset.cam);sfx("card");});});
-function clampCamTarget(){cam.tx=Math.max(-108,Math.min(117,cam.tx));
+function clampCamTarget(){cam.tx=Math.max(-95,Math.min(95,cam.tx));
   cam.tz=Math.max(-50,Math.min(50,cam.tz));}
 function panCamera(dx,dy){
   /* 舞台座標增量 → 地面平移：拖向哪，地圖就往哪移；有邊界不拉丟 */
@@ -2579,28 +2593,7 @@ function focusCity(id){if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"foc
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){b.classList.remove("on");});}
 /* 感染速率／爆發／解藥改由介面進度條呈現（見 renderProgress），版圖不再放實體軌道 */
 function updateMarkers(){renderProgress();}
-/* 牌堆 3D（右側：感染上、玩家下，含棄牌堆） */
-var deckMeshes={};
-function cardStack(x,z,texUrl,labelText){
-  var g=new THREE.Group();g.position.set(x,0,z);
-  var side=mat(0xb8ab90,.75);
-  var top=new THREE.MeshStandardMaterial({roughness:.5});
-  new THREE.TextureLoader().load(texUrl,function(t){t.colorSpace=THREE.SRGBColorSpace;top.map=t;top.needsUpdate=true;});
-  var stack=new THREE.Mesh(new THREE.BoxGeometry(10.5,3.2,14.7),[side,side,top,side,side,side]);
-  stack.position.y=1.6;stack.castShadow=true;stack.receiveShadow=true;g.add(stack);
-  var lbl=makeLabel(labelText,null,"#f0d27a",.62);lbl.position.y=5.6;g.add(lbl);
-  deckGroup.add(g);return {group:g,stack:stack,top:top};}
-function buildDecks3D(){
-  deckMeshes.infect=cardStack(96.75,-22,"assets/sample-back-infection.webp","感染牌堆");
-  deckMeshes.infectDiscard=cardStack(96.75,-5,"assets/sample-back-infection.webp","感染棄牌");
-  deckMeshes.player=cardStack(96.75,12,"assets/sample-back-player.webp","玩家牌堆");
-  deckMeshes.playerDiscard=cardStack(96.75,29,"assets/sample-back-player.webp","玩家棄牌");}
-function setDeckHeight(mesh,count,topArt){
-  var h=Math.max(.25,Math.min(4.6,count*.085));
-  mesh.stack.scale.y=h/3.2;mesh.stack.position.y=h/2;
-  mesh.group.visible=true;
-  if(topArt)new THREE.TextureLoader().load(topArt,function(t){t.colorSpace=THREE.SRGBColorSpace;
-    mesh.top.map=t;mesh.top.needsUpdate=true;});}
+/* 牌堆資訊由介面右側牌堆面板呈現（玩家/感染牌堆與棄牌數量、點棄牌查看），3D 版圖不再放牌堆模型 */
 /* 角色棋：7 職業皆為精緻手繪全身精靈圖（billboard），職業道具一眼分辨
    醫護=白袍紅十字醫療包 / 科學家=護目鏡實驗袍燒瓶 / 研究員=書本眼鏡背包
    營運=安全帽扳手工具箱 / 調度=耳機指揮旗平板 / 檢疫=防護服面罩盾牌 / 計畫員=地圖無線電背心 */
@@ -3263,13 +3256,6 @@ function refreshStations(){
   while(stationGroup.children.length)stationGroup.remove(stationGroup.children[0]);
   refreshPlinths();
   refreshCityLabels();updateCityLabels();}
-function refreshDecks3D(){
-  setDeckHeight(deckMeshes.infect,G.infectionDeck.length);
-  setDeckHeight(deckMeshes.player,G.playerDeck.length);
-  var idTop=G.infectionDiscard[G.infectionDiscard.length-1];
-  setDeckHeight(deckMeshes.infectDiscard,G.infectionDiscard.length,idTop?infectionArt(idTop):"assets/sample-back-infection.webp");
-  var pdTop=G.playerDiscard[G.playerDiscard.length-1];
-  setDeckHeight(deckMeshes.playerDiscard,G.playerDiscard.length,pdTop?cardArt(pdTop):"assets/sample-back-player.webp");}
 /* 特效 */
 function particlesAt(cityId,colorHex,count,spread,up){
   if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"particles",city:cityId,color:colorHex,count:count,spread:spread,up:up});
@@ -3553,7 +3539,7 @@ function previewScene(){
       return {role:r,city:"atlanta",hand:[],name:lp.name};});
   }else{
     G.players=ROLES.slice(0,setupCfg.players).map(function(r,i){return {role:r,city:"atlanta",hand:[]};});}
-  G.cubes["atlanta"].blue=0;refreshPawns();refreshCubes();refreshStations();updateMarkers();refreshDecks3D();}
+  G.cubes["atlanta"].blue=0;refreshPawns();refreshCubes();refreshStations();updateMarkers();}
 async function startGame(netRoles,netNames){
   var roles;
   if(netRoles&&netRoles.length){roles=netRoles;}
@@ -3855,7 +3841,7 @@ function renderLog(){
 function renderAll(){updateRouteGlow();renderStatus();updateNewsFab();renderPlayers();renderHand();renderActions();renderLog();renderNews();
   if(MAP2D.on)drawMap2d();
   refreshPawns();refreshCubes();refreshStations();updateMarkers();
-  if(deckMeshes.infect)refreshDecks3D();updateInstruct();
+  updateInstruct();
   if(NET.mode==="host"&&NET.started)netScheduleState();}
 function updateInstruct(){
   if(G.over){setInstruct("遊戲結束",G.win?"四種解藥研發完成，世界得救了！":"疫情失控。可查看紀錄，或重新開始再挑戰。",!G.win);return;}
@@ -7217,9 +7203,9 @@ function toggleMap2d(force){
   $("map2d").classList.toggle("on",MAP2D.on);
   $("gl").style.visibility=MAP2D.on?"hidden":"visible";
   var btn=$("btnMapToggle");
-  btn.innerHTML=MAP2D.on?"🧭 3D 地圖":"🗺 2D 地圖";
-  btn.setAttribute("aria-pressed",MAP2D.on?"true":"false");
-  btn.title=MAP2D.on?"切換回 3D 沙盤地圖":"切換為 2D 俯視水彩地圖";
+  btn.setAttribute("aria-checked",MAP2D.on?"true":"false");
+  btn.setAttribute("aria-label","地圖切換："+(MAP2D.on?"2D 俯視水彩地圖":"3D 沙盤地圖"));
+  btn.title=MAP2D.on?"目前 2D 地圖，點切換為 3D 沙盤地圖":"目前 3D 地圖，點切換為 2D 俯視水彩地圖";
   try{localStorage.setItem("pandemic-map2d",MAP2D.on?"1":"0");}catch(e){}
   if(MAP2D.on){
     loadMap2dArt();
@@ -7513,7 +7499,8 @@ function bindMap2dPointer(){
     {passive:false});}
 $("btnMapToggle").addEventListener("click",function(){toggleMap2d();});
 bindMap2dPointer();
-try{if(localStorage.getItem("pandemic-map2d")==="1")toggleMap2d(true);}catch(e){}
+var __mapPref=null;try{__mapPref=localStorage.getItem("pandemic-map2d");}catch(e){}
+toggleMap2d(__mapPref!=="0"); /* 預設 2D；使用者切換後記住選擇 */
 
 /* ================= 啟動 ================= */
 buildHelp();buildGallery();buildRolePick();buildProgress();initNetUI();
