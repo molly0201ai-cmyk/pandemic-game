@@ -7195,18 +7195,23 @@ var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
 function map2dSX(x){return 50.5+(x-50.5)*MAP_X_STRETCH;}
 var MAP2D_EXTS={x0:map2dSX(MAP2D_EXT.x0),x1:map2dSX(MAP2D_EXT.x1)};
 function map2dFit(){
-  var vr=mapViewRect(),h=vr.h;
+  /* 置中基準＝全舞台中心（非左欄/牌堆之間的可視區中心）：2D 地圖寬
+     約 579px，比 3D 版圖窄，以可視區中心（約 x464）置中時左右留白
+     差約 28px，真機觀感明顯偏左；全舞台中心（x478）留白對稱，
+     且地圖左右緣（約 188/767）仍避開左欄（~113）與牌堆面板（816）。 */
+  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
+  var vr=mapViewRect();
   var s=Math.min(vr.w/(MAP2D_EXTS.x1-MAP2D_EXTS.x0),h/(MAP2D_EXT.y1-MAP2D_EXT.y0));
   MAP2D.fitScale=s;MAP2D.scale=s;
-  /* 地圖外框中心（版圖座標 50.5,31.5）對齊可視地圖區中心 */
-  MAP2D.ox=vr.cx-50.5*s;MAP2D.oy=vr.cy-31.5*s;}
+  MAP2D.ox=w/2-50.5*s;MAP2D.oy=h/2-31.5*s;}
 function map2dClamp(){
   var vr=mapViewRect(),h=vr.h,s=MAP2D.scale;
   var minOx=vr.x1-60-MAP2D_EXTS.x1*s,maxOx=vr.x0+60-MAP2D_EXTS.x0*s;
   var minOy=h-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
   /* 地圖比可視區小（全景）時直接置中，不被寬鬆邊界中點拉偏 */
-  MAP2D.ox=minOx>maxOx?vr.cx-50.5*s:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
-  MAP2D.oy=minOy>maxOy?vr.cy-31.5*s:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+  var st=$("stage"),sw=(st&&st.clientWidth)||956;
+  MAP2D.ox=minOx>maxOx?sw/2-50.5*s:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
+  MAP2D.oy=minOy>maxOy?h/2-31.5*s:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
 function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
@@ -7215,9 +7220,9 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  var vr=mapViewRect();
-  MAP2D.ox=vr.cx-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=vr.cy-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
+  MAP2D.mode=mode;
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
   if(mode==="follow"&&G.players.length)
@@ -7249,7 +7254,9 @@ function toggleMap2d(force){
   try{localStorage.setItem("pandemic-map2d",MAP2D.on?"1":"0");}catch(e){}
   if(MAP2D.on){
     loadMap2dArt();
-    if(!MAP2D.fitted){map2dFit();MAP2D.fitted=true;}
+    /* 每次切回 2D 都以當下版面重算置中（字體/面板/方向可能已變），
+       全景/俯視不沿用舊 fit；跟隨模式保留視角 */
+    if(MAP2D.mode!=="follow"){map2dFit();MAP2D.fitted=true;}
     startMap2dLoop();drawMap2d();
   }else{
     hideMap2dConfirm();
@@ -7279,7 +7286,8 @@ function drawMap2d(){
   var dpr=Math.min(window.devicePixelRatio||1,2);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
     cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
-    if(!MAP2D.fitted){map2dFit();MAP2D.fitted=true;}}
+    /* 舞台尺寸變化（旋轉/resize/工具列）且在全景/俯視時重新置中 */
+    if(!MAP2D.fitted||MAP2D.mode!=="follow"){map2dFit();MAP2D.fitted=true;}}
   var g=cv.getContext("2d");if(!g)return;
   g.setTransform(dpr,0,0,dpr,0,0);
   var s=MAP2D.scale,now=performance.now();
