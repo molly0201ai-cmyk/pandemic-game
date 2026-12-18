@@ -1908,7 +1908,8 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
 $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sfx("card");});
 /* ================= 3D 場景 ================= */
-function W(x,y){return {x:(x-50)*1.12,z:(y-30)*1.12};} /* 版圖座標→世界座標 */
+var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽（橫向空間較大） */
+function W(x,y){return {x:(x-50)*1.12*MAP_X_STRETCH,z:(y-30)*1.12};} /* 版圖座標→世界座標（橫向拉伸） */
 var renderer,scene,camera,raycaster=window.THREE?new THREE.Raycaster():null;
 var cityMeshes={},labelSprites={},cubeGroup,stationGroup,pawnGroup,deckGroup,fxGroup,ringGroup;
 var pawnMeshes=[],highlightRings={},routeMeshes=[],nodeGlows={};
@@ -2164,13 +2165,13 @@ function initGL(){
   camera=new THREE.PerspectiveCamera(46,1,.1,600);
   scene.add(new THREE.HemisphereLight(0x7ea8cc,0x0a181e,.5));
   var key=new THREE.DirectionalLight(0xd4e6f2,1.55);key.position.set(-45,80,35);key.castShadow=true;
-  key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-85;key.shadow.camera.right=85;
+  key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-130;key.shadow.camera.right=130;
   key.shadow.camera.top=60;key.shadow.camera.bottom=-60;key.shadow.camera.far=240;key.shadow.bias=-.0004;
   scene.add(key);
   var fill=new THREE.DirectionalLight(0x5fb8d8,.5);fill.position.set(60,40,-50);scene.add(fill);
   var rim=new THREE.PointLight(0xf0d27a,650,220,1.8);rim.position.set(0,34,-52);scene.add(rim);
   /* 桌面 */
-  var table=new THREE.Mesh(new THREE.BoxGeometry(215,3,132),
+  var table=new THREE.Mesh(new THREE.BoxGeometry(320,3,132),
     new THREE.MeshStandardMaterial({map:canvasTex(512,320,function(g,w,h){
       var gr=g.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.72);
       gr.addColorStop(0,"#171008");gr.addColorStop(.6,"#100a05");gr.addColorStop(1,"#060403");
@@ -2216,15 +2217,15 @@ function initGL(){
     g.strokeStyle="rgba(240,210,122,.85)";g.lineWidth=7;g.strokeRect(7,7,w-14,h-14);
     g.strokeStyle="rgba(240,210,122,.45)";g.lineWidth=2;g.strokeRect(20,20,w-40,h-40);});
   var boardSide=mat(0x6b4d16,.5,.35);
-  var board=new THREE.Mesh(new THREE.BoxGeometry(118,2.4,74),
+  var board=new THREE.Mesh(new THREE.BoxGeometry(177,2.4,74),
     [boardSide,boardSide,new THREE.MeshStandardMaterial({map:oceanTex,roughness:.38,metalness:.1}),boardSide,boardSide,boardSide]);
   board.position.y=-1.2;board.receiveShadow=true;board.castShadow=true;scene.add(board);
   /* 金色邊框飾條＋轉角 */
   var trimMat=mat(0xd9b64a,.3,.8);
-  [[0,-36.6,118.6,.7],[0,36.6,118.6,.7],[-58.6,0,.7,74.6],[58.6,0,.7,74.6]].forEach(function(t){
+  [[0,-36.6,177.6,.7],[0,36.6,177.6,.7],[-87.9,0,.7,74.6],[87.9,0,.7,74.6]].forEach(function(t){
     var bar=new THREE.Mesh(new THREE.BoxGeometry(t[2],.55,t[3]),trimMat);
     bar.position.set(t[0],.18,t[1]);bar.castShadow=true;scene.add(bar);});
-  [[-58.6,-36.6],[58.6,-36.6],[-58.6,36.6],[58.6,36.6]].forEach(function(c){
+  [[-87.9,-36.6],[87.9,-36.6],[-87.9,36.6],[87.9,36.6]].forEach(function(c){
     var orb=new THREE.Mesh(new THREE.SphereGeometry(.95,16,12),trimMat);
     orb.position.set(c[0],.45,c[1]);orb.castShadow=true;scene.add(orb);});
   /* 陸地生物群系色帶貼圖（冰原→針葉林→溫帶→沙漠帶→熱帶，柔和克制） */
@@ -2246,7 +2247,7 @@ function initGL(){
     for(var i3=0;i3<420;i3++){g.fillStyle="rgba(255,220,150,"+(0.05+rnd()*0.12)+")";
       g.fillRect(rnd()*w,rnd()*h,2,2);}});
   landTex.wrapS=landTex.wrapT=THREE.ClampToEdgeWrapping;
-  landTex.repeat.set(1/118,1/74);landTex.offset.set(.5,.5);
+  landTex.repeat.set(1/177,1/74);landTex.offset.set(.5,.5);
   function landMesh(poly,tint,depth){
     var shape=new THREE.Shape();
     poly.forEach(function(p,i){var w=W(p[0],p[1]);if(i===0)shape.moveTo(w.x,-w.z);else shape.lineTo(w.x,-w.z);});
@@ -2522,7 +2523,7 @@ function resize(){var el=$("gl"),w=el.clientWidth||800,h=el.clientHeight||500;
   if(cam.mode==="pan"||cam.mode==="top")fitDistance();}
 /* 全景／俯視預設：完整地圖入鏡（版圖四角＋右側 3D 牌堆＋城市標籤高度全在畫面內）。
    以實際投影二分搜尋最小距離，任何長寬比都保證 48 城全入鏡。 */
-var FIT_POINTS=[[-59,-37],[71,-37],[-59,37],[71,37],[0,-37],[0,37],[-59,0],[71,0]];
+var FIT_POINTS=[[-89,-37],[107,-37],[-89,37],[107,37],[0,-37],[0,37],[-89,0],[107,0]];
 function fitDistance(){
   if(!camera)return;
   var pts=FIT_POINTS.map(function(q){return new THREE.Vector3(q[0],0,q[1]);});
@@ -2552,13 +2553,13 @@ function setCam(mode){if(mode==="reset")mode="pan";
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
   if(mode==="pan"){cam.az=0;var asp=camera.aspect||1.6;
     /* 地圖全寬後舞台更寬扁：全景改較斜視角壓縮縱深，讓版圖橫向放大填滿寬度 */
-    cam.pol=asp>3.2?.98:(asp>2?.7:.9);cam.tx=4;cam.tz=asp>3.2?7:(asp>2?9:12);fitDistance();}
-  else if(mode==="top"){cam.az=0;cam.pol=.16;cam.tx=4;cam.tz=1;fitDistance();}
+    cam.pol=asp>3.2?.98:(asp>2?.7:.9);cam.tx=6;cam.tz=asp>3.2?7:(asp>2?9:12);fitDistance();}
+  else if(mode==="top"){cam.az=0;cam.pol=.16;cam.tx=6;cam.tz=1;fitDistance();}
   else if(mode==="follow"&&G.players.length){var c=CITIES[G.players[G.current].city],w=W(c.x,c.y);
     cam.tx=w.x;cam.tz=w.z;cam.pol=.85;cam.dist=(camera.aspect||1.6)>3.5?24:38;}}
 document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
   b.addEventListener("click",function(){setCam(b.dataset.cam);sfx("card");});});
-function clampCamTarget(){cam.tx=Math.max(-72,Math.min(78,cam.tx));
+function clampCamTarget(){cam.tx=Math.max(-108,Math.min(117,cam.tx));
   cam.tz=Math.max(-50,Math.min(50,cam.tz));}
 function panCamera(dx,dy){
   /* 舞台座標增量 → 地面平移：拖向哪，地圖就往哪移；有邊界不拉丟 */
@@ -2590,10 +2591,10 @@ function cardStack(x,z,texUrl,labelText){
   var lbl=makeLabel(labelText,null,"#f0d27a",.62);lbl.position.y=5.6;g.add(lbl);
   deckGroup.add(g);return {group:g,stack:stack,top:top};}
 function buildDecks3D(){
-  deckMeshes.infect=cardStack(64.5,-22,"assets/sample-back-infection.webp","感染牌堆");
-  deckMeshes.infectDiscard=cardStack(64.5,-5,"assets/sample-back-infection.webp","感染棄牌");
-  deckMeshes.player=cardStack(64.5,12,"assets/sample-back-player.webp","玩家牌堆");
-  deckMeshes.playerDiscard=cardStack(64.5,29,"assets/sample-back-player.webp","玩家棄牌");}
+  deckMeshes.infect=cardStack(96.75,-22,"assets/sample-back-infection.webp","感染牌堆");
+  deckMeshes.infectDiscard=cardStack(96.75,-5,"assets/sample-back-infection.webp","感染棄牌");
+  deckMeshes.player=cardStack(96.75,12,"assets/sample-back-player.webp","玩家牌堆");
+  deckMeshes.playerDiscard=cardStack(96.75,29,"assets/sample-back-player.webp","玩家棄牌");}
 function setDeckHeight(mesh,count,topArt){
   var h=Math.max(.25,Math.min(4.6,count*.085));
   mesh.stack.scale.y=h/3.2;mesh.stack.position.y=h/2;
@@ -7167,18 +7168,21 @@ function initNetUI(){
    完全共用：點城市走快報式移動確認（confirmNewsMove→intent），
    目標選擇、感染閃爍、爆發震動、棋子移動動畫皆有 2D 對應呈現。 */
 var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
+/* 2D 同步橫向拉伸 1.5 倍（與 3D MAP_X_STRETCH 一致）：以版圖中心 50.5 為軸 */
+function map2dSX(x){return 50.5+(x-50.5)*MAP_X_STRETCH;}
+var MAP2D_EXTS={x0:map2dSX(MAP2D_EXT.x0),x1:map2dSX(MAP2D_EXT.x1)};
 function map2dFit(){
   var st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
-  var s=Math.min((w-150)/(MAP2D_EXT.x1-MAP2D_EXT.x0),h/(MAP2D_EXT.y1-MAP2D_EXT.y0));
+  var s=Math.min((w-150)/(MAP2D_EXTS.x1-MAP2D_EXTS.x0),h/(MAP2D_EXT.y1-MAP2D_EXT.y0));
   MAP2D.fitScale=s;MAP2D.scale=s;
   MAP2D.ox=(w-140)/2-50.5*s;MAP2D.oy=h/2-31.5*s;}
 function map2dClamp(){
   var st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249,s=MAP2D.scale;
-  var minOx=w-MAP2D_EXT.x1*s-60,maxOx=60-MAP2D_EXT.x0*s;
+  var minOx=w-MAP2D_EXTS.x1*s-60,maxOx=60-MAP2D_EXTS.x0*s;
   var minOy=h-MAP2D_EXT.y1*s-40,maxOy=40-MAP2D_EXT.y0*s;
   MAP2D.ox=minOx>maxOx?(minOx+maxOx)/2:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
   MAP2D.oy=minOy>maxOy?(minOy+maxOy)/2:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
-function map2dToScreen(x,y){return {x:MAP2D.ox+x*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
+function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
   var k=ns/MAP2D.scale;
@@ -7186,7 +7190,7 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  MAP2D.ox=(w-140)/2-c.x*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=(w-140)/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
     b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
@@ -7260,7 +7264,7 @@ function drawMap2d(){
   if(MAP2D.img){
     var tl=map2dToScreen(MAP2D_EXT.x0,MAP2D_EXT.y0);
     g.drawImage(MAP2D.img,tl.x,tl.y,
-      (MAP2D_EXT.x1-MAP2D_EXT.x0)*s,(MAP2D_EXT.y1-MAP2D_EXT.y0)*s);
+      (MAP2D_EXTS.x1-MAP2D_EXTS.x0)*s,(MAP2D_EXT.y1-MAP2D_EXT.y0)*s);
   }else{
     g.fillStyle="rgba(255,251,238,.9)";g.font="900 15px 'Noto Sans TC',sans-serif";
     g.textAlign="center";g.fillText("水彩地圖載入中…",w/2,h/2);}
