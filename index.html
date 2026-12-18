@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-6";
+<script>window.APP_VERSION="2026.12.19-7";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1022,6 +1022,12 @@ input,select,textarea{-webkit-user-select:text;user-select:text}
 .bpDanger{color:#b3271a;font-weight:900}
 .bpFoot{margin-top:auto;padding-top:7px;border-top:1px dashed rgba(138,106,47,.6);
   font-size:12.5px;color:#6b5636;line-height:1.5}
+.bpScroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
+.bpScroll .bpFoot{margin-top:8px}
+.bpGuide{font-size:13.5px;line-height:1.55}
+.bpGuide ul{margin:2px 0 4px;padding-left:18px}
+.bpGuide li{padding:1px 0}
+.bpGuide .q{font-weight:900;color:#5a3d14;margin-top:4px}
 .flipPage{position:absolute;top:0;bottom:0;width:50%;z-index:5;transform-style:preserve-3d;
   transition:transform .5s cubic-bezier(.35,.1,.25,1);will-change:transform}
 .flipPage .face{position:absolute;inset:0;overflow:hidden;color:#33261a;
@@ -1868,6 +1874,28 @@ var ROLES=[
 {id:"dispatcher",zh:"調度員",en:"Dispatcher",pawn:"粉紅色",hex:0xe58bb1,css:"#e58bb1",art:"assets/role-dispatcher.webp",ability:"可把其他玩家的棋子當作自己的移動；也可花一行動把任一棋子移到另一名玩家所在城市。"},
 {id:"quarantine",zh:"檢疫專家",en:"Quarantine Specialist",pawn:"深綠色",hex:0x1e8b4c,css:"#2fae62",art:"assets/role-quarantine-specialist.webp",ability:"所在城市與所有相鄰城市不會放置新方塊，也不會爆發。"},
 {id:"planner",zh:"應變計畫員",en:"Contingency Planner",pawn:"青色",hex:0x1fa8b8,css:"#1fa8b8",art:"assets/role-contingency-planner.webp",ability:"可花一行動從玩家棄牌堆取一張事件卡存放在角色卡上（不計手牌上限），之後免費使用一次，用後移出遊戲。"}];
+var ROLE_GUIDES={
+medic:{pos:"清道夫與爆發防線。治療時一次清除整座城市的同色疾病單位，是全隊清除效率最高的角色。",
+jobs:["趕往 3 單位城市一口氣清光，阻止爆發","巡迴相鄰的告急城市連續清除","解藥研發後利用自動清零巡迴清城"],
+q:"「醫護人員不必囤積同色卡研發，把卡留給科學家，行動專心用在移動與治療。」"},
+scientist:{pos:"解藥研發主力。只需 4 張同色城市卡即可研發解藥，比其他角色少一張。",
+jobs:["盤點手牌，鎖定最接近湊齊的顏色專攻","接受隊友分享的同色卡，湊齊立刻前往研究站研發","待在研究站附近待命，不要為了治療跑遠"],
+q:"「科學家提早一回合研發，往往決定整局勝負。」"},
+researcher:{pos:"卡牌調度員。分享知識時可給出任意城市卡，不受所在城市限制。",
+jobs:["把手上湊不齊的同色卡送給科學家或快湊齊的隊友","主動移動去找人交卡，不等對方上門","交卡前確認對方手牌上限"],
+q:"「研究員的價值在讓隊友的手牌變完整，自己研發是次要選項。」"},
+operations:{pos:"基建與機動擔當。蓋研究站不需棄卡，且能從研究站飛往任意城市。",
+jobs:["開局在亞洲、歐洲、南美等關鍵區域免費蓋研究站，擴大全隊傳送網","每回合用專屬飛行趕往爆發熱區或與隊友會合","蓋站位置分散，避免與亞特蘭大重疊"],
+q:"「研究站越多，全隊後期趕場越省行動。」"},
+dispatcher:{pos:"全隊指揮官。能移動任意隊友，或把一位隊友直接移到另一位隊友身邊。",
+jobs:["把醫護送進感染熱區","把研究員與科學家湊到一起交卡","把湊齊卡的隊友拉回研究站研發"],
+q:"「調度員用自己的行動換全隊效率，誰的位置最浪費，就先調度誰。」"},
+quarantine:{pos:"人形防火牆。所在城市及相鄰城市不會新增疾病單位，也不會爆發。",
+jobs:["駐守 3 單位城市群的中央，讓整片區域都在保護圈內","感染階段開始前確認站位，回合結束前站在最危險的區域","把清除工作交給醫護，專心封鎖擴散"],
+q:"「檢疫專家的價值是阻止疫情蔓延，而不是逐顆治療。」"},
+planner:{pos:"事件回收者。能從棄牌堆取回事件卡，之後免費打出。",
+jobs:["盯著玩家棄牌堆，關鍵事件一出現立刻回收","在爆發連鎖或危機時刻打出回收的事件","手上有事件卡時先打再回收，等於一張用兩次"],
+q:"「應變計畫員等於讓全隊多一張王牌，要在最痛的時刻使用。」"}};
 var EVENTS=[
 {id:"airlift",zh:"空運",en:"Airlift",art:"assets/sample-airlift.webp",effect:"把任一玩家的棋子移動到地圖上任意一座城市。"},
 {id:"grant",zh:"政府補助",en:"Government Grant",art:"assets/event-government-grant.webp",effect:"在任意一座城市免費蓋一座研究站（仍受總數上限限制）。"},
@@ -4080,9 +4108,16 @@ function renderBook(){
         '<div><span class="k">研究站</span>　'+(G.stations&&G.stations.indexOf(c.id)>=0?"🏥 有研究站":"無")+"</div>"+
         '<div style="grid-column:1/-1"><span class="k">相鄰城市</span>　'+
         adjacentHTML(c)+"</div></div></div>";}
-    $("bookRight").innerHTML='<div class="bpIn"><div class="bpTitle"><span class="nm">'+esc(g.name)+
+    var guideHTML="";
+    if(g.guide){guideHTML='<div class="bpSec"><h4>建議玩法</h4><div class="bpGuide">'+
+      "<div><b>角色定位：</b>"+esc(g.guide.pos)+"</div>"+
+      "<div style=\"margin-top:4px\"><b>首要工作：</b></div><ul>"+
+      g.guide.jobs.map(function(j){return "<li>"+esc(j)+"</li>";}).join("")+"</ul>"+
+      '<div class="q"><b>'+esc(g.guide.q)+"</b></div></div></div>";}
+    $("bookRight").innerHTML='<div class="bpIn'+(g.guide?" bpScroll":"")+'"><div class="bpTitle"><span class="nm">'+esc(g.name)+
       '</span><span class="en">'+esc(g.en)+'</span></div>'+extra+
       '<div class="bpSec"><h4>卡片說明</h4><div style="font-size:14.5px;line-height:1.7">'+esc(g.desc)+"</div></div>"+
+      guideHTML+
       '<div class="bpFoot">卡片圖鑑 · '+esc(g.type)+"</div></div>";
     $("bookPrev").disabled=true;$("bookNext").disabled=true;
     $("bookDots").innerHTML="";$("bookActions").innerHTML="";return;}
@@ -4311,7 +4346,7 @@ CITYLIST.forEach(function(c){galleryCards.push({cat:"infection",id:c.id,name:c.z
   art:infectionArt(c.id),type:"感染卡",
   desc:"抽到時在"+c.zh+"放置 1 個"+COLORS[c.color].zh+"方塊。"});});
 ROLES.forEach(function(r){galleryCards.push({cat:"role",name:r.zh,en:r.en,art:r.art,type:"角色卡",
-  desc:r.pawn+"棋。"+r.ability});});
+  desc:r.pawn+"棋。"+r.ability,guide:ROLE_GUIDES[r.id]});});
 EVENTS.forEach(function(e){galleryCards.push({cat:"event",name:e.zh,en:e.en,art:e.art,type:"事件卡",desc:e.effect});});
 galleryCards.push({cat:"epidemic",name:"流行病",en:"Epidemic",art:"assets/sample-epidemic.webp",type:"流行病卡",
   desc:"1 感染速率上升 → 2 牌堆底城市放 3 方塊 → 3 感染棄牌洗回頂部。"});
