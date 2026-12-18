@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-3";
+<script>window.APP_VERSION="2026.12.19-4";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1342,10 +1342,7 @@ body.real-landscape #rotateHint{display:none!important}
 #topbar .sp{flex:1 1 0;min-width:0}
 #topbar .tbtn{flex:none;padding:5px 5px;font-size:11.5px;min-height:32px}
 
-/* ===== 診斷版 -12：開始頁簡化＋即時診斷 ===== */
-#diag{position:fixed;left:4px;bottom:4px;z-index:100000;pointer-events:none;
-  background:rgba(0,0,0,.78);color:#7CFC00;font:10px/1.45 ui-monospace,Menlo,monospace;
-  padding:5px 7px;border-radius:6px;max-width:62vw;white-space:pre-wrap;word-break:break-all}
+/* ===== 開始頁簡化 ===== */
 #setup.open{z-index:500}
 #setup,#setupSheet{touch-action:manipulation}
 #setupSheet{overflow:hidden}
@@ -1360,39 +1357,8 @@ body.real-landscape #rotateHint{display:none!important}
 <div style="opacity:.8;font-size:14px">可能是網路或裝置記憶體不足。請點下方按鈕重新載入。</div>
 <button onclick="location.replace(location.pathname+'?v='+Date.now())" style="background:#c9a227;color:#161003;border:none;border-radius:10px;padding:12px 28px;font-size:16px;font-weight:900">重新載入遊戲</button>
 </div>
-<div id="diag">diag…</div>
 <script>
 (function(){
-var last="none",lastXY="",lastTarget="",lastHit="",counts={};
-function nameOf(el){if(!el)return"null";var n=el.tagName||"?";
- if(el.id)n+="#"+el.id; else if(el.className&&typeof el.className==="string")n+="."+el.className.split(" ")[0];
- var b=el.closest?el.closest("#setup button"):null;
- if(b)n+=" btn="+(b.id||b.dataset.mode||b.dataset.v||b.textContent.trim().slice(0,8));
- return n;}
-function upd(){
- var d=document.getElementById("diag");if(!d)return;
- var so=window.screen&&screen.orientation;
- var f=document.getElementById("frame");
- var tf=f?getComputedStyle(f).transform:"?";
- var vv=window.visualViewport;
- d.textContent="v"+(window.APP_VERSION||"?")+" ready="+!!window.__gameReady+
-  " inner="+innerWidth+"x"+innerHeight+
-  " vv="+(vv?Math.round(vv.width)+"x"+Math.round(vv.height)+"@"+vv.scale.toFixed(2):"-")+
-  "\nori="+(so?so.type+"/"+so.angle:"-")+" cls="+document.body.className+
-  " scale="+(getComputedStyle(document.documentElement).getPropertyValue("--frameScale")||"").trim()+
-  "\ntf="+tf+
-  "\nlast="+last+" xy="+lastXY+" tgt="+lastTarget+" hit="+lastHit+
-  "\ncnt="+JSON.stringify(counts)+" errs="+(window.__errLogRead?window.__errLogRead().length:0);}
-window.__diagUpd=upd;
-["touchstart","touchend","pointerdown","pointerup","click"].forEach(function(ev){
- document.addEventListener(ev,function(e){
-  counts[ev]=(counts[ev]||0)+1;
-  var t=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0]||e;
-  last=ev;lastXY=Math.round(t.clientX)+","+Math.round(t.clientY);
-  lastTarget=nameOf(e.target);
-  try{lastHit=nameOf(document.elementFromPoint(t.clientX,t.clientY));}catch(err){lastHit="err";}
-  upd();
- },{capture:true,passive:true});});
 /* 原生 touchend 啟動開始頁按鈕（pointer 事件沒進來時的備援，去重） */
 var ts=null;
 document.addEventListener("touchstart",function(e){
@@ -1407,7 +1373,6 @@ document.addEventListener("touchend",function(e){
  if(b._directTapAt&&Date.now()-b._directTapAt<700)return;
  b._directTapAt=Date.now();e.preventDefault();b.click();
 },{capture:true,passive:false});
-setInterval(upd,600);upd();
 })();
 </script>
 <div id="safeProbe" aria-hidden="true"></div>
@@ -1545,7 +1510,7 @@ setInterval(upd,600);upd();
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-3</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-4</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
