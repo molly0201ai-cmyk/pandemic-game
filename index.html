@@ -1154,6 +1154,40 @@ body.real-landscape #rotateHint{display:none!important}
   background:repeating-linear-gradient(90deg,rgba(138,106,47,.55) 0 1px,rgba(246,236,212,.9) 1px 3px)}
 .bookPage.left:before{left:0;border-radius:12px 0 0 12px}
 .bookPage.right:before{right:0;border-radius:0 12px 12px 0}
+
+/* ===== 版面調整五項 ===== */
+/* 1. 參考卡常駐：手牌區右側、操作按鈕左側的小參考卡造型 */
+#btnRef{flex:none;position:relative;width:66px;align-self:stretch;padding:0;border-radius:10px;overflow:hidden;
+  background:#101820;border:1.5px solid #d9b64a;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 0 1px #c9a227aa;
+  cursor:pointer;transition:transform .15s}
+#btnRef:hover{transform:translateY(-3px)}
+#btnRef img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+#btnRef .gf{position:absolute;inset:3px;border:1.5px solid #d9b64a;border-radius:7px;pointer-events:none}
+#btnRef .refNm{position:absolute;left:4px;right:4px;bottom:4px;background:rgba(8,14,22,.9);
+  border:1px solid #f0d27a99;border-radius:6px;font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:12.5px;padding:3px 2px;text-align:center;color:#f6e7bd;line-height:1.25}
+/* 2. 感染速率/爆發/解藥移至最上方資訊列（研究站之後）：緊湊兩行式，不撐高頂欄 */
+#progressBars{margin-left:0;padding-left:9px;gap:10px}
+.prog{gap:5px}
+.prog .plabel{font-size:10px;line-height:1.2}
+.prog .plabel b{font-size:12px}
+.cureIcon{width:12px;height:16px}
+/* 3. 疾病徽章合併圖示：該色形狀 */
+.bpBadge .bpSym{font-size:15px;line-height:1;text-shadow:0 1px 1px rgba(60,40,10,.35)}
+/* 5. 疫情快報入口縮小：報紙圖示＋字樣，警示以紅色徽章呈現 */
+#btnNews{flex-direction:row;align-items:center;gap:5px;width:auto;padding:6px 11px 6px 9px;min-height:38px}
+#btnNews .nfIcon{font-size:18px;line-height:1}
+#btnNews .nfTitle{font-size:15px;border:none;padding:0;letter-spacing:.06em;white-space:nowrap}
+#btnNews[data-alert]:after{content:"⚠" attr(data-alert);position:absolute;top:-8px;right:-8px;
+  background:#c0392b;color:#fff;font-size:10.5px;font-weight:900;border-radius:999px;
+  padding:1.5px 7px;border:1.5px solid #ffb59d;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+/* 快報縮小後，參謀上移貼近快報下方 */
+#advisor{top:56px}
+#advisorOff{top:56px}
+/* 4. AI 參謀選單加長：展開時上緣貼近公告（跑馬燈）下緣＝舞台上緣 */
+#advisorPanel{top:6px;height:calc(100% - 12px);max-height:calc(100% - 12px)}
+#voiceBar{left:122px}
+.tbtn{padding:6px 7px}
 </style>
 </head>
 <body>
@@ -1200,22 +1234,20 @@ body.real-landscape #rotateHint{display:none!important}
     <span class="title">瘟疫危機</span>
     <span id="netPill" role="status"></span>
     <div id="status"></div>
+    <div id="progressBars" aria-label="疫情資訊">
+      <div class="prog"><span class="plabel">感染速率<b id="rateVal">2 / 回合</b></span></div>
+      <div class="prog"><span class="plabel">爆發<b id="outVal">0 / 8</b></span></div>
+      <div class="prog" id="cureProg" aria-label="解藥進度">
+        <span class="plabel">解藥<b id="cureVal">0 / 4</b></span><span class="cureIcons" id="cureIcons"></span></div>
+    </div>
     <span class="sp"></span>
     <button class="tbtn" id="btnHelp"><span class="full">📖 遊戲說明</span><span class="short">📖 說明</span></button>
-    <button class="tbtn" id="btnRef"><span class="full">🗂 參考卡</span><span class="short">🗂 參考</span></button>
     <button class="tbtn" id="btnGallery"><span class="full">🎴 卡片圖鑑</span><span class="short">🎴 圖鑑</span></button>
     <button class="tbtn" id="btnLog">📜 紀錄</button>
     <button class="tbtn" id="btnSound" aria-label="音效開關">🔊</button>
     <button class="tbtn gold" id="btnRestart"><span class="full">↻ 重新開始</span><span class="short">↻ 重開</span></button>
   </div>
   <button type="button" id="ticker" aria-label="全球公告：點按開啟全球疫情快報"><span class="tkLabel">全球公告</span><span class="tkView"><span class="tkTrack" id="tkTrack"><span id="tkText1"></span><span id="tkText2" aria-hidden="true"></span></span></span></button>
-  <div id="instruct"><span class="phase" id="phaseTag">設置</span><span id="instructText">選擇玩家人數、難度與角色，開始拯救世界。</span>
-    <div id="progressBars" aria-label="疫情資訊">
-      <div class="prog"><span class="plabel">感染速率<b id="rateVal">2 / 回合</b></span></div>
-      <div class="prog"><span class="plabel">爆發<b id="outVal">0 / 8</b></span></div>
-      <div class="prog" id="cureProg" aria-label="解藥進度">
-        <span class="plabel">解藥<b id="cureVal">0 / 4</b></span><span class="cureIcons" id="cureIcons"></span></div>
-    </div></div>
   <div id="mainRow">
   <div id="stage">
     <div id="gl" aria-label="3D 世界地圖版圖：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放，輕點城市查看"></div>
@@ -1231,7 +1263,7 @@ body.real-landscape #rotateHint{display:none!important}
       <span class="vdots" id="voiceDots"></span>
     </div>
     <button type="button" id="btnNews" title="全球疫情快報" aria-label="開啟全球疫情快報">
-      <span class="nfKick">疾病管制專刊</span><span class="nfTitle">疫情快報</span><span class="nfSub" id="newsFabSub">世界來訊</span>
+      <span class="nfIcon" aria-hidden="true">📰</span><span class="nfTitle">疫情快報</span>
     </button>
     <div id="advisor">
       <button type="button" id="advisorBtn" aria-label="AI 參謀：聽我建議">
@@ -1274,6 +1306,7 @@ body.real-landscape #rotateHint{display:none!important}
   <div id="bottom">
     <aside id="playerInfo" aria-label="玩家資訊"><div id="playerTabs"></div></aside>
     <div id="handRow"><div id="hand"></div></div>
+    <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="gf"></span><span class="refNm">參考卡</span></button>
     <div id="actions"></div>
   </div>
   </div>
@@ -3561,9 +3594,8 @@ function openOverlay(id){$(id).classList.add("open");}
 function closeOverlay(id){$(id).classList.remove("open");}
 document.querySelectorAll("[data-close]").forEach(function(b){
   b.addEventListener("click",function(){closeOverlay(b.dataset.close);});});
-function setInstruct(phase,text,warn){lastInstruct={phase:phase,text:text,warn:!!warn};
-  $("phaseTag").textContent=phase;
-  $("instructText").innerHTML=text;$("instruct").classList.toggle("warn",!!warn);}
+function setInstruct(phase,text,warn){lastInstruct={phase:phase,text:text,warn:!!warn};}
+/* 階段與操作提示列已移除（版面調整）；lastInstruct 保留供連線同步與邏輯判斷 */
 function buildProgress(){renderProgress();}
 function dangerCities(){
   return CITYLIST.filter(function(c){
@@ -3607,7 +3639,7 @@ function renderProgress(){
   updateTicker();}
 function renderStatus(){
   var who=G.players.length&&G.phase!=="setup"?
-    playerLabel(G.current):"尚未開始";
+    esc(G.players[G.current].name||("玩家 "+(G.current+1))):"尚未開始";
   $("status").innerHTML=
     '<span class="pill">👤 <b>'+who+'</b></span>'+
     '<span class="pill">回合 <b>'+G.turn+'</b> · 行動 <b>'+(G.phase==="action"?G.actions:"—")+'</b>/4</span>'+
@@ -4283,10 +4315,10 @@ function renderCureSection(div){
     "。把同色卡集中到一人手上，到研究站研發解藥。";
   div.appendChild(note);}
 function updateNewsFab(){
-  var el=$("newsFabSub");if(!el)return;
+  var el=$("btnNews");if(!el)return;
   var d=(G.players.length&&G.phase!=="setup")?dangerCities().length:0;
-  el.textContent=d?("⚠ "+d+" 城即將爆發"):"世界來訊";
-  el.style.color=d?"#a11f10":"#6b5636";}
+  if(d){el.dataset.alert=d;el.title="全球疫情快報：⚠ "+d+" 城即將爆發";}
+  else{delete el.dataset.alert;el.title="全球疫情快報";}}
 function renderNews(){
   if(!$("news").classList.contains("open"))return;
   var danger=dangerCities();
@@ -5135,7 +5167,7 @@ function bookRightHTML(card){
   return '<div class="bpIn"><div class="bpTitle"><span class="nm">'+esc(c.zh)+'</span>'+
     '<span class="en">'+esc(c.en)+'</span></div>'+
     '<div class="bpBadges">'+
-    '<span class="bpBadge"><span class="dot" style="background:'+col.css+'"></span>'+col.sym+" "+col.zh+"疾病</span>"+
+    '<span class="bpBadge"><span class="bpSym" style="color:'+col.css+'">'+col.sym+"</span> "+col.zh+"疾病</span>"+
     '<span class="bpBadge">📍 '+esc(c.country)+"</span>"+
     '<span class="bpBadge">'+fmtCoord(c)+"</span></div>"+
     '<div class="bpSec"><h4>卡片用途（左側操作列可直接執行）</h4><ul class="bpUse">'+
@@ -5196,8 +5228,7 @@ function renderBook(){
     if(g.id&&CITIES[g.id]){var c=CITIES[g.id],col=COLORS[c.color];
       var cubes=(G.cubes&&G.cubes[c.id])||{};
       var ce=Object.keys(COLORS).filter(function(k){return cubes[k]>0;});
-      extra='<div class="bpBadges"><span class="bpBadge"><span class="dot" style="background:'+col.css+'"></span>'+
-        col.sym+" "+col.zh+"疾病</span>"+
+      extra='<div class="bpBadges"><span class="bpBadge"><span class="bpSym" style="color:'+col.css+'">'+col.sym+"</span> "+col.zh+"疾病</span>"+
         '<span class="bpBadge">📍 '+esc(c.country)+"</span>"+
         '<span class="bpBadge">'+fmtCoord(c)+"</span></div>"+
         '<div class="bpSec"><div class="bpGrid">'+
@@ -5394,7 +5425,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。左下角小字是各色疾病方塊的供應剩餘（每色 24 顆，用完即失敗）。</p>"+
-"<h3>畫面配置</h3><p>中央是全寬 3D 世界地圖版圖；地圖右側覆蓋半透明縱向牌堆資訊面板（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌與兩行式「操作選單」按鈕。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在指示條右側，疾病方塊與研究站剩餘在版圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「全球疫情快報」可看報紙版快報並點城市移動；玩家操作收在「操作選單」按鈕裡，點擊才展開。地圖操作（沙盤式）：<b>單指拖曳旋轉＋傾斜</b>視角（左右拖繞中心旋轉、上下拖調整俯仰），<b>雙指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放；輕點城市看詳情（與拖曳以移動距離區分），「全景」（斜視完整）／「俯視」（正俯完整）可快速回正方向，「跟隨／重置」也在地圖下方。地圖上偶爾會隨機出現小物件精靈——Q版小飛機沿航線飛、漂流木筏與追它的鯊魚鰭、岸邊海鷗、郵輪、沙漠沙塵暴、翼手龍、熱氣球、噴水鯨魚、企鵝群、駱駝商隊、極光、漂流瓶、雷雨烏雲與彩虹——純屬趣味，不影響遊戲，也不會擋住點擊。</p>"],
+"<h3>畫面配置</h3><p>中央是全寬 3D 世界地圖版圖；地圖右側覆蓋半透明縱向牌堆資訊面板（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌與兩行式「操作選單」按鈕。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；參考卡常駐在手牌區右側、操作按鈕左側，疾病方塊與研究站剩餘在版圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「全球疫情快報」可看報紙版快報並點城市移動；玩家操作收在「操作選單」按鈕裡，點擊才展開。地圖操作（沙盤式）：<b>單指拖曳旋轉＋傾斜</b>視角（左右拖繞中心旋轉、上下拖調整俯仰），<b>雙指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放；輕點城市看詳情（與拖曳以移動距離區分），「全景」（斜視完整）／「俯視」（正俯完整）可快速回正方向，「跟隨／重置」也在地圖下方。地圖上偶爾會隨機出現小物件精靈——Q版小飛機沿航線飛、漂流木筏與追它的鯊魚鰭、岸邊海鷗、郵輪、沙漠沙塵暴、翼手龍、熱氣球、噴水鯨魚、企鵝群、駱駝商隊、極光、漂流瓶、雷雨烏雲與彩虹——純屬趣味，不影響遊戲，也不會擋住點擊。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
