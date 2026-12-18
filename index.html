@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.18-10";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */setTimeout(function(){if(!window.__gameReady){var r=document.getElementById("bootRescue");if(r)r.style.display="flex";}},15000);</script>
+<script>window.APP_VERSION="2026.12.18-11";document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("appVersion");if(e)e.textContent="版本 "+window.APP_VERSION;});/* 白屏救援：主程式未在 15 秒內就緒時顯示重試，不留白屏、不自動重載 */var __rescueTimer=setInterval(function(){var r=document.getElementById("bootRescue");if(window.__gameReady){if(r)r.style.display="none";clearInterval(__rescueTimer);}else if(r&&performance.now()>15000)r.style.display="flex";},500);</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -611,6 +611,7 @@ body{background:radial-gradient(120% 120% at 50% 40%,#10283f,#040b14 78%)}
   transform:translate(-50%,-50%) scale(var(--frameScale));transform-origin:center;
   box-shadow:0 24px 70px rgba(0,0,0,.75),0 0 0 1px #c9a22755;border-radius:6px}
 body.rotated #frame{transform:translate(-50%,-50%) rotate(90deg) scale(var(--frameScale))}
+body.rotated.rotated-ccw #frame{transform:translate(-50%,-50%) rotate(-90deg) scale(var(--frameScale))}
 #app{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;
   display:flex;flex-direction:column;overflow:hidden;padding:0}
 #app{transform:none}
@@ -1317,7 +1318,11 @@ body.real-landscape #rotateHint{display:none!important}
 (function(){
   var vw=window.innerWidth||956,vh=window.innerHeight||440;
   var rot=vw<vh&&vw<=900;
-  if(rot)document.body.classList.add("rotated");
+  var so=window.screen&&screen.orientation;
+  var ccw=!!(so&&(so.angle===270||so.type==="landscape-secondary"));
+  window.__rotDir=ccw?-1:1;
+  if(rot){document.body.classList.add("rotated");
+    document.body.classList.toggle("rotated-ccw",ccw);}
   var scale=Math.min((rot?vh:vw)/956,(rot?vw:vh)/440);
   document.documentElement.style.setProperty("--frameScale",scale);
   var f=document.getElementById("frame");
@@ -1439,7 +1444,7 @@ body.real-landscape #rotateHint{display:none!important}
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-10</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.18-11</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -1840,12 +1845,24 @@ function fitFrame(){
      視覺位置脫節（Muse iOS webview 間歇點不到按鈕的主因之一）。 */
   var vw=window.innerWidth||FRAME_W;
   var vh=window.innerHeight||FRAME_H;
+  /* 方向多訊號判斷：viewport 寬高為主，但 iOS Safari 旋轉瞬間 innerWidth
+     可能未更新、visualViewport 先變；screen.orientation 角度決定模擬橫屏
+     旋轉方向（橫擺另一側時 rotate(-90deg)，畫面才正、不是直擺/倒置）。 */
+  var vv0=window.visualViewport;
+  var mqLand=!!(window.matchMedia&&matchMedia("(orientation: landscape)").matches);
+  var so=window.screen&&screen.orientation;
+  var soType=so?so.type:"",soAngle=so?so.angle:0;
+  /* 是否旋轉只看 layout viewport 寬高（舞台座標系）；orientation 訊號
+     只決定旋轉方向與真橫屏標記，避免 viewport 未更新時舞台變小條。 */
   var rot=vw<vh&&vw<=900;
+  var ccw=(soAngle===270||soType==="landscape-secondary");
+  window.__rotDir=ccw?-1:1;
   document.body.classList.toggle("rotated",rot);
+  document.body.classList.toggle("rotated-ccw",rot&&ccw);
   /* 方向感知：真橫屏（viewport 寬>高）舞台不旋轉、直接填滿，系統鍵盤自然橫式；
      直屏才旋轉 90° 模擬橫屏。resize/orientationchange/visualViewport/watchdog
      都會走到這裡，轉向即時生效、不重載、不丟遊戲狀態。 */
-  document.body.classList.toggle("real-landscape",!rot&&vw>vh);
+  document.body.classList.toggle("real-landscape",!rot&&(vw>vh||mqLand));
   document.body.classList.toggle("sim-landscape",rot);
   var probe=$("safeProbe"),cs=probe?window.getComputedStyle(probe):null;
   var insT=cs?parseFloat(cs.paddingTop)||0:0,insR=cs?parseFloat(cs.paddingRight)||0:0,
@@ -1865,16 +1882,24 @@ fitFrame();
 var lastFitKey="";
 function fitFrameIfChanged(){
   var vv=window.visualViewport;
+  var so=window.screen&&screen.orientation;
   var key=window.innerWidth+"x"+window.innerHeight+"@"+
-    (vv?Math.round(vv.width)+"x"+Math.round(vv.height)+"/"+vv.scale.toFixed(2):"-");
+    (vv?Math.round(vv.width)+"x"+Math.round(vv.height)+"/"+vv.scale.toFixed(2):"-")+
+    "|"+(so?so.type+"/"+so.angle:"-")+"|"+
+    (window.matchMedia&&matchMedia("(orientation: landscape)").matches?"L":"P");
   if(key!==lastFitKey){lastFitKey=key;fitFrame();}
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);}
 window.addEventListener("resize",fitFrameIfChanged);
+function forceFit(){lastFitKey="";fitFrame();fitFrameIfChanged();}
 window.addEventListener("orientationchange",function(){
-  setTimeout(fitFrameIfChanged,60);setTimeout(fitFrameIfChanged,400);});
+  forceFit();setTimeout(forceFit,60);setTimeout(forceFit,400);setTimeout(forceFit,900);});
 if(window.screen&&screen.orientation&&screen.orientation.addEventListener){
   screen.orientation.addEventListener("change",function(){
-    setTimeout(fitFrameIfChanged,60);setTimeout(fitFrameIfChanged,400);});}
+    forceFit();setTimeout(forceFit,60);setTimeout(forceFit,400);});}
+if(window.matchMedia){
+  var __mq=matchMedia("(orientation: landscape)");
+  if(__mq.addEventListener)__mq.addEventListener("change",function(){
+    forceFit();setTimeout(forceFit,120);setTimeout(forceFit,500);});}
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize",fitFrameIfChanged);
   window.visualViewport.addEventListener("scroll",fitFrameIfChanged);}
@@ -3422,7 +3447,7 @@ function animatePawn(playerIdx,fromId,toId,fly){
 /* 指標輸入（沙盤式）：單指旋轉傾斜 / 雙指平移縮放 / 輕點城市 */
 function isRotated(){return document.body.classList.contains("rotated");}
 /* 模擬橫屏時把視窗座標增量換算成舞台座標增量（旋轉 90° 順時針） */
-function remapDelta(dx,dy){var sc=frameScale();dx/=sc;dy/=sc;return isRotated()?{x:dy,y:-dx}:{x:dx,y:dy};}
+function remapDelta(dx,dy){var sc=frameScale();dx/=sc;dy/=sc;if(!isRotated())return{x:dx,y:dy};return window.__rotDir<0?{x:-dy,y:dx}:{x:dy,y:-dx};}
 /* 傾斜上下限：.14≈近正俯視、1.32≈斜視（相機仍在地平線上，不翻面） */
 var POL_MIN=.14,POL_MAX=1.32;
 function orbitCamera(dx,dy){
@@ -3505,7 +3530,8 @@ function pickCity(e){
     /* 旋轉後 getBoundingClientRect 為軸對齊外框（寬高互換），換算回舞台座標 */
     var cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
     lw=rect.height;lh=rect.width;
-    px=(e.clientY-cy)+lw/2;py=-(e.clientX-cx)+lh/2;
+    if(window.__rotDir<0){px=-(e.clientY-cy)+lw/2;py=(e.clientX-cx)+lh/2;}
+    else{px=(e.clientY-cy)+lw/2;py=-(e.clientX-cx)+lh/2;}
   }else{lw=rect.width;lh=rect.height;px=e.clientX-rect.left;py=e.clientY-rect.top;}
   var nx=(px/lw)*2-1,ny=-(py/lh)*2+1;
   raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
@@ -3576,13 +3602,13 @@ function flyCardFx(art,fromEl){
       Math.max(4,Math.min(y,innerHeight-94))];}
     var p0=clampPos(r.left+r.width/2-32,r.top+r.height/2-45);
     d.style.left=p0[0]+"px";d.style.top=p0[1]+"px";
-    if(isRotated())d.style.transform="rotate(90deg)";
+    if(isRotated())d.style.transform="rotate("+(window.__rotDir<0?-90:90)+"deg)";
     document.body.appendChild(d);
     requestAnimationFrame(function(){
       if(isRotated()){/* 舞台底部在視窗左側 */
         var p1=clampPos(26,innerHeight/2-45);
         d.style.left=p1[0]+"px";d.style.top=p1[1]+"px";
-        d.style.transform="rotate(86deg) scale(1.15)";}
+        d.style.transform="rotate("+(window.__rotDir<0?-86:86)+"deg) scale(1.15)";}
       else{var p2=clampPos(innerWidth/2-32,innerHeight-210);
         d.style.left=p2[0]+"px";d.style.top=p2[1]+"px";
         d.style.transform="rotate(-4deg) scale(1.15)";}});
@@ -7568,6 +7594,7 @@ function bindMap2dPointer(){
     if(isRotated()){
       var cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
       var lw=rect.height,lh=rect.width;
+      if(window.__rotDir<0)return {x:(-(e.clientY-cy)+lw/2)/frameScale(),y:((e.clientX-cx)+lh/2)/frameScale()};
       return {x:((e.clientY-cy)+lw/2)/frameScale(),y:(-(e.clientX-cx)+lh/2)/frameScale()};}
     return {x:(e.clientX-rect.left)/frameScale(),y:(e.clientY-rect.top)/frameScale()};}
   el.addEventListener("contextmenu",function(e){e.preventDefault();});
@@ -7687,6 +7714,47 @@ window.__gameReady=true;
     if(b&&b._directTapAt&&Date.now()-b._directTapAt<700&&
        !(b._tapDownAt&&b._tapDownAt>b._directTapAt)){
       e.preventDefault();e.stopPropagation();}
+  },true);
+})();
+/* 起始頁座標式點按備援：iOS 旋轉舞台 hit-testing 偏移時，原生 target
+   不是按鈕、click 不產生，整頁按鈕看似點不到。改以觸控座標反算舞台
+   本地座標，落在按鈕版面範圍內就觸發，不依賴原生 hit-testing。 */
+(function(){
+  var down=null;
+  function localPoint(e){
+    var f=document.getElementById("frame");if(!f)return null;
+    var cx=parseFloat(f.style.left)||window.innerWidth/2;
+    var cy=parseFloat(f.style.top)||window.innerHeight/2;
+    var sc=frameScale()||1,dx=(e.clientX-cx)/sc,dy=(e.clientY-cy)/sc;
+    if(document.body.classList.contains("rotated"))
+      return window.__rotDir<0?{x:478-dy,y:220+dx}:{x:478+dy,y:220-dx};
+    return {x:478+dx,y:220+dy};}
+  function localRect(el){
+    var x=0,y=0,n=el;
+    while(n&&n.id!=="frame"){x+=n.offsetLeft||0;y+=n.offsetTop||0;
+      n=n.offsetParent;if(n&&n.id!=="frame"){x-=n.scrollLeft||0;y-=n.scrollTop||0;}}
+    return {x:x,y:y,w:el.offsetWidth,h:el.offsetHeight};}
+  document.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse")return;
+    down={x:e.clientX,y:e.clientY,t:Date.now()};
+  },true);
+  document.addEventListener("pointerup",function(e){
+    if(e.pointerType==="mouse"||!down)return;
+    var d=down;down=null;
+    if(Date.now()-d.t>900)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>18)return;
+    var setup=document.getElementById("setup");
+    if(!setup||!setup.classList.contains("open"))return;
+    /* 原生 target 已是按鈕時交給直接點按邏輯，避免重複 */
+    if(e.target&&e.target.closest&&e.target.closest("#setup button"))return;
+    var pt=localPoint(e);if(!pt)return;
+    var btns=setup.querySelectorAll("button");
+    for(var i=0;i<btns.length;i++){var b=btns[i];
+      if(b.disabled||!b.offsetParent)continue;
+      var r=localRect(b);
+      if(pt.x>=r.x-4&&pt.x<=r.x+r.w+4&&pt.y>=r.y-4&&pt.y<=r.y+r.h+4){
+        if(b._directTapAt&&Date.now()-b._directTapAt<700)return;
+        b._directTapAt=Date.now();b.click();return;}}
   },true);
 })();
 if(window.__earlyTaps&&window.__earlyTaps.length){
