@@ -374,6 +374,13 @@ body{position:fixed;inset:0}
 .netNote{font-size:12.5px;color:#9db0c0;line-height:1.6;margin:6px 0 0}
 #lobbySheet{max-width:min(860px,100%)}
 .lobbyHead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.roomCodeBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;
+  background:#0e2c2e;border:2px solid #35c2c6;border-radius:14px;padding:7px 14px}
+.roomCodeBar .rcLabel{font-size:13px;font-weight:900;color:#9fe8e4;letter-spacing:2px}
+.roomCodeBar #lobbyRoomCode{font-size:32px;line-height:1;font-weight:900;letter-spacing:7px;color:#fff;
+  font-variant-numeric:tabular-nums;text-shadow:0 0 14px #35c2c688}
+.roomCodeBar .rcHint{font-size:12px;color:#bfe9e6;font-weight:700}
+#btnRoomBar{font-weight:900;letter-spacing:1px}
 .lobbyGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px 20px}
 
 .lobbyPlayer{display:flex;align-items:center;gap:9px;background:#12283f;border:1.5px solid #2b4a68;
@@ -1120,6 +1127,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
       <button type="button" class="voiceMuteBtn" style="display:none">🔇 靜音</button>
       <button type="button" class="voiceDeafBtn" style="display:none">🎧 聽筒開</button>
       <button type="button" class="voiceLeaveBtn" style="display:none">離開語音</button>
+      <button type="button" id="btnRoomBar" style="display:none" title="點按複製團號">團號 ------ 📋</button>
       <button type="button" id="btnInviteBar" style="display:none">✉ 邀請</button>
       <span class="vdots" id="voiceDots"></span>
     </div>
@@ -1229,6 +1237,12 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <h2 style="margin:0">等待大廳</h2>
     <button type="button" class="tbtn" id="btnInvite" style="display:none">✉ 邀請朋友加入</button>
     <span class="pill" id="lobbyConnState">連線中…</span>
+  </div>
+  <div class="roomCodeBar" id="lobbyRoomBar">
+    <span class="rcLabel">團號</span>
+    <b id="lobbyRoomCode">------</b>
+    <button type="button" class="tbtn" id="btnCopyRoom">📋 複製團號</button>
+    <span class="rcHint">朋友選「加入既有團」輸入團號即可加入</span>
   </div>
   <p class="netNote" id="lobbySummary"></p>
   <div class="lobbyGrid">
@@ -5219,8 +5233,16 @@ function setNetStatus(text){
   if(!isNet()){pill.style.display="none";return;}
   pill.style.display="inline-block";pill.textContent=text;
   $("lobbyConnState").textContent=text;}
+function renderRoomCode(){
+  var code=(isNet()&&NET.room)?NET.room:"";
+  var el=$("lobbyRoomCode");if(el)el.textContent=code||"------";
+  var bar=$("lobbyRoomBar");if(bar)bar.style.display=code?"flex":"none";
+  var rb=$("btnRoomBar");
+  if(rb){rb.style.display=code?"":"none";
+    rb.textContent=code?("團號 "+code+" 📋"):"";}}
 function updateNetChrome(){
   var on=isNet();
+  renderRoomCode();
   $("chatFab").style.display=on?"block":"none";
   $("voiceBar").style.display=on?"flex":"none";
   $("btnInviteBar").style.display=(on&&NET.mode==="host")?"":"none";
@@ -5528,6 +5550,7 @@ function broadcastLobby(){
   renderLobby();updateNetChrome();}
 function renderLobby(){
   if(!isNet())return;
+  renderRoomCode();
   var inviteBtn=$("btnInvite");
   inviteBtn.style.display=NET.mode==="host"?"":"none";
   var waitingInv=(NET.pendingInvites||[]).filter(function(i){
@@ -5538,7 +5561,7 @@ function renderLobby(){
   $("lobbySummary").textContent="設定："+NET.cfg.players+" 人團 · "+DIFF_NAMES[NET.cfg.diff]+" · "+
     (NET.cfg.roleMode==="pick"?"角色自選（不可重複）":"角色隨機分配")+
     " · 已加入 "+connected+" / "+NET.cfg.players+" 人"+
-    (NET.mode==="host"?"。按「邀請朋友」產生邀請代碼傳給朋友交換連線；人數到齊即可開始，也可至少 2 人先開始。":
+    (NET.mode==="host"?"。把上方團號傳給朋友輸入即可加入（邀請代碼為備援）；人數到齊即可開始，也可至少 2 人先開始。":
       (NET.pendingCount?"。主揪已發出 "+NET.pendingCount+" 組邀請，等待其他朋友加入。":"。"));
   var box=$("lobbyPlayers");box.innerHTML="";
   NET.lobbyPlayers.forEach(function(p,i){
@@ -6500,6 +6523,9 @@ function initNetUI(){
     b.addEventListener("click",function(){setUiMode(b.dataset.mode);sfx("card");});});
   $("btnInvite").addEventListener("click",function(){openInviteSheet();});
   $("btnInviteBar").addEventListener("click",function(){openInviteSheet();});
+  function copyRoom(){if(NET.room)copyText(NET.room,"團號 "+NET.room+" 已複製，傳給朋友加入吧。");}
+  $("btnCopyRoom").addEventListener("click",copyRoom);
+  $("btnRoomBar").addEventListener("click",copyRoom);
   $("btnGenInvite").addEventListener("click",function(){generateInvite();});
   $("btnApplyReply").addEventListener("click",function(){
     applyReplyCodes($("replyInput").value);});
