@@ -1081,6 +1081,16 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 .vkbKey.on{background:#35c2c6;color:#06222b}
 .nickHint{display:none;font-size:12px;color:#9fe8e4;font-weight:700;margin-top:4px;line-height:1.5}
 body.rotated .nickHint{display:block}
+/* ===== 方向感知：真橫屏 / 模擬橫屏 =====
+   body.real-landscape＝裝置已真橫屏（viewport 寬>高），舞台不旋轉、系統鍵盤自然橫式；
+   body.rotated（sim-landscape）＝直拿模擬橫屏，中文輸入提示橫拿。 */
+.chatHint{display:none;font-size:12px;color:#9fe8e4;font-weight:700;line-height:1.5;
+  padding:6px 10px 0}
+body.rotated .chatHint{display:block}
+#lobbySheet .chatHint{padding:2px 0 0}
+.btnFullscreen{white-space:nowrap}
+#camBar .btnFullscreen{padding:4px 10px}
+body.real-landscape #rotateHint{display:none!important}
 </style>
 </head>
 <body>
@@ -1147,7 +1157,7 @@ body.rotated .nickHint{display:block}
   <div id="mainRow">
   <div id="stage">
     <div id="gl" aria-label="3D 世界地圖版圖：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，滑鼠拖曳旋轉傾斜、右鍵或 Shift 拖曳平移、滾輪縮放，輕點城市查看"></div>
-    <div id="rotateHint">📱 橫著拿手機，畫面更大</div>
+    <div id="rotateHint">📱 關閉方向鎖定後橫拿手機，畫面與鍵盤會一起變橫式</div>
     <div id="supplyMini" aria-label="供應剩餘"></div>
     <div id="voiceBar" role="group" aria-label="語音頻道">
       <button type="button" class="voiceJoinBtn">🎙 加入語音</button>
@@ -1161,6 +1171,7 @@ body.rotated .nickHint{display:block}
     <button type="button" id="chatFab" aria-label="開啟文字聊天">💬<span class="unread" id="chatUnread"></span></button>
     <div id="chatPanel" aria-label="文字聊天室">
       <div class="chatHead">💬 團內聊天<button type="button" id="chatClose">收起</button></div>
+      <div class="chatHint">📱 目前直拿，系統鍵盤是直式；關閉手機方向鎖定後橫拿，畫面與鍵盤會自動變橫式（中文輸入不受影響）</div>
       <div class="chatList" id="chatList"></div>
       <form class="chatInputRow" id="chatForm">
         <input id="chatInput" type="text" maxlength="300" placeholder="輸入訊息…" autocomplete="off" aria-label="聊天訊息">
@@ -1170,7 +1181,7 @@ body.rotated .nickHint{display:block}
     <div id="cityTip"></div>
     <div id="targetBar"><div class="tt"><span id="targetTitle"></span><button id="targetCancel">取消</button></div><div id="targetChips"></div></div>
     <div id="camBar" role="group" aria-label="地圖操作：單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，輕點城市查看；全景與俯視可快速回正">
-      <button data-cam="pan" class="on" title="斜視完整地圖並回正方向">全景</button><button data-cam="top" title="正俯完整地圖並回正方向">俯視</button><button data-cam="follow">跟隨</button><button data-cam="reset" title="重置視角回全景">⟲ 重置</button>
+      <button data-cam="pan" class="on" title="斜視完整地圖並回正方向">全景</button><button data-cam="top" title="正俯完整地圖並回正方向">俯視</button><button data-cam="follow">跟隨</button><button data-cam="reset" title="重置視角回全景">⟲ 重置</button><button type="button" class="btnFullscreen" title="全螢幕並鎖定橫屏">⛶ 橫屏</button>
     </div>
     <aside id="deckOverlay" aria-label="牌堆資訊">
       <div id="deckRow">
@@ -1239,7 +1250,7 @@ body.rotated .nickHint{display:block}
     </div>
   </div>
   <div class="rolePick" id="rolePick" style="display:none"></div>
-  <div class="closeRow"><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
+  <div class="closeRow"><button type="button" class="ghostbtn btnFullscreen" title="全螢幕並鎖定橫屏（Android 支援；iPhone 請關閉方向鎖定後橫拿）">⛶ 全螢幕橫屏</button><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
 </div></div>
 
 
@@ -1289,6 +1300,7 @@ body.rotated .nickHint{display:block}
       <div class="roleGrid" id="lobbyRoles"></div>
       <p class="netNote" id="lobbyRoleNote"></p>
       <h3>團內聊天</h3>
+      <div class="chatHint">📱 目前直拿，系統鍵盤是直式；關閉手機方向鎖定後橫拿，畫面與鍵盤會自動變橫式（中文輸入不受影響）</div>
       <div class="chatList" id="lobbyChatList"></div>
       <form class="chatInputRow" id="lobbyChatForm" style="border-top:none;padding:6px 0 0">
         <input id="lobbyChatInput" type="text" maxlength="300" placeholder="輸入訊息…" autocomplete="off" aria-label="大廳聊天訊息">
@@ -1593,6 +1605,11 @@ function fitFrame(){
   var vh=window.innerHeight||FRAME_H;
   var rot=vw<vh&&vw<=900;
   document.body.classList.toggle("rotated",rot);
+  /* 方向感知：真橫屏（viewport 寬>高）舞台不旋轉、直接填滿，系統鍵盤自然橫式；
+     直屏才旋轉 90° 模擬橫屏。resize/orientationchange/visualViewport/watchdog
+     都會走到這裡，轉向即時生效、不重載、不丟遊戲狀態。 */
+  document.body.classList.toggle("real-landscape",!rot&&vw>vh);
+  document.body.classList.toggle("sim-landscape",rot);
   var probe=$("safeProbe"),cs=probe?window.getComputedStyle(probe):null;
   var insT=cs?parseFloat(cs.paddingTop)||0:0,insR=cs?parseFloat(cs.paddingRight)||0:0,
       insB=cs?parseFloat(cs.paddingBottom)||0:0,insL=cs?parseFloat(cs.paddingLeft)||0:0;
@@ -1618,6 +1635,9 @@ function fitFrameIfChanged(){
 window.addEventListener("resize",fitFrameIfChanged);
 window.addEventListener("orientationchange",function(){
   setTimeout(fitFrameIfChanged,60);setTimeout(fitFrameIfChanged,400);});
+if(window.screen&&screen.orientation&&screen.orientation.addEventListener){
+  screen.orientation.addEventListener("change",function(){
+    setTimeout(fitFrameIfChanged,60);setTimeout(fitFrameIfChanged,400);});}
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize",fitFrameIfChanged);
   window.visualViewport.addEventListener("scroll",fitFrameIfChanged);}
@@ -6796,6 +6816,76 @@ if(window.__earlyTaps&&window.__earlyTaps.length){
     state:function(){return{open:wrap.classList.contains("open"),buf:buf,mode:mode};},
     type:typeChar,back:function(){buf=buf.slice(0,-1);render();}};
 })();
+
+/* ===== 全螢幕＋方向鎖定 =====
+   Android Chrome：requestFullscreen 後 screen.orientation.lock('landscape')
+   可真的把裝置鎖成橫屏，系統鍵盤跟著橫式。
+   iOS Safari（iPhone）：不支援網頁全螢幕與方向鎖定，優雅降級——
+   提示關閉控制中心方向鎖定後橫拿，瀏覽器 viewport 會自己轉成橫式，
+   fitFrame 偵測到真橫屏就取消舞台旋轉。失敗一律不報錯打擾。 */
+(function(){
+  function isFs(){return !!(document.fullscreenElement||
+    document.webkitFullscreenElement);}
+  function syncLabels(){
+    document.querySelectorAll(".btnFullscreen").forEach(function(b){
+      var inSetup=b.classList.contains("ghostbtn");
+      b.textContent=isFs()?(inSetup?"⛶ 離開全螢幕":"⛶ 還原")
+                           :(inSetup?"⛶ 全螢幕橫屏":"⛶ 橫屏");});}
+  function hintIos(){
+    if(typeof toast==="function")
+      toast("iPhone Safari 不支援網頁全螢幕／方向鎖定。請關閉控制中心的「方向鎖定」後橫拿手機，畫面與鍵盤會自動變橫式。");}
+  function lockLandscape(){
+    try{
+      if(window.screen&&screen.orientation&&screen.orientation.lock){
+        var r=screen.orientation.lock("landscape");
+        if(r&&r.catch)r.catch(function(){});
+        return true;}
+    }catch(e){}
+    return false;}
+  function toggle(){
+    if(isFs()){
+      try{if(screen.orientation&&screen.orientation.unlock)
+        screen.orientation.unlock();}catch(e){}
+      var ex=document.exitFullscreen||document.webkitExitFullscreen;
+      if(ex){try{var p=ex.call(document);if(p&&p.catch)p.catch(function(){});}
+        catch(e){}}
+      return;}
+    var el=document.documentElement;
+    var req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!req){hintIos();return;}
+    var done=false;
+    function after(){if(done)return;done=true;
+      if(!lockLandscape()&&typeof toast==="function")
+        toast("已全螢幕。此瀏覽器不支援鎖定方向，請關閉手機方向鎖定後橫拿。");
+      setTimeout(fitFrameIfChanged,120);}
+    try{
+      var p=req.call(el,{navigationUI:"hide"});
+      if(p&&p.then)p.then(after,function(){
+        try{var p2=req.call(el);
+          if(p2&&p2.then)p2.then(after,hintIos);else after();}
+        catch(e){hintIos();}});
+      else setTimeout(after,250);
+    }catch(e){
+      try{var p3=req.call(el);
+        if(p3&&p3.then)p3.then(after,hintIos);else setTimeout(after,250);}
+      catch(e2){hintIos();}}}
+  document.querySelectorAll(".btnFullscreen").forEach(function(b){
+    b.addEventListener("click",toggle);});
+  document.addEventListener("fullscreenchange",function(){
+    syncLabels();setTimeout(fitFrameIfChanged,120);});
+  document.addEventListener("webkitfullscreenchange",function(){
+    syncLabels();setTimeout(fitFrameIfChanged,120);});
+  syncLabels();
+  window.__orient={
+    state:function(){return{
+      rotated:document.body.classList.contains("rotated"),
+      realLandscape:document.body.classList.contains("real-landscape"),
+      simLandscape:document.body.classList.contains("sim-landscape"),
+      fullscreen:isFs(),
+      vw:window.innerWidth,vh:window.innerHeight};},
+    toggleFullscreen:toggle,lockLandscape:lockLandscape};
+})();
 </script>
+
 </body>
 </html>
