@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-2";
+<script>window.APP_VERSION="2026.12.19-3";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -39,6 +39,8 @@ window.__errLogAdd=function(msg,stack){
 };
 window.addEventListener("error",function(e){
  var msg=e.message||(e.target&&e.target.src?"資源載入失敗: "+e.target.src:e.type);
+ if(e.filename)msg+=" @ "+e.filename+":"+(e.lineno||0)+":"+(e.colno||0);
+ if(msg==="Script error.")msg+="（跨來源腳本錯誤，瀏覽器遮蔽詳情；外部腳本已加 crossorigin，之後應可取得詳情）";
  window.__errLogAdd(msg,e.error&&e.error.stack);
 },true);
 window.addEventListener("unhandledrejection",function(e){
@@ -147,7 +149,7 @@ window.__ensureTHREE=function(){
     var i=0;
     (function attempt(){
       if(i>=urls.length){__threePromise=null;resolve(false);return;}
-      var sc=document.createElement("script");sc.src=urls[i++];sc.async=true;
+      var sc=document.createElement("script");sc.src=urls[i++];sc.async=true;if(/^https?:/.test(sc.src))sc.crossOrigin="anonymous";
       var done=false;
       var timer=setTimeout(function(){if(!done){done=true;sc.remove();attempt();}},15000);
       sc.onload=function(){if(done)return;done=true;clearTimeout(timer);
@@ -1543,7 +1545,7 @@ setInterval(upd,600);upd();
 
 <!-- setup -->
 <div class="overlay open" id="setup"><div class="sheet" id="setupSheet">
-  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-2</span></h2>
+  <h2>瘟疫危機電子遊戲 <span id="appVersion" style="font-size:11px;font-weight:700;opacity:.65;vertical-align:middle">版本 2026.12.19-3</span></h2>
   <p id="setupIntro">四種疾病正在全球蔓延。你們是疾病管制團隊，公開手牌合作：研發全部 <b>4 種解藥</b>獲勝；爆發 8 次、任一色方塊用完、或玩家牌堆抽完則失敗。可單機同裝置輪流玩，或開團取得團號，讓朋友輸入團號連線合作（附語音與文字聊天）。</p>
   <div id="modeTabs" role="tablist" aria-label="遊戲模式">
     <button type="button" data-mode="solo" class="on">🖥 單機遊戲<small>同一台裝置輪流操作</small></button>
@@ -2404,6 +2406,7 @@ function initGL(){
   ROLES.forEach(function(r){try{pawnSpriteTex(r);}catch(e){}}); /* 預載 7 職業精靈圖，棋子出現不閃爍 */
   AMBIENT.forEach(function(d){try{ambientTex(d.id);}catch(e){}}); /* 預載環境小物件精靈 */
   scene=new THREE.Scene();scene.fog=new THREE.Fog(0x04101f,200,360);
+  raycaster=new THREE.Raycaster(); /* THREE 延遲載入：解析期建立會是 null，必須在此補建 */
   camera=new THREE.PerspectiveCamera(46,1,.1,600);
   /* 群組提前建立：initGL 中途失敗（iOS WebGL/記憶體）時 cubeGroup 等仍存在，
      refreshCubes 等存取 .children 不再爆 undefined */
@@ -2785,7 +2788,7 @@ function mapViewRect(){
    並把版圖投影外框中心對齊可視地圖區中心（左右欄/牌堆面板之間）。 */
 var FIT_POINTS=[[-89,-37],[89,-37],[-89,37],[89,37],[0,-37],[0,37],[-89,0],[89,0]];
 function fitDistance(){
-  if(!camera)return;
+  if(!camera||!window.THREE)return;
   var vr=mapViewRect(),sw=($("gl").clientWidth)||956,sh=($("gl").clientHeight)||249;
   var minX=2*(vr.x0+8)/sw-1,maxX=2*(vr.x1-8)/sw-1; /* 邊緣城市標籤留白 */
   var boardPts=FIT_POINTS.map(function(q){return new THREE.Vector3(q[0],0,q[1]);});
@@ -3623,6 +3626,7 @@ function bindPointer(){
   el.addEventListener("contextmenu",function(e){e.preventDefault();});
   function ptrCount(){return Object.keys(pointers).length;}
   el.addEventListener("pointerdown",function(e){
+    if(MAP2D.on)return;
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     pointers[e.pointerId]={x:e.clientX,y:e.clientY,btn:e.button,shift:!!e.shiftKey};
     if(ptrCount()===1){downAt={x:e.clientX,y:e.clientY,t:Date.now()};maxPtr=1;dragging=false;}
@@ -3635,6 +3639,7 @@ function bindPointer(){
     else{lastPinch=0;lastMid=null;}
     el.classList.add("dragging");});
   el.addEventListener("pointermove",function(e){
+    if(MAP2D.on)return;
     var prev=pointers[e.pointerId];if(!prev)return;
     var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY,btn:prev.btn,shift:prev.shift};
@@ -3669,10 +3674,12 @@ function bindPointer(){
     if(!ptrCount()){el.classList.remove("dragging");downAt=null;dragging=false;}
     if(wasTap)pickCity(e);}
   el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
-  el.addEventListener("wheel",function(e){e.preventDefault();
+  el.addEventListener("wheel",function(e){if(MAP2D.on)return;e.preventDefault();
     zoomCamera(e.ctrlKey?Math.exp(e.deltaY*.01):(e.deltaY>0?1.1:.9));},{passive:false});
 }
 function pickCity(e){
+  if(MAP2D.on||!glReady||!renderer||!camera||!window.THREE)return;
+  if(!raycaster)raycaster=new THREE.Raycaster();
   var rect=renderer.domElement.getBoundingClientRect();
   var px,py,lw,lh;
   if(isRotated()){
@@ -3684,7 +3691,7 @@ function pickCity(e){
   }else{lw=rect.width;lh=rect.height;px=e.clientX-rect.left;py=e.clientY-rect.top;}
   var nx=(px/lw)*2-1,ny=-(py/lh)*2+1;
   raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
-  var meshes=[];CITYLIST.forEach(function(c){meshes.push(cityMeshes[c.id].hit,cityMeshes[c.id].disc);});
+  var meshes=[];CITYLIST.forEach(function(c){var cm=cityMeshes[c.id];if(cm&&cm.hit&&cm.disc)meshes.push(cm.hit,cm.disc);});
   var hits=raycaster.intersectObjects(meshes);
   /* 容錯：找投影距離最近的城市 */
   var best=null,bestD=44*frameScale();
@@ -6998,6 +7005,7 @@ function loadMqttLib(){
     function tryNext(){
       if(i>=urls.length){reject(new Error("信令程式載入失敗"));return;}
       var sc=document.createElement("script");
+      sc.crossOrigin="anonymous";
       sc.src=urls[i++];
       sc.onload=function(){window.mqtt?resolve():tryNext();};
       sc.onerror=tryNext;
@@ -7772,6 +7780,7 @@ function bindMap2dPointer(){
     return {x:(e.clientX-rect.left)/frameScale(),y:(e.clientY-rect.top)/frameScale()};}
   el.addEventListener("contextmenu",function(e){e.preventDefault();});
   el.addEventListener("pointerdown",function(e){
+    if(MAP2D.on)return;
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     if(ptrCount()===1){downAt={x:e.clientX,y:e.clientY,t:Date.now()};maxPtr=1;dragging=false;}
@@ -7781,6 +7790,7 @@ function bindMap2dPointer(){
       lastMid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};}
     else{lastPinch=0;lastMid=null;}});
   el.addEventListener("pointermove",function(e){
+    if(MAP2D.on)return;
     var prev=pointers[e.pointerId];if(!prev)return;
     var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -7822,7 +7832,7 @@ function bindMap2dPointer(){
       if(best)map2dCityClicked(best);
       else hideMap2dConfirm();}}
   el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
-  el.addEventListener("wheel",function(e){e.preventDefault();
+  el.addEventListener("wheel",function(e){if(MAP2D.on)return;e.preventDefault();
     var sp=stagePos(e);
     map2dZoomAt(sp.x,sp.y,e.ctrlKey?Math.exp(-e.deltaY*.01):(e.deltaY>0?.9:1.1));},
     {passive:false});}
