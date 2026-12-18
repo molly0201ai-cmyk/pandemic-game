@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.18-6";</script>
+<script>window.APP_VERSION="2026.12.18-7";</script>
 <script>
 /* ===== GitHub Pages branch 部署：圖片以 base64 文字檔存於 assets-b64/，
    執行期 fetch 解碼成 blob URL（免 workflow 解碼步驟）。
@@ -46,11 +46,16 @@ function decode(b64){
 function pump(){
   while(running<MAXC&&queue.length){
     var bi=0;for(var qi=1;qi<queue.length;qi++)if(queue[qi].pri>queue[bi].pri)bi=qi;var job=queue.splice(bi,1)[0];running++;
-    fetch("assets-b64/"+job.name+".b64").then(function(r){
-      if(!r.ok)throw new Error(r.status);return r.text();})
-    .then(function(t){return decode(t);}).then(function(u){job.resolve(u);})
-    .catch(function(e){delete cache[job.name];job.reject(e);})
-    .then(function(){running--;pump();});}}
+    /* 優先直接載入 workflow 解碼出的圖片檔；若部署尚未切換完成（404）自動退回 base64，確保不破圖 */
+    var direct="assets/"+job.name,probe=new Image();
+    probe.onload=function(){job.resolve(direct);running--;pump();};
+    probe.onerror=function(){
+      fetch("assets-b64/"+job.name+".b64").then(function(r){
+        if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(t){return decode(t);}).then(function(u){job.resolve(u);})
+      .catch(function(e){delete cache[job.name];job.reject(e);})
+      .then(function(){running--;pump();});};
+    probe.src=direct;}}
 function artLoad(name,low){
   if(!cache[name])cache[name]=new Promise(function(res,rej){
     queue.push({name:name,pri:low?0:(/^(start-bg|map2d|advisor-)/.test(name)?2:1),resolve:res,reject:rej});pump();});

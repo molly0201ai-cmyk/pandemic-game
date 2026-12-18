@@ -1,6 +1,6 @@
 /* 瘟疫危機：圖片與靜態資源快取，第二次開啟即時載入。
    index/version.json 走 network-first 確保拿到新版；assets-b64 與 three 走 cache-first。 */
-var CACHE="pandemic-v2026.12.18-6";
+var CACHE="pandemic-v2026.12.18-7";
 self.addEventListener("install",function(e){self.skipWaiting();});
 self.addEventListener("activate",function(e){
   e.waitUntil(caches.keys().then(function(keys){
