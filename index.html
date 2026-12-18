@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-7";
+<script>window.APP_VERSION="2026.12.19-8";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded",function(){
     var el=document.getElementById("setup");
     if(el)el.style.backgroundImage="linear-gradient(180deg,rgba(4,10,18,.34),rgba(4,10,18,.58)),url("+url+")";
   }).catch(function(){});
-  preload(["map2d-watercolor.webp","advisor-owl.webp","sample-back-player.webp","sample-back-infection.webp"],0);
+  preload(["map2d-watercolor.webp","advisor-center.webp","sample-back-player.webp","sample-back-infection.webp"],0);
   /* 不再背景預載全部卡圖：144 張解碼會壓垮 iOS 記憶體造成重載白屏；改按需載入。 */
 });
 /* 止血版：停用 Service Worker。舊 SW 在 iOS 主畫面 webclip 可能造成
@@ -1409,16 +1409,16 @@ document.addEventListener("touchend",function(e){
       <span class="nfIcon" aria-hidden="true">📰</span><span class="nfTitle">疫情快報</span>
     </button>
     <div id="advisor">
-      <button type="button" id="advisorBtn" aria-label="AI 參謀：聽我建議">
-        <img src="assets/advisor-owl.webp" alt="貓頭鷹防疫參謀">
-        <span class="advLabel">聽我建議</span>
+      <button type="button" id="advisorBtn" aria-label="防疫中心：聽取通訊員建議">
+        <img src="assets/advisor-center.webp" alt="防疫中心女性通訊員">
+        <span class="advLabel">防疫中心</span>
       </button>
     </div>
-    <button type="button" id="advisorOff">🦉 參謀</button>
-    <div id="advisorPanel" role="dialog" aria-label="AI 參謀建議">
-      <div class="advHead"><img src="assets/advisor-owl.webp" alt="">
-        <div><b>防疫參謀</b><span>依局勢研析，給你 1–3 個可行操作</span></div>
-        <button type="button" id="advisorToggle" title="關閉參謀">關閉</button>
+    <button type="button" id="advisorOff">📡 防疫中心</button>
+    <div id="advisorPanel" role="dialog" aria-label="防疫中心建議">
+      <div class="advHead"><img src="assets/advisor-center.webp" alt="">
+        <div><b>防疫中心</b><span>通訊員依局勢研析，給你 1–3 個可行操作</span></div>
+        <button type="button" id="advisorToggle" title="關閉防疫中心">關閉</button>
       </div>
       <div id="advisorBody"></div>
     </div>
@@ -3484,7 +3484,7 @@ async function executeAiPlan(playerIdx,steps){
     if(G.over)return true;
     if(st.k==="end"){await endActionPhase();return true;}
     if(G.actions<=0)return si>0;
-    toast("🦉 參謀演示："+advStepText(st));
+    toast("📡 防疫中心演示："+advStepText(st));
     if(st.k==="move"){
       var ok=await executeNewsMove(playerIdx,st.city,st.method,null);
       if(!ok)return si>0;}
@@ -3493,7 +3493,7 @@ async function executeAiPlan(playerIdx,steps){
       var n=(p.role.id==="medic"||G.cures[st.color]>=1)?G.cubes[here][st.color]:1;
       G.cubes[here][st.color]-=n;G.supply[st.color]+=n;G.stats.treated+=n;spendAction();
       logMsg("💊 "+playerLabel(playerIdx)+"在"+CITIES[here].zh+"治療"+COLORS[st.color].zh+
-        "疾病，移除 "+n+" 個方塊（參謀建議）。");
+        "疾病，移除 "+n+" 個方塊（防疫中心建議）。");
       sfx("treat");particlesAt(here,COLORS[st.color].hex,52,9,11);
       shockwave(here,COLORS[st.color].hex,6);
       checkEradication(st.color);renderAll();await sleep(650);}
@@ -3516,7 +3516,7 @@ async function executeAiPlan(playerIdx,steps){
       from.hand.splice(from.hand.indexOf(card),1);to.hand.push(card);
       spendAction();sfx("card");
       logMsg("🤝 "+playerLabel(st.from)+" 把「"+CITIES[card.city].zh+"」卡交給 "+
-        playerLabel(st.to)+"（參謀建議）。");
+        playerLabel(st.to)+"（防疫中心建議）。");
       particlesAt(here,0xf0d27a,36,7,9);renderAll();await sleep(550);
       if(to.hand.length>7)await enforceHandLimitFor(st.to);}
     else return si>0;
@@ -3561,9 +3561,9 @@ function advisorConfirm(sug){
     $("advisorPanel").classList.remove("open");
     if(NET.mode==="guest"){
       netSendToHost({t:"intent",kind:"aiPlan",steps:sug.steps});
-      toast("已送出參謀操作，等待主揪驗證演示…");return;}
+      toast("已送出防疫中心操作，等待主揪驗證演示…");return;}
     executeAiPlan(G.current,sug.steps).then(function(ok){
-      if(!ok)toast("局勢已變，這個建議無法完整執行，請再點參謀看新建議。");});});
+      if(!ok)toast("局勢已變，這個建議無法完整執行，請再點防疫中心看新建議。");});});
   body.appendChild(box);
   box.scrollIntoView({block:"nearest",behavior:REDUCED?"auto":"smooth"});}
 $("advisorBtn").addEventListener("click",function(){
@@ -3575,7 +3575,7 @@ $("advisorToggle").addEventListener("click",function(){
   $("advisorPanel").classList.remove("open");
   $("advisor").style.display="none";
   $("advisorOff").style.display="block";
-  toast("參謀已關閉，點左側「🦉 參謀」可重新開啟。");});
+  toast("防疫中心已關閉，點左側「📡 防疫中心」可重新開啟。");});
 $("advisorOff").addEventListener("click",function(){
   advisorOn=true;
   $("advisor").style.display="flex";
@@ -4109,14 +4109,14 @@ function renderBook(){
         '<div style="grid-column:1/-1"><span class="k">相鄰城市</span>　'+
         adjacentHTML(c)+"</div></div></div>";}
     var guideHTML="";
-    if(g.guide){guideHTML='<div class="bpSec"><h4>建議玩法</h4><div class="bpGuide">'+
+    if(g.guide){guideHTML='<div class="bpSec"><div class="bpGuide">'+
       "<div><b>角色定位：</b>"+esc(g.guide.pos)+"</div>"+
       "<div style=\"margin-top:4px\"><b>首要工作：</b></div><ul>"+
       g.guide.jobs.map(function(j){return "<li>"+esc(j)+"</li>";}).join("")+"</ul>"+
       '<div class="q"><b>'+esc(g.guide.q)+"</b></div></div></div>";}
     $("bookRight").innerHTML='<div class="bpIn'+(g.guide?" bpScroll":"")+'"><div class="bpTitle"><span class="nm">'+esc(g.name)+
       '</span><span class="en">'+esc(g.en)+'</span></div>'+extra+
-      '<div class="bpSec"><h4>卡片說明</h4><div style="font-size:14.5px;line-height:1.7">'+esc(g.desc)+"</div></div>"+
+      '<div class="bpSec">'+(g.guide?"":"<h4>卡片說明</h4>")+'<div style="font-size:14.5px;line-height:1.7">'+esc(g.desc)+"</div></div>"+
       guideHTML+
       '<div class="bpFoot">卡片圖鑑 · '+esc(g.type)+"</div></div>";
     $("bookPrev").disabled=true;$("bookNext").disabled=true;
@@ -5321,12 +5321,12 @@ function hostHandleIntent(slot,msg){
     executeNewsMove(slot,msg.city,msg.method,msg.discardCity||null).then(function(ok){
       if(!ok)netToastTo(slot,"無法以此方式移動（行動點或卡片不足），請重新查看快報。");});}
   else if(kind==="aiPlan"){
-    if(slot!==G.current){netToastTo(slot,"還沒輪到你，參謀建議只能在自己回合執行。");return;}
+    if(slot!==G.current){netToastTo(slot,"還沒輪到你，防疫中心建議只能在自己回合執行。");return;}
     if(G.phase!=="action"||G.busy){netToastTo(slot,"目前不是行動階段或結算中，請稍候。");return;}
     if(!Array.isArray(msg.steps)||!msg.steps.length||msg.steps.length>4){
-      netToastTo(slot,"不合法的參謀操作。");return;}
+      netToastTo(slot,"不合法的防疫中心操作。");return;}
     executeAiPlan(slot,msg.steps).then(function(ok){
-      if(!ok)netToastTo(slot,"局勢已變，參謀建議無法完整執行，請重新查看建議。");});}
+      if(!ok)netToastTo(slot,"局勢已變，防疫中心建議無法完整執行，請重新查看建議。");});}
   else if(kind==="endTurn"){
     if(slot!==G.current){netToastTo(slot,"還沒輪到你，無法結束回合。");return;}
     if(G.phase!=="action"||G.busy){netToastTo(slot,"目前無法結束行動，請稍候。");return;}
@@ -6380,6 +6380,9 @@ window.__gameReady=true;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>18)return;
     var setup=document.getElementById("setup");
     if(!setup||!setup.classList.contains("open"))return;
+    /* 說明/錯誤紀錄等覆蓋層開啟時不觸發首頁按鈕，避免關閉說明穿透誤觸「開始遊戲」 */
+    var others=document.querySelectorAll(".overlay.open");
+    for(var oi=0;oi<others.length;oi++)if(others[oi].id!=="setup")return;
     /* 原生 target 已是按鈕時交給直接點按邏輯，避免重複 */
     if(e.target&&e.target.closest&&e.target.closest("#setup button"))return;
     var pt=localPoint(e);if(!pt)return;
