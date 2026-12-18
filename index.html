@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-9";
+<script>window.APP_VERSION="2026.12.19-10";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1324,6 +1324,61 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body,#frame,.overlay,.sheet{touch-action:manipulation}
 #help.open{z-index:560}
 #errLogOverlay.open{z-index:600}
+
+/* ===== 改版五項：牌堆懸浮／音樂／圖鑑參考卡同手牌大小／工作手札書本 ===== */
+#deckOverlay{display:none;z-index:18}
+#deckOverlay.open{display:block}
+#deckHead{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;
+  background:rgba(8,20,33,.9);border:1px solid #c9a22755;border-bottom:none;border-radius:12px 12px 0 0;
+  color:#f6e7bd;font-size:12px}
+#deckHead button{background:transparent;border:1px solid #2b4a68;border-radius:6px;color:#9fd8da;
+  font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}
+#deckOverlay #deckRow{border-radius:0 0 12px 12px}
+#btnDeck.on{background:#c9a227;color:#161003}
+#musicPanel{position:absolute;right:8px;top:46px;z-index:47;display:none;align-items:center;gap:10px;
+  background:rgba(8,20,33,.97);border:1.5px solid #c9a227;border-radius:12px;padding:9px 12px;
+  box-shadow:0 18px 40px rgba(0,0,0,.65);font-size:12.5px;font-weight:800}
+#musicPanel.open{display:flex}
+#musicPanel input[type=range]{width:110px;accent-color:#c9a227;vertical-align:middle}
+#musicPanel button{background:#16324f;border:1.5px solid #2b4a68;border-radius:8px;color:#eef3f7;
+  font-weight:900;padding:6px 12px;cursor:pointer}
+#btnMusic.muted{opacity:.45}
+/* 圖鑑/參考卡比照手牌卡大小（56×78，5:7） */
+#btnGallery,#btnRef{width:56px;height:78px;aspect-ratio:5/7;align-self:center}
+/* 工作手札書本按鈕（原操作選單位置） */
+#btnNotebookBook{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;border-radius:10px 14px 14px 10px;cursor:pointer;
+  background:linear-gradient(90deg,#5a3a1a 0 10px,#7a4d22 10px 13px,#f1e3c2 13px,#e6d3a8);
+  border:1.5px solid #8a7648;color:#2b2118;box-shadow:0 8px 20px rgba(0,0,0,.55),inset 0 0 0 1px #fff8;
+  font-family:"Noto Serif TC",serif;padding:6px 8px 6px 16px}
+#btnNotebookBook:hover{transform:translateY(-2px)}
+#btnNotebookBook .nbIcon{font-size:24px;line-height:1}
+#btnNotebookBook .amTitle{font-size:17px;font-weight:900;letter-spacing:.08em;line-height:1.2}
+#btnNotebookBook .amSub{font-size:12px;font-weight:800;color:#6b5636;line-height:1.25}
+#btnNotebookBook.waiting{filter:saturate(.55)}
+/* 工作手札：書本工作記錄，懸浮於右側 */
+#notebookPanel{left:auto;right:8px;top:52px;width:min(540px,calc(100% - 24px));
+  height:calc(100% - 60px);max-height:calc(100% - 60px);z-index:46;overflow:hidden;
+  border-left:10px solid #5a3a1a;border-radius:8px 14px 14px 8px;
+  box-shadow:0 24px 54px rgba(0,0,0,.7),3px 0 0 #e9d8b4,6px 0 0 #e2cd9e,9px 1px 4px rgba(40,24,8,.45)}
+#notebookPanel.open{display:flex;flex-direction:column}
+#notebookPanel .advHead{flex:none}
+#notebookBody{flex:1 1 auto;min-height:0;overflow:auto;padding-right:2px}
+.nbTop{display:flex;flex-direction:column;gap:7px;margin:8px 0 4px}
+#nbEndBtn{width:100%;min-height:44px;border-radius:10px;border:1.5px solid #7fe3e0;cursor:pointer;
+  background:linear-gradient(160deg,#0e6b6e,#35c2c6);color:#04222a;font-weight:900;font-size:15.5px}
+#nbEndBtn:disabled{opacity:.45;cursor:not-allowed}
+.nbActions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nbActions .abtn{min-height:46px;padding:6px 3px;font-size:12.5px;line-height:1.3;color:#eef3f7}
+.nbJobHead{display:flex;align-items:center;gap:7px;width:100%;text-align:left;cursor:pointer;
+  background:rgba(255,251,238,.65);border:1px solid #b39b68;border-radius:9px;
+  padding:8px 10px;margin:10px 0 2px;font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:13.5px;color:#2b2118}
+.nbJobHead .nbArrow{flex:none;color:#a11f10}
+.nbJobHead .nbCount{margin-left:auto;flex:none;font-size:11px;font-weight:900;color:#0e6b6e;
+  border:1px solid #0e6b6e;border-radius:999px;padding:1px 8px}
+.nbJobHead .nbCount.none{color:#6b5636;border-color:#b39b68}
+.nbJobBody.closed{display:none}
 </style>
 </head>
 <body>
@@ -1405,11 +1460,18 @@ document.addEventListener("touchend",function(e){
     </div>
     <span class="sp"></span>
     <button class="tbtn" id="btnHelp"><span class="full">📖 遊戲說明</span><span class="short">📖 說明</span></button>
+    <button class="tbtn" id="btnDeck" aria-expanded="false" aria-label="牌堆資訊開關">🂠 牌堆</button>
     <button class="tbtn" id="btnLog">📜 紀錄</button>
     <button class="tbtn" id="btnSound" aria-label="音效開關">🔊</button>
+    <button class="tbtn" id="btnMusic" aria-label="背景音樂與音量" aria-expanded="false">🎵</button>
     <button class="tbtn gold" id="btnRestart"><span class="full">↻ 重新開始</span><span class="short">↻ 重開</span></button>
   </div>
   <button type="button" id="ticker" aria-label="全球公告：點按開啟全球疫情快報"><span class="tkLabel">全球公告</span><span class="tkView"><span class="tkTrack" id="tkTrack"><span id="tkText1"></span><span id="tkText2" aria-hidden="true"></span></span></span></button>
+  <div id="musicPanel" role="dialog" aria-label="背景音樂設定">
+    <b>🎵 背景音樂</b>
+    <label>音量 <input type="range" id="musicVol" min="0" max="100" value="50" aria-label="背景音樂音量"></label>
+    <button type="button" id="musicMute">靜音</button>
+  </div>
   <div id="mainRow">
   <div id="stage">
     <div id="map2d" aria-label="2D 俯視水彩世界地圖：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看與移動">
@@ -1444,13 +1506,6 @@ document.addEventListener("touchend",function(e){
       </div>
       <div id="advisorBody"></div>
     </div>
-    <button type="button" id="notebookBtn" aria-label="工作手札：依角色首要工作整理現況">📓 工作手札</button>
-    <div id="notebookPanel" role="dialog" aria-label="工作手札">
-      <div class="advHead"><div><b id="notebookRole">工作手札</b><span>依首要工作整理現況，操作由你決定</span></div>
-        <button type="button" id="notebookClose" title="關閉工作手札">關閉</button>
-      </div>
-      <div id="notebookBody"></div>
-    </div>
     <button type="button" id="chatFab" aria-label="開啟文字聊天">💬<span class="unread" id="chatUnread"></span></button>
     <div id="chatPanel" aria-label="文字聊天室">
       <div class="chatHead">💬 團內聊天<button type="button" id="chatClose">收起</button></div>
@@ -1463,10 +1518,11 @@ document.addEventListener("touchend",function(e){
     </div>
     <div id="cityTip"></div>
     <div id="targetBar"><div class="tt"><span id="targetTitle"></span><button id="targetCancel">取消</button></div><div id="targetChips"></div></div>
-    <div id="camBar" role="group" aria-label="地圖操作：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看；全景與俯視可快速回正">
-      <button data-cam="pan" class="on" title="完整地圖入鏡置中">全景</button><button data-cam="top" title="完整地圖入鏡置中">俯視</button><button data-cam="follow">跟隨</button><button data-cam="reset" title="重置視角回全景">⟲ 重置</button><button type="button" class="btnFullscreen" title="全螢幕並鎖定橫屏">⛶ 橫屏</button>
+    <div id="camBar" role="group" aria-label="地圖操作：單指拖曳平移，雙指捏合縮放，滾輪縮放，輕點城市查看；全景可快速回正">
+      <button data-cam="pan" class="on" title="完整地圖入鏡置中">全景</button><button data-cam="follow">跟隨</button><button type="button" class="btnFullscreen" title="全螢幕並鎖定橫屏">⛶ 橫屏</button>
     </div>
     <aside id="deckOverlay" aria-label="牌堆資訊">
+      <div id="deckHead"><b>牌堆資訊</b><button type="button" id="deckClose" aria-label="關閉牌堆資訊">關閉</button></div>
       <div id="deckRow">
         <button class="deckchip" id="chipPlayerDeck"><img src="assets/sample-back-player.webp" alt="玩家卡背"><span>玩家牌堆<small>抽完即失敗</small></span><b id="playerCount">—</b></button>
         <button class="deckchip" id="chipPlayerDiscard"><img id="playerDiscardImg" src="assets/sample-back-player.webp" alt="玩家棄牌堆頂"><span>玩家棄牌<small id="playerDiscardTop">（空）</small></span><b id="playerDiscardCount">0</b></button>
@@ -1478,10 +1534,16 @@ document.addEventListener("touchend",function(e){
   <div id="bottom">
     <aside id="playerInfo" aria-label="玩家資訊"><div id="playerTabs"></div></aside>
     <div id="handRow"><div id="hand"></div></div>
-    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="gf"></span><span class="refNm">🎴 圖鑑</span></button>
+    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="gf"></span><span class="refNm">圖鑑</span></button>
     <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="gf"></span><span class="refNm">參考卡</span></button>
     <div id="actions"></div>
   </div>
+  </div>
+  <div id="notebookPanel" role="dialog" aria-label="工作手札">
+    <div class="advHead"><div><b id="notebookRole">📖 工作手札</b><span>工作記錄 · 依首要工作整理現況，操作由你決定</span></div>
+      <button type="button" id="notebookClose" title="關閉工作手札">關閉</button>
+    </div>
+    <div id="notebookBody"></div>
   </div>
 </div>
 
@@ -2119,13 +2181,89 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="win"){[523,659,784,1046,1318].forEach(function(f,i){setTimeout(function(){beep(f,.35,"sine",.06)},i*150);});}
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
 $("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sfx("card");});
+/* ===== 背景音樂：WebAudio 合成循環，危機潛伏氛圍 =====
+   D 小調氛圍弦樂墊（Dm–Bbmaj7–F–C 每和弦 6 秒交叉淡入）＋稀疏鋼琴式
+   五聲音階音符＋低音根音脈動；音量低、不壓抑。首次互動後才播放。 */
+var BGM={on:true,vol:.5,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false};
+try{var _mv=localStorage.getItem("pandemicBgmVol");if(_mv!==null)BGM.vol=Math.max(0,Math.min(1,parseFloat(_mv)||0));
+  BGM.on=localStorage.getItem("pandemicBgmOn")!=="0";}catch(e){}
+function bgmEnsure(){
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended")AC.resume();
+  if(!BGM.master){BGM.master=AC.createGain();
+    var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1400;
+    BGM.master.connect(lp);lp.connect(AC.destination);}
+  BGM.master.gain.setTargetAtTime(BGM.on?BGM.vol*.16:0,AC.currentTime,.4);}
+function bgmPad(freqs,t,dur){
+  freqs.forEach(function(f){
+    [-4,4].forEach(function(det){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type="triangle";o.frequency.value=f;o.detune.value=det;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(.05,t+2.2);
+      g.gain.setValueAtTime(.05,t+dur-2.2);
+      g.gain.linearRampToValueAtTime(0,t+dur);
+      o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);});});}
+function bgmTone(f,t,dur,peak,type){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);}
+var BGM_CHORDS=[[146.83,220,293.66,349.23],[116.54,174.61,233.08,293.66],
+  [87.31,174.61,220,261.63],[130.81,196,261.63,329.63]]; /* Dm Bbmaj7 F C */
+var BGM_SCALE=[293.66,349.23,392,440,523.25,587.33];
+function bgmSchedule(){
+  if(!BGM.on||!AC)return;
+  var now=AC.currentTime;
+  while(BGM.nextChord<now+7){
+    var t=Math.max(BGM.nextChord,now+.05),ch=BGM_CHORDS[BGM.chordIdx%4];
+    bgmPad(ch,t,7.5);
+    bgmTone(ch[0]/2,t,3.2,.10,"sine"); /* 低音根音，緩慢脈動 */
+    bgmTone(ch[0]/2,t+3,3.2,.07,"sine");
+    BGM.chordIdx++;BGM.nextChord=t+6;}
+  while(BGM.nextNote<now+7){
+    var nt=Math.max(BGM.nextNote,now+.1);
+    if(Math.random()<.82)
+      bgmTone(BGM_SCALE[Math.floor(Math.random()*BGM_SCALE.length)],nt,2.6,.055,"sine");
+    BGM.nextNote=nt+1.8+Math.random()*2.4;}}
+function bgmStart(){
+  if(BGM.started||!BGM.on)return;
+  try{bgmEnsure();}catch(e){return;}
+  BGM.started=true;BGM.nextChord=AC.currentTime+.1;BGM.nextNote=AC.currentTime+1.2;
+  bgmSchedule();
+  BGM.timer=setInterval(bgmSchedule,900);}
+function bgmRefresh(){
+  var b=$("btnMusic");if(b)b.classList.toggle("muted",!BGM.on||BGM.vol===0);
+  var m=$("musicMute");if(m)m.textContent=BGM.on?"靜音":"播放";
+  var v=$("musicVol");if(v)v.value=Math.round(BGM.vol*100);
+  try{localStorage.setItem("pandemicBgmOn",BGM.on?"1":"0");
+    localStorage.setItem("pandemicBgmVol",String(BGM.vol));}catch(e){}
+  if(BGM.started)try{bgmEnsure();}catch(e){}}
+document.addEventListener("pointerdown",function(){bgmStart();},{once:false});
+$("btnMusic").addEventListener("click",function(e){e.stopPropagation();
+  var panel=$("musicPanel"),open=panel.classList.toggle("open");
+  this.setAttribute("aria-expanded",open?"true":"false");bgmStart();bgmRefresh();});
+document.addEventListener("click",function(e){
+  var panel=$("musicPanel");
+  if(panel.classList.contains("open")&&!(e.target.closest&&
+     (e.target.closest("#musicPanel")||e.target.closest("#btnMusic")))){
+    panel.classList.remove("open");$("btnMusic").setAttribute("aria-expanded","false");}});
+$("musicVol").addEventListener("input",function(){
+  BGM.vol=this.value/100;if(BGM.vol>0)BGM.on=true;bgmStart();bgmRefresh();});
+$("musicMute").addEventListener("click",function(){
+  BGM.on=!BGM.on;if(BGM.on)bgmStart();bgmRefresh();});
+bgmRefresh();
+window.BGM=BGM;
+
 /* ================= 2D 地圖呈現與特效 =================
    全面移除 3D 地圖：只保留 2D 俯視水彩地圖。遊戲邏輯呼叫的呈現函式
    （refreshPawns/particlesAt/shockwave/animatePawn 等）在此以 2D Canvas
    實作，簽名不變，連線/AI 參謀/快報不受影響。 */
 var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽 */
 var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
-var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / top 俯視 / follow 跟隨 */
+var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / follow 跟隨 */
 var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
   roleImgs:{},flash:{},shake:{},anim:null,looping:false,mode:"pan",fx:[]};
 var tweens=[],__tweenLooping=false;
@@ -2228,13 +2366,13 @@ function focusCity(id){
 function setCam(mode){map2dCam(mode);}
 function mapViewRect(){
   var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
-  var left=116,right=w-144;
+  var left=116,right=w-8;
   try{
     var rail=["btnNews","advisor"],mx=0;
     rail.forEach(function(id){var el=$(id);if(el)mx=Math.max(mx,el.offsetLeft+el.offsetWidth);});
     if(mx>40&&mx<w*.3)left=mx+8;
     var deck=$("deckOverlay");
-    if(deck&&deck.offsetLeft>w*.55)right=deck.offsetLeft-4;
+    if(deck&&deck.classList.contains("open")&&deck.offsetLeft>w*.55)right=deck.offsetLeft-4;
   }catch(e){}
   if(right-left<200){left=0;right=w;}
   return {x0:left,x1:right,cx:(left+right)/2,w:right-left,h:h,cy:h/2};}
@@ -2697,8 +2835,21 @@ function updateInstruct(){
   if(isNet()&&G.current!==NET.myIndex){
     setInstruct("等待行動","等待 <b>"+playerLabel(G.current)+"</b> 行動（在"+CITIES[p.city].zh+"，剩 "+G.actions+" 行動）。你可查看版圖、手牌，或用聊天／語音討論；持有事件卡可打出。");return;}
   if(G.actions<=0){setInstruct("行動結束","行動點用完，點「結束行動 → 抽牌」進入抽牌與感染階段。");return;}
-  setInstruct("行動階段",playerLabel(G.current)+" 在<b>"+CITIES[p.city].zh+"</b>，剩 <b>"+G.actions+"</b> 行動：點「操作選單」，或開快報點城市移動。");}
+  setInstruct("行動階段",playerLabel(G.current)+" 在<b>"+CITIES[p.city].zh+"</b>，剩 <b>"+G.actions+"</b> 行動：點「工作手札」行動，或開快報點城市移動。");}
 $("btnLog").addEventListener("click",function(){renderLog();openOverlay("logSheet");});
+
+/* 牌堆資訊：頂欄「牌堆」開關，懸浮於地圖區右側 */
+function setDeckOpen(open){
+  var d=$("deckOverlay");if(!d)return;
+  d.classList.toggle("open",!!open);
+  var b=$("btnDeck");if(b){b.classList.toggle("on",!!open);
+    b.setAttribute("aria-expanded",open?"true":"false");}
+  if(typeof MAP2D!=="undefined"&&MAP2D.mode==="pan"&&typeof map2dFit==="function"){
+    map2dFit();drawMap2d();}}
+$("btnDeck").addEventListener("click",function(){
+  setDeckOpen(!$("deckOverlay").classList.contains("open"));sfx("card");});
+$("deckClose").addEventListener("click",function(){setDeckOpen(false);sfx("card");});
+window.setDeckOpen=setDeckOpen;
 $("chipInfectDeck").addEventListener("click",function(){showDiscardList("infection");});
 $("chipInfectDiscard").addEventListener("click",function(){showDiscardList("infection");});
 $("chipPlayerDeck").addEventListener("click",function(){
@@ -2752,11 +2903,10 @@ function pickCityTarget(title,hint,cityIds,onPick){
     b.addEventListener("click",function(){var cb=targetMode.onPick;clearTarget();cb(id);});
     box.appendChild(b);});
   $("targetBar").style.display="block";
-  Object.keys(highlightRings).forEach(function(id){
-    highlightRings[id].material.opacity=targetMode.valid.has(id)?.8:0;});
+  drawMap2d(); /* 2D 目標高亮由 drawMap2d 依 targetMode 繪製 */
   updateInstruct();}
 function clearTarget(){targetMode=null;$("targetBar").style.display="none";
-  Object.keys(highlightRings).forEach(function(id){highlightRings[id].material.opacity=0;});
+  drawMap2d();
   if(G.phase==="action")updateInstruct();}
 $("targetCancel").addEventListener("click",function(){
   if(targetMode&&targetMode.remoteReqId!=null){
@@ -2831,100 +2981,56 @@ function actionButtons(){
     add("retrieve","🗂 回收事件卡",!G.storedEvent&&G.playerDiscard.some(function(c){return c.type==="event";}),
       G.storedEvent?"角色卡上已存放一張事件卡。":"玩家棄牌堆目前沒有事件卡。");
   return btns;}
-var actionMenuOpen=false;
-function closeActionMenu(){actionMenuOpen=false;
-  var m=$("actionMenu");if(m)m.classList.remove("open");
-  var t=$("btnActionMenu");if(t){t.setAttribute("aria-expanded","false");
-    var tt=t.querySelector(".amTitle");
-    if(tt)tt.textContent=tt.textContent.replace("▾","▸");}}
-document.addEventListener("click",function(e){
-  if(actionMenuOpen&&!(e.target.closest&&(e.target.closest("#actions")||e.target.closest("#actionMenu"))))closeActionMenu();});
+/* 操作入口：書本圖示「工作手札」（取代操作選單），
+   點開為工作記錄：最上方結束行動＋全部行動＋角色首要工作摺疊清單。 */
 function renderActions(){
   var box=$("actions");box.innerHTML="";
   var oldMenu=$("actionMenu");if(oldMenu)oldMenu.remove();
-  if(G.phase==="setup"||!G.players.length){
-    box.innerHTML='<span style="color:#9db0c0;font-size:13px;padding:6px 2px">開始遊戲後，點「操作選單」行動。單指拖曳旋轉傾斜視角，雙指拖曳平移、捏合縮放，輕點城市看詳情。</span>';return;}
-  if(G.over){box.innerHTML='<span style="font-weight:800;padding:6px 2px">'+
-    (G.win?"🏆 勝利！":"☠ 失敗。")+(isNet()?"主揪可回大廳再來一局。":"點右上角「重新開始」再來一局。")+"</span>";return;}
-  if(G.phase==="discard"){
-    var note=document.createElement("span");
-    note.style.cssText="font-weight:900;color:#ffb59d;padding:8px 2px;display:block";
-    note.textContent=isNet()&&G.current!==NET.myIndex?
-      "等待 "+playerLabel(G.current)+" 棄牌（手牌 "+cur().hand.length+" / 7）…":
-      "⚠ 手牌 "+cur().hand.length+" / 7：點手牌棄掉多餘卡片（或打出事件卡）。";
-    box.appendChild(note);return;}
-  if(G.phase!=="action"){
-    box.innerHTML='<span style="color:#9db0c0;font-size:13px;padding:6px 2px">結算中…事件卡仍可從手牌打出。</span>';return;}
-  var myTurn=!isNet()||G.current===NET.myIndex;
-  /* 行動點用完：主要按鈕直接是結束行動 */
-  if(myTurn&&G.actions<=0){
-    actionMenuOpen=false;
-    var endOnly=document.createElement("button");endOnly.type="button";
-    endOnly.id="btnActionMenu";
-    endOnly.innerHTML='<span class="amTitle">結束行動</span><span class="amSub">抽牌 ▶</span>';
-    endOnly.addEventListener("click",function(){
-      if(G.busy)return;
-      if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"endTurn"});return;}
-      decisionPlayer=G.current;endActionPhase();});
-    box.appendChild(endOnly);return;}
-  var toggle=document.createElement("button");toggle.type="button";toggle.id="btnActionMenu";
-  toggle.className=myTurn?"":"waiting";
-  toggle.setAttribute("aria-expanded",actionMenuOpen?"true":"false");
-  toggle.setAttribute("aria-haspopup","true");
-  var setToggleLabel=function(){
-    toggle.innerHTML=myTurn?
-      '<span class="amTitle">操作選單 '+(actionMenuOpen?"▾":"▸")+'</span>'+
-      '<span class="amSub">剩 '+G.actions+' 行動數</span>':
-      '<span class="amTitle">操作選單 '+(actionMenuOpen?"▾":"▸")+'</span>'+
-      '<span class="amSub">等待 '+playerLabel(G.current)+'</span>';};
-  setToggleLabel();
-  var menu=document.createElement("div");menu.id="actionMenu";
-  menu.className=actionMenuOpen?"open":"";menu.setAttribute("role","menu");
-  toggle.addEventListener("click",function(e){e.stopPropagation();
-    actionMenuOpen=!actionMenuOpen;
-    menu.classList.toggle("open",actionMenuOpen);
-    toggle.setAttribute("aria-expanded",actionMenuOpen?"true":"false");
-    setToggleLabel();
-    sfx("card");});
-  box.appendChild(toggle);
-  if(!myTurn){
-    var wait=document.createElement("span");wait.className="waitNote";
-    wait.textContent="等待 "+playerLabel(G.current)+" 行動…";
-    menu.appendChild(wait);}
-  var btns=actionButtons();
-  /* 事件卡入口（也可直接點手牌打出） */
-  var evReady=cur().hand.some(function(c){return c.type==="event";})||
-    !!(G.storedEvent&&cur().role.id==="planner");
-  btns.push({id:"event",label:"★ 事件卡",ready:evReady,
-    reason:"目前玩家手上沒有事件卡（事件卡可在任意時機從手牌打出，不花行動）。"});
-  btns.forEach(function(b){
-    var btn=document.createElement("button");btn.type="button";
-    btn.className="abtn "+(b.cls||"")+(b.ready&&G.actions>0&&myTurn?" ready":" dim");
-    btn.textContent=b.label;btn.dataset.action=b.id;
-    if(!myTurn)btn.disabled=true;
-    btn.addEventListener("click",function(){
-      closeActionMenu();
-      if(b.id==="event"){
-        if(!b.ready){toast(b.reason);return;}
-        openEventMenu();return;}
-      if(G.busy){toast("動畫結算中，請稍候。");return;}
-      if(G.actions<=0){toast("行動點已用完，請結束行動進入抽牌階段。");return;}
-      if(!b.ready){toast(b.reason||"目前無法執行此行動。");return;}
-      if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"action",id:b.id});
-        toast("已送出行動，等待主揪結算…");return;}
-      decisionPlayer=G.current;doAction(b.id);});
-    menu.appendChild(btn);});
-  var end=document.createElement("button");end.type="button";
-  end.className="abtn primary";end.id="btnEndActions";
-  end.textContent=G.actions>0?"結束行動 → 抽牌（剩 "+G.actions+"）":"結束行動 → 抽牌 ▶";
-  if(!myTurn)end.disabled=true;
-  end.addEventListener("click",function(){
-    closeActionMenu();
-    if(G.busy)return;
-    if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"endTurn"});return;}
-    decisionPlayer=G.current;endActionPhase();});
-  menu.appendChild(end);
-  $("app").appendChild(menu);}
+  var sub,waiting=false;
+  if(G.phase==="setup"||!G.players.length)sub="開始遊戲後使用";
+  else if(G.over)sub=G.win?"🏆 勝利！":"☠ 失敗";
+  else if(G.phase==="discard"){sub="⚠ 棄牌中（"+cur().hand.length+" / 7）";waiting=true;}
+  else if(G.phase!=="action"){sub="結算中…";waiting=true;}
+  else if(isNet()&&G.current!==NET.myIndex){sub="等待 "+playerLabel(G.current);waiting=true;}
+  else if(G.actions<=0)sub="結束行動 ▶";
+  else sub="剩 "+G.actions+" 行動數";
+  var btn=document.createElement("button");btn.type="button";
+  btn.id="btnNotebookBook";btn.className=waiting?"waiting":"";
+  btn.setAttribute("aria-label","工作手札：結束行動、全部行動與角色首要工作");
+  btn.setAttribute("aria-expanded",
+    $("notebookPanel").classList.contains("open")?"true":"false");
+  btn.innerHTML='<span class="nbIcon" aria-hidden="true">📖</span>'+
+    '<span class="amTitle">工作手札</span><span class="amSub"></span>';
+  btn.querySelector(".amSub").textContent=sub;
+  btn.addEventListener("click",function(){toggleNotebook();});
+  box.appendChild(btn);}
+function toggleNotebook(){
+  var panel=$("notebookPanel");
+  panel.classList.toggle("open");
+  if(panel.classList.contains("open")){
+    $("advisorPanel").classList.remove("open");
+    renderNotebook();sfx("card");}
+  var b=$("btnNotebookBook");
+  if(b)b.setAttribute("aria-expanded",
+    panel.classList.contains("open")?"true":"false");}
+function nbEndTurn(){
+  if(G.busy||G.phase!=="action"||G.over)return;
+  if(isNet()&&G.current!==NET.myIndex)return;
+  closeNotebook();
+  if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"endTurn"});
+    toast("已送出結束行動，等待主揪結算…");return;}
+  decisionPlayer=G.current;endActionPhase();}
+function nbRunAction(b,myTurn){
+  closeNotebook();
+  if(b.id==="event"){
+    if(!b.ready){toast(b.reason);return;}
+    openEventMenu();return;}
+  if(G.busy){toast("動畫結算中，請稍候。");return;}
+  if(G.actions<=0){toast("行動點已用完，請結束行動進入抽牌階段。");return;}
+  if(!b.ready){toast(b.reason||"目前無法執行此行動。");return;}
+  if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"action",id:b.id});
+    toast("已送出行動，等待主揪結算…");return;}
+  decisionPlayer=G.current;doAction(b.id);}
 async function openEventMenu(){
   var p=cur(),items=[];
   p.hand.forEach(function(c,i){if(c.type==="event")
@@ -3931,24 +4037,79 @@ function nbConfirm(item){
       decisionPlayer=G.current;doAction(item.action);});}
   body.appendChild(box);
   box.scrollIntoView({block:"nearest",behavior:REDUCED?"auto":"smooth"});}
+var nbOpenState=[null,null,null],nbOpenKey="";
 function renderNotebook(){
   var body=$("notebookBody");if(!body)return;
   body.innerHTML="";
+  /* 最上方：結束行動＋全部行動（原操作選單功能完整整合） */
+  var top=document.createElement("div");top.className="nbTop";
+  var myTurn=G.players.length&&G.phase==="action"&&!G.over&&
+    (!isNet()||G.current===NET.myIndex);
+  var endBtn=document.createElement("button");endBtn.type="button";endBtn.id="nbEndBtn";
+  endBtn.textContent=!G.players.length||G.phase==="setup"?"結束行動（遊戲尚未開始）":
+    G.over?"結束行動（遊戲結束）":
+    G.phase==="discard"?"結束行動（先完成棄牌）":
+    G.phase!=="action"?"結束行動（結算中）":
+    !myTurn?"結束行動（等待 "+playerLabel(G.current)+"）":
+    G.actions>0?"結束行動 → 抽牌（剩 "+G.actions+" 行動）":"結束行動 → 抽牌 ▶";
+  endBtn.disabled=!myTurn||G.busy;
+  endBtn.addEventListener("click",nbEndTurn);
+  top.appendChild(endBtn);
+  if(G.players.length&&G.phase!=="setup"&&!G.over){
+    var grid=document.createElement("div");grid.className="nbActions";
+    var btns=actionButtons();
+    var evReady=cur().hand.some(function(c){return c.type==="event";})||
+      !!(G.storedEvent&&cur().role.id==="planner");
+    btns.push({id:"event",label:"★ 事件卡",ready:evReady,
+      reason:"目前玩家手上沒有事件卡（事件卡可在任意時機從手牌打出，不花行動）。"});
+    btns.forEach(function(b){
+      var btn=document.createElement("button");btn.type="button";
+      btn.className="abtn "+(b.cls||"")+
+        (b.ready&&G.actions>0&&myTurn&&G.phase==="action"?" ready":" dim");
+      btn.textContent=b.label;btn.dataset.action=b.id;
+      if(!myTurn||G.phase!=="action")btn.disabled=true;
+      btn.addEventListener("click",function(){nbRunAction(b,myTurn);});
+      grid.appendChild(btn);});
+    top.appendChild(grid);}
+  body.appendChild(top);
   var say=document.createElement("div");say.className="advSay";
   if(!G.players.length||G.phase==="setup"){
     say.textContent="遊戲開始後，手札會依你的角色首要工作整理現況。";
     body.appendChild(say);return;}
   var vi=nbViewerIdx(),p=G.players[vi],guide=ROLE_GUIDES[p.role.id];
-  $("notebookRole").textContent=p.role.zh+"的工作手札";
+  $("notebookRole").textContent="📖 "+p.role.zh+"的工作手札";
   var canOp=nbCanOperate();
   say.textContent=guide.pos+(canOp?" 點可操作項目走確認流程；資訊項目只供參考。":
     G.over?" 這一局結束了。":" 現在不是你的行動時間，以下只顯示資訊。");
   body.appendChild(say);
+  var key=vi+":"+p.role.id;
+  if(key!==nbOpenKey){nbOpenKey=key;nbOpenState=[null,null,null];}
   var jobs=nbItems();
   guide.jobs.forEach(function(jobText,ji){
-    var h=document.createElement("div");h.className="nbJob";
-    h.textContent="首要工作 "+(ji+1)+"："+jobText;body.appendChild(h);
-    (jobs[ji]||[]).forEach(function(item){
+    var items=jobs[ji]||[];
+    var operableCount=items.filter(function(it){
+      return canOp&&it.kind!=="info";}).length;
+    /* 暫無可操作項目先摺疊；使用者手動開合後記住 */
+    var open=nbOpenState[ji]!==null?nbOpenState[ji]:operableCount>0;
+    var head=document.createElement("button");head.type="button";
+    head.className="nbJobHead";head.dataset.job=ji;
+    head.setAttribute("aria-expanded",open?"true":"false");
+    head.innerHTML='<span class="nbArrow">'+(open?"▾":"▸")+'</span>'+
+      '<span class="nbJobText"></span>'+
+      '<span class="nbCount'+(operableCount?"":" none")+'">'+
+      (operableCount?"可操作 "+operableCount:"資訊")+'</span>';
+    head.querySelector(".nbJobText").textContent=
+      "首要工作 "+(ji+1)+"："+jobText;
+    var wrap=document.createElement("div");
+    wrap.className="nbJobBody"+(open?"":" closed");
+    head.addEventListener("click",function(){
+      nbOpenState[ji]=wrap.classList.contains("closed");
+      wrap.classList.toggle("closed",!nbOpenState[ji]);
+      head.querySelector(".nbArrow").textContent=nbOpenState[ji]?"▾":"▸";
+      head.setAttribute("aria-expanded",nbOpenState[ji]?"true":"false");
+      sfx("card");});
+    body.appendChild(head);
+    items.forEach(function(item){
       var operable=canOp&&item.kind!=="info";
       var el=document.createElement(operable?"button":"div");
       if(operable)el.type="button";
@@ -3959,14 +4120,12 @@ function renderNotebook(){
       el.querySelector(".c").textContent=operable?"點選查看確認流程":
         item.kind==="info"?"資訊":"非自己回合，僅供參考";
       if(operable)el.addEventListener("click",function(){nbConfirm(item);});
-      body.appendChild(el);});});}
-function closeNotebook(){$("notebookPanel").classList.remove("open");}
-$("notebookBtn").addEventListener("click",function(){
-  var panel=$("notebookPanel");
-  panel.classList.toggle("open");
-  if(panel.classList.contains("open")){
-    $("advisorPanel").classList.remove("open");
-    renderNotebook();sfx("card");}});
+      wrap.appendChild(el);});
+    body.appendChild(wrap);});}
+function closeNotebook(){
+  $("notebookPanel").classList.remove("open");
+  var b=$("btnNotebookBook");
+  if(b)b.setAttribute("aria-expanded","false");}
 $("notebookClose").addEventListener("click",closeNotebook);
 window.Notebook={items:nbItems,render:renderNotebook};
 
@@ -4684,7 +4843,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。左下角小字是各色疾病方塊的供應剩餘（每色 24 顆，用完即失敗）。</p>"+
-"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；地圖右側覆蓋半透明縱向牌堆資訊面板（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與「操作選單」按鈕。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報並點城市移動；玩家操作收在「操作選單」按鈕裡，點擊才展開。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」／「俯視」完整地圖置中、「跟隨」置中當前玩家城市、「重置」回全景，都在地圖下方。</p>"],
+"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報並點城市移動；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。背景音樂可用最上方 🎵 調整音量或靜音。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
@@ -5649,8 +5808,7 @@ function netRemoteTarget(slot,title,hint,cityIds,onPick){
   $("targetTitle").textContent=title+"（等待 "+NET.lobbyPlayers[slot].name+" 選擇）";
   $("targetChips").innerHTML="";
   $("targetBar").style.display="block";
-  Object.keys(highlightRings).forEach(function(id){
-    highlightRings[id].material.opacity=targetMode.valid.has(id)?.8:0;});
+  drawMap2d(); /* 2D 目標高亮由 drawMap2d 依 targetMode 繪製 */
   updateInstruct();
   var p=NET.lobbyPlayers[slot];
   if(p&&NET.conns[p.peerId])
@@ -5677,8 +5835,7 @@ function guestShowRemoteTarget(msg){
     b.addEventListener("click",function(){var cb=targetMode.onPick;clearTarget();cb(id);});
     box.appendChild(b);});
   $("targetBar").style.display="block";
-  Object.keys(highlightRings).forEach(function(id){
-    highlightRings[id].material.opacity=targetMode.valid.has(id)?.8:0;});
+  drawMap2d(); /* 2D 目標高亮由 drawMap2d 依 targetMode 繪製 */
   updateInstruct();sfx("card");}
 /* ===== 意圖驗證與套用（host） ===== */
 function findHandCard(player,cardJson){
@@ -6379,10 +6536,10 @@ function map2dCenterCity(id,scale){
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
   MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
-  if(mode==="reset")mode="pan";
+  if(mode!=="follow")mode="pan";
   MAP2D.mode=mode;cam.mode=mode;
   document.querySelectorAll("#camBar button[data-cam]").forEach(function(b){
-    b.classList.toggle("on",b.dataset.cam===mode||(mode==="pan"&&b.dataset.cam==="reset"));});
+    b.classList.toggle("on",b.dataset.cam===mode);});
   if(mode==="follow"&&G.players.length)
     map2dCenterCity(G.players[G.current].city,MAP2D.fitScale*2.6);
   else map2dFit();
