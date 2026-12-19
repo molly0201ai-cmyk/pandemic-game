@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-21";
+<script>window.APP_VERSION="2026.12.19-22";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1519,6 +1519,14 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #playerTabs .ptab .pline2 .prole{flex:none;white-space:nowrap}
 #playerTabs .ptab .pline2 .curTag{flex:none;white-space:nowrap}
 #playerTabs .ptab .pinfo{flex:none}
+
+/* 設定按鈕確保可見：狀態列可收縮省略，按鈕不被擠出頂欄 */
+#topbar{overflow:visible}
+#status{flex:0 1 auto;min-width:0;overflow:hidden}
+#status .pill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#progressBars{flex:0 1 auto;min-width:0;overflow:hidden}
+#topbar .tbtn{flex:none}
+#btnSettings{flex:none;visibility:visible;opacity:1}
 </style>
 </head>
 <body>
