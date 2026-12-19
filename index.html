@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-20";
+<script>window.APP_VERSION="2026.12.19-21";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1335,14 +1335,21 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}
 #deckOverlay #deckRow{border-radius:0 0 12px 12px}
 #btnDeck.on{background:#c9a227;color:#161003}
-#musicPanel{position:absolute;right:8px;top:46px;z-index:47;display:none;align-items:center;gap:10px;
-  background:rgba(8,20,33,.97);border:1.5px solid #c9a227;border-radius:12px;padding:9px 12px;
-  box-shadow:0 18px 40px rgba(0,0,0,.65);font-size:12.5px;font-weight:800}
-#musicPanel.open{display:flex}
-#musicPanel input[type=range]{width:110px;accent-color:#c9a227;vertical-align:middle}
-#musicPanel button{background:#16324f;border:1.5px solid #2b4a68;border-radius:8px;color:#eef3f7;
-  font-weight:900;padding:6px 12px;cursor:pointer}
-#btnMusic.muted{opacity:.45}
+#settingsPanel{position:absolute;right:8px;top:46px;z-index:47;display:none;flex-direction:column;gap:10px;
+  background:rgba(8,20,33,.97);border:1.5px solid #c9a227;border-radius:12px;padding:12px 14px;min-width:250px;
+  box-shadow:0 18px 40px rgba(0,0,0,.65);font-size:13px;font-weight:800;color:#eef3f7}
+#settingsPanel.open{display:flex}
+#settingsPanel .setRow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#settingsPanel .setRow label{flex:none}
+#settingsPanel input[type=range]{width:120px;accent-color:#c9a227;vertical-align:middle}
+#settingsPanel .setVal{width:22px;text-align:center;color:#f0d27a;font-weight:900}
+#settingsPanel .switch{position:relative;width:52px;height:28px;flex:none;cursor:pointer}
+#settingsPanel .switch input{opacity:0;width:0;height:0;position:absolute}
+#settingsPanel .switch .track{position:absolute;inset:0;border-radius:999px;background:#3a4a5a;transition:.2s;border:1.5px solid #2b4a68}
+#settingsPanel .switch .track:before{content:"";position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#eef3f7;transition:.2s}
+#settingsPanel .switch input:checked + .track{background:#c9a227}
+#settingsPanel .switch input:checked + .track:before{transform:translateX(24px)}
+#settingsPanel .setHint{font-size:11px;color:#9fd8da;font-weight:700}
 /* 圖鑑/參考卡比照手牌卡大小（56×78，5:7） */
 #btnGallery,#btnRef{width:56px;height:78px;aspect-ratio:5/7;align-self:center}
 /* 圖鑑卡/參考卡移除邊框，與手牌卡一致無外框 */
@@ -1595,15 +1602,21 @@ document.addEventListener("touchend",function(e){
     <button class="tbtn" id="btnHelp"><span class="full">📖 遊戲說明</span><span class="short">📖 說明</span></button>
     <button class="tbtn" id="btnDeck" aria-expanded="false" aria-label="牌堆資訊開關">🂠 牌堆</button>
     <button class="tbtn" id="btnLog">📜 紀錄</button>
-    <button class="tbtn" id="btnSound" aria-label="音效開關">🔊</button>
-    <button class="tbtn" id="btnMusic" aria-label="背景音樂與音量" aria-expanded="false">🎵</button>
+    <button class="tbtn" id="btnSettings" aria-label="設定" aria-expanded="false">⚙️ 設定</button>
     <button class="tbtn gold" id="btnRestart"><span class="full">↻ 重新開始</span><span class="short">↻ 重開</span></button>
   </div>
   <button type="button" id="ticker" aria-label="全球公告：點按開啟全球疫情快報"><span class="tkLabel">全球公告</span><span class="tkView"><span class="tkTrack" id="tkTrack"><span id="tkText1"></span><span id="tkText2" aria-hidden="true"></span></span></span></button>
-  <div id="musicPanel" role="dialog" aria-label="背景音樂設定">
-    <b>🎵 背景音樂</b>
-    <label>音量 <input type="range" id="musicVol" min="0" max="100" value="50" aria-label="背景音樂音量"></label>
-    <button type="button" id="musicMute">靜音</button>
+  <div id="settingsPanel" role="dialog" aria-label="設定">
+    <b>⚙️ 設定</b>
+    <div class="setRow"><label for="setMusicVol">🎵 音樂音量</label>
+      <input type="range" id="setMusicVol" min="0" max="10" step="1" value="5" aria-label="音樂音量 0 到 10">
+      <span class="setVal" id="setMusicVal">5</span></div>
+    <div class="setRow"><label for="setSfxVol">🔊 音效音量</label>
+      <input type="range" id="setSfxVol" min="0" max="10" step="1" value="5" aria-label="音效音量 0 到 10">
+      <span class="setVal" id="setSfxVal">5</span></div>
+    <div class="setRow"><label for="setCastAuto">🖼 事件插圖自動關閉</label>
+      <span class="switch"><input type="checkbox" id="setCastAuto" checked aria-label="事件插圖自動關閉開關"><span class="track"></span></span></div>
+    <div class="setHint" id="setCastHint">自動：停留 2 秒後關閉</div>
   </div>
   <div id="mainRow">
   <div id="stage">
@@ -2296,11 +2309,21 @@ var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduc
 function sleep(ms){return new Promise(function(r){setTimeout(r,REDUCED?Math.min(ms,60):ms);});}
 /* ================= 音效（合成，可靜音） ================= */
 var AC=null,soundOn=true;
+var SETTINGS={music:5,sfx:5,castAuto:true};
+try{var _st=JSON.parse(localStorage.getItem("pandemicSettings")||"null");
+  if(_st){SETTINGS.music=Math.max(0,Math.min(10,_st.music|0));
+    SETTINGS.sfx=Math.max(0,Math.min(10,_st.sfx|0));
+    SETTINGS.castAuto=_st.castAuto!==false;}
+  else{var _ov=localStorage.getItem("pandemicBgmVol");
+    if(_ov!==null)SETTINGS.music=Math.round(Math.max(0,Math.min(1,parseFloat(_ov)||0))*10);
+    if(localStorage.getItem("pandemicBgmOn")==="0")SETTINGS.music=0;}}catch(e){}
+function saveSettings(){try{localStorage.setItem("pandemicSettings",JSON.stringify(SETTINGS));}catch(e){}}
+soundOn=SETTINGS.sfx>0;
 function beep(f,d,type,g){if(!soundOn)return;try{
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
   var o=AC.createOscillator(),gn=AC.createGain();o.type=type||"sine";o.frequency.value=f;
-  gn.gain.setValueAtTime(g||.06,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.15));
+  gn.gain.setValueAtTime((g||.06)*(SETTINGS.sfx/5),AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.15));
   o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
 function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(function(){beep(780,.14,"sine",.05)},90);}
  else if(name==="cube")beep(220,.16,"triangle",.07);
@@ -2311,14 +2334,12 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="epi"){beep(196,.4,"sawtooth",.07);setTimeout(function(){beep(147,.5,"sawtooth",.07)},220);}
  else if(name==="win"){[523,659,784,1046,1318].forEach(function(f,i){setTimeout(function(){beep(f,.35,"sine",.06)},i*150);});}
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
-$("btnSound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sfx("card");});
+
 /* ===== 背景音樂：WebAudio 合成循環，危機即將降臨 =====
    D 小調緊湊進行（Dm–Dm–Bbmaj7–A7–Dm–Edim 每和弦 3.6 秒，減和弦
    點綴提高張力）＋心跳式低鼓脈動＋較密的鋼琴式小調音符；
    節奏加快但音量克制、不刺耳。首次互動後才播放。 */
-var BGM={on:true,vol:.5,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false};
-try{var _mv=localStorage.getItem("pandemicBgmVol");if(_mv!==null)BGM.vol=Math.max(0,Math.min(1,parseFloat(_mv)||0));
-  BGM.on=localStorage.getItem("pandemicBgmOn")!=="0";}catch(e){}
+var BGM={on:SETTINGS.music>0,vol:SETTINGS.music/10,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false};
 function bgmEnsure(){
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
@@ -2381,177 +2402,15 @@ function bgmStart(){
   bgmSchedule();
   BGM.timer=setInterval(bgmSchedule,600);}
 function bgmRefresh(){
-  var b=$("btnMusic");if(b)b.classList.toggle("muted",!BGM.on||BGM.vol===0);
-  var m=$("musicMute");if(m)m.textContent=BGM.on?"靜音":"播放";
-  var v=$("musicVol");if(v)v.value=Math.round(BGM.vol*100);
-  try{localStorage.setItem("pandemicBgmOn",BGM.on?"1":"0");
-    localStorage.setItem("pandemicBgmVol",String(BGM.vol));}catch(e){}
+  BGM.vol=SETTINGS.music/10;BGM.on=SETTINGS.music>0;
+  var mv=$("setMusicVol");if(mv)mv.value=SETTINGS.music;
+  var mvv=$("setMusicVal");if(mvv)mvv.textContent=SETTINGS.music;
+  var sv=$("setSfxVol");if(sv)sv.value=SETTINGS.sfx;
+  var svv=$("setSfxVal");if(svv)svv.textContent=SETTINGS.sfx;
+  var ca=$("setCastAuto");if(ca)ca.checked=SETTINGS.castAuto;
+  var ch=$("setCastHint");if(ch)ch.textContent=SETTINGS.castAuto?"自動：停留 2 秒後關閉":"手動：點按插圖才關閉";
+  saveSettings();
   if(BGM.started)try{bgmEnsure();}catch(e){}}
-document.addEventListener("pointerdown",function(){bgmStart();},{once:false});
-$("btnMusic").addEventListener("click",function(e){e.stopPropagation();
-  var panel=$("musicPanel"),open=panel.classList.toggle("open");
-  this.setAttribute("aria-expanded",open?"true":"false");bgmStart();bgmRefresh();});
-document.addEventListener("click",function(e){
-  var panel=$("musicPanel");
-  if(panel.classList.contains("open")&&!(e.target.closest&&
-     (e.target.closest("#musicPanel")||e.target.closest("#btnMusic")))){
-    panel.classList.remove("open");$("btnMusic").setAttribute("aria-expanded","false");}});
-$("musicVol").addEventListener("input",function(){
-  BGM.vol=this.value/100;if(BGM.vol>0)BGM.on=true;bgmStart();bgmRefresh();});
-$("musicMute").addEventListener("click",function(){
-  BGM.on=!BGM.on;if(BGM.on)bgmStart();bgmRefresh();});
-bgmRefresh();
-window.BGM=BGM;
-
-/* ================= 2D 地圖呈現與特效 =================
-   全面移除 3D 地圖：只保留 2D 俯視水彩地圖。遊戲邏輯呼叫的呈現函式
-   （refreshPawns/particlesAt/shockwave/animatePawn 等）在此以 2D Canvas
-   實作，簽名不變，連線/工作手札/快報不受影響。 */
-var MAP_X_STRETCH=1.85; /* 地圖橫向放大 1.85 倍：全景最大顯示、城市間距加大、減少標籤遮蔽 */
-var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
-var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / follow 跟隨 */
-var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
-  roleImgs:{},flash:{},shake:{},anim:null,looping:false,mode:"pan",fx:[]};
-var tweens=[],__tweenLooping=false;
-function tween(dur,fn){return new Promise(function(res){
-  var d=REDUCED?Math.min(dur,80):dur,tw={t:0,dur:d,fn:fn,res:res,t0:performance.now(),done:false};
-  tw.finish=function(){if(tw.done)return;tw.done=true;var i=tweens.indexOf(tw);if(i>=0)tweens.splice(i,1);
-    clearTimeout(tw.timer);try{fn(1);}catch(e){}res();};
-  /* 逾時保險：rAF 被節流/暫停（切換 App、省電）時動畫不卡死結算 */
-  tw.timer=setTimeout(tw.finish,d+400);
-  tweens.push(tw);__tweenLoop();});}
-function __tweenLoop(){
-  if(__tweenLooping)return;__tweenLooping=true;
-  (function step(){
-    var now=performance.now();
-    for(var i=tweens.length-1;i>=0;i--){var tw=tweens[i];
-      var k=tw.dur>0?Math.min(1,(now-tw.t0)/tw.dur):1;
-      try{tw.fn(k);}catch(e){}
-      if(k>=1)tw.finish();}
-    if(tweens.length)requestAnimationFrame(step);
-    else __tweenLooping=false;})();}
-function cityCubeEntries(id){
-  if(!G||!G.cubes||!G.cubes[id])return [];
-  return Object.keys(COLORS).filter(function(col){return G.cubes[id][col]>0;})
-    .map(function(col){return {col:col,n:G.cubes[id][col]};});}
-/* 感染落點：標籤閃爍放大（數字已先跳增）；爆發：標籤震動＋相鄰閃爍 */
-function flashCityLabel(cityId,color){
-  MAP2D.flash[cityId]=performance.now()+520;drawMap2d();
-  return tween(340,function(){});}
-function shakeCityLabel(cityId){
-  MAP2D.shake[cityId]=performance.now()+750;drawMap2d();}
-function outbreakRipple(cityId){
-  CITIES[cityId].links.forEach(function(nb){
-    MAP2D.flash[nb]=performance.now()+620;});
-  drawMap2d();return tween(400,function(){});}
-/* 2D 粒子/波紋特效：存入 MAP2D.fx，由 drawMap2d 逐幀繪製 */
-function fxColorCss(hex){
-  if(typeof hex==="string")return hex;
-  return "#"+("000000"+(hex>>>0).toString(16)).slice(-6);}
-function particlesAt(cityId,colorHex,count,spread,up){
-  if(NET.mode==="host"&&NET.started)
-    netBroadcastFx({fx:"particles",city:cityId,color:colorHex,count:count,spread:spread,up:up});
-  var c=CITIES[cityId];if(!c)return;
-  var n=Math.min(count||30,60),now=performance.now();
-  for(var i=0;i<n;i++){
-    var a=Math.random()*Math.PI*2,sp=.4+Math.random()*1.4;
-    MAP2D.fx.push({kind:"p",x:c.x,y:c.y,vx:Math.cos(a)*sp*.35,
-      vy:-(0.5+Math.random()*(up||8)*.12),t0:now,
-      dur:650+Math.random()*550,color:fxColorCss(colorHex),
-      r:1.6+Math.random()*2.2});}
-  drawMap2d();}
-function shockwave(cityId,colorHex,maxR,durMs){
-  if(NET.mode==="host"&&NET.started&&!(NET.suppressToastFx))
-    netBroadcastFx({fx:"shock",city:cityId,color:colorHex,maxR:maxR});
-  var c=CITIES[cityId];if(!c)return Promise.resolve();
-  MAP2D.fx.push({kind:"ring",x:c.x,y:c.y,t0:performance.now(),
-    dur:durMs||520,maxR:(maxR||6)*1.6,color:fxColorCss(colorHex)});
-  drawMap2d();
-  return tween(durMs||520,function(){});}
-function drawMap2dFx(g,now){
-  if(!MAP2D.fx.length)return;
-  MAP2D.fx=MAP2D.fx.filter(function(f){return now-f.t0<f.dur;});
-  MAP2D.fx.forEach(function(f){
-    var k=(now-f.t0)/f.dur;
-    if(f.kind==="ring"){
-      var p=map2dToScreen(f.x,f.y);
-      g.beginPath();g.arc(p.x,p.y,4+f.maxR*MAP2D.scale*.55*k,0,7);
-      g.strokeStyle=f.color;g.globalAlpha=.85*(1-k);g.lineWidth=2.6;g.stroke();
-      g.globalAlpha=1;}
-    else{
-      var dt=(now-f.t0)/1000;
-      var p2=map2dToScreen(f.x+f.vx*dt*3,f.y+(f.vy*dt+2.2*dt*dt)*1.6);
-      g.beginPath();g.arc(p2.x,p2.y,f.r*(1-k*.5),0,7);
-      g.fillStyle=f.color;g.globalAlpha=.9*(1-k);g.fill();g.globalAlpha=1;}});}
-function dropCubeFx(cityId,color){
-  /* 感染落點動畫：標籤閃爍放大＋小波紋（數字跳增由狀態更新呈現） */
-  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"drop",city:cityId,color:color});
-  if(typeof settleFxFast==="function"&&settleFxFast())return Promise.resolve();
-  return Promise.all([flashCityLabel(cityId,color),
-    shockwave(cityId,COLORS[color].hex,4.5,260)]);}
-function animatePawn(playerIdx,fromId,toId,fly){
-  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"pawn",idx:playerIdx,from:fromId,to:toId,fly:!!fly});
-  var ca=CITIES[fromId],cb=CITIES[toId];
-  var dist=Math.hypot(cb.x-ca.x,cb.y-ca.y);
-  var dur=fly?950:Math.min(900,380+dist*26);
-  sfx("move");
-  MAP2D.anim={idx:playerIdx,from:fromId,to:toId,fly:!!fly,
-    t0:performance.now(),dur:REDUCED?Math.min(dur,80):dur};
-  return tween(dur,function(){}).then(function(){
-    MAP2D.anim=null;drawMap2d();
-    return shockwave(toId,0x7fe3e0,5);});}
-/* 呈現刷新（2D：重繪地圖即可，簽名保留供遊戲邏輯呼叫） */
-function refreshPawns(){drawMap2d();}
-function refreshCubes(){drawMap2d();}
-function refreshStations(){drawMap2d();}
-function updateRouteGlow(){drawMap2d();}
-function updateMarkers(){renderProgress();drawMap2d();}
-function focusCity(id){
-  if(NET.mode==="host"&&NET.started)netBroadcastFx({fx:"focus",city:id});
-  map2dCenterCity(id,MAP2D.fitScale*2.6);drawMap2d();}
-function setCam(mode){map2dCam(mode);}
-function mapViewRect(){
-  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
-  var left=116,right=w-8;
-  try{
-    var rail=["btnNews"],mx=0;
-    rail.forEach(function(id){var el=$(id);if(el)mx=Math.max(mx,el.offsetLeft+el.offsetWidth);});
-    if(mx>40&&mx<w*.3)left=mx+8;
-    var deck=$("deckOverlay");
-    if(deck&&deck.classList.contains("open")&&deck.offsetLeft>w*.55)right=deck.offsetLeft-4;
-  }catch(e){}
-  if(right-left<200){left=0;right=w;}
-  return {x0:left,x1:right,cx:(left+right)/2,w:right-left,h:h,cy:h/2};}
-/* 模擬橫屏座標換算（觸控增量→舞台座標） */
-function isRotated(){return document.body.classList.contains("rotated");}
-function remapDelta(dx,dy){var sc=frameScale();dx/=sc;dy/=sc;if(!isRotated())return{x:dx,y:dy};return window.__rotDir<0?{x:-dy,y:dx}:{x:dy,y:-dx};}
-/* ================= 遊戲狀態 ================= */
-var RATES=[2,2,2,3,3,4,4];
-var G=null;
-/* 連線模式狀態（NET 模組在檔案後段；solo 時不影響單機） */
-var NET={mode:"solo",myPeerId:null,room:null,myIndex:-1,myName:"",
-  cfg:{players:2,diff:5,roleMode:"random"},lobbyPlayers:[],started:false,
-  hostConn:null,conns:{},chat:[],unread:0,leaving:false,
-  pendingInvites:[],inviteSeq:0,pendingCount:0,joinState:null,welcomed:false,
-  replyCode:"",
-  voice:{joined:false,muted:false,deaf:false,stream:null,mesh:{},
-    streams:{},audios:{},speaking:{}}};
-var decisionPlayer=null; /* 目前正在做選擇的玩家（事件卡持有者／棄牌者／當前玩家） */
-var lastInstruct={phase:"設置",text:"",warn:false};
-function isNet(){return NET.mode==="host"||NET.mode==="guest";}
-function playerLabel(i){var p=G.players[i];if(!p)return "玩家 "+(i+1);
-  /* 暱稱來自其他玩家裝置，進任何 innerHTML／紀錄前先跳脫，防 XSS */
-  return p.name?esc(p.name)+"（"+p.role.zh+"）":"玩家 "+(i+1)+"·"+p.role.zh;}
-function cleanName(n){return String(n||"").replace(/[<>"'&]/g,"").slice(0,12);}
-function freshState(){
-  var cubes={};CITYLIST.forEach(function(c){cubes[c.id]={blue:0,yellow:0,black:0,red:0};});
-  return {players:[],current:0,viewPlayer:0,actions:4,phase:"setup",busy:false,
-    playerDeck:[],playerDiscard:[],infectionDeck:[],infectionDiscard:[],removedInfection:[],
-    cubes:cubes,supply:{blue:24,yellow:24,black:24,red:24},stations:["atlanta"],
-    cures:{blue:0,yellow:0,black:0,red:0},outbreaks:0,rateIdx:0,turn:1,
-    quietNight:false,opsUsed:false,storedEvent:null,log:[],over:false,win:false,
-    stats:{cured:0,treated:0,epidemics:0,eventsUsed:0}};
-}
 G=freshState();
 function cardArt(card){if(card.type==="city")return cityArt(card.city);
   if(card.type==="event")return EVENTS.filter(function(e){return e.id===card.event;})[0].art;
@@ -3690,7 +3549,7 @@ function castNext(){
   if(CAST_ART[c.kind]){illo.src=CAST_ART[c.kind];illo.style.display="";}
   else illo.style.display="none";
   clearTimeout(castTimer);
-  castTimer=setTimeout(castNext,2000);}
+  if(SETTINGS.castAuto)castTimer=setTimeout(castNext,2000);}
 window.Cast={event:castEvent,show:castShow};
 (function(){var b=$("castBox");if(b)b.addEventListener("click",function(){clearTimeout(castTimer);castNext();});})();
 /* ================= 工作手札 =================
@@ -5000,7 +4859,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。左下角小字是各色疾病方塊的供應剩餘（每色 24 顆，用完即失敗）。</p>"+
-"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報（開頭有防疫中心通訊員播報摘要）並點城市移動；流行病、爆發、解藥完成等重大事件，通訊員會在地圖中央插播事件插圖（停留 2 秒，點按可關閉）；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。背景音樂可用最上方 🎵 調整音量或靜音。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
+"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；疾病方塊與研究站剩餘在地圖左下角小字；上方跑馬燈公告即將爆發城市，點按或按「疫情快報」可看報紙版快報（開頭有防疫中心通訊員播報摘要）並點城市移動；流行病、爆發、解藥完成等重大事件，通訊員會在地圖中央插播事件插圖（可在設定切換自動 2 秒或手動點按關閉）；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。最上方「⚙️ 設定」可調整音樂與音效音量（0–10 段，0 為靜音），並切換事件插圖自動（2 秒）或手動點按關閉。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
