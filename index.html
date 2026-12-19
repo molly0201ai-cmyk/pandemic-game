@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="防疫最前線">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.20-1";
+<script>window.APP_VERSION="2026.12.20-2";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1646,6 +1646,11 @@ animation:rookiePulse 1.2s ease-in-out infinite}
 .nbSpreadAlert{margin:6px 0;padding:7px 10px;border-radius:9px;font-weight:900;font-size:13px;
 background:#4d0808;color:#ffe9a8;border:1.5px solid #d32f2f;line-height:1.5}
 #castBox .castIllo{z-index:1;opacity:1}
+/* 2026.12.20-2 修正：目標選擇列高於擴散上限面板(z16)，最左項目可選 */
+#targetBar{z-index:36}
+#spreadPanel{z-index:16}
+/* 主播圖填滿播報員欄框（主播台覆蓋底部） */
+#castBox .castOp{left:0;right:0;top:0;bottom:0;transform:none;width:100%;height:100%;max-height:none;border:none;border-radius:0;object-fit:cover;object-position:50% 12%}
 </style>
 </head>
 <body>
@@ -2690,17 +2695,16 @@ $("btnRestart").addEventListener("click",function(){
   if(G.phase==="setup")return;
   showChoice("重新開始？","目前的對局將結束，回到設置畫面。",[
     {label:"確定重新開始",sub:"回到玩家人數／難度／角色設置",value:"yes"}])
-  .then(function(v){if(v==="yes"){closeOverlay("over");openOverlay("setup");
-    G=freshState();previewScene();renderAll();setInstruct("設置","選擇玩家人數、難度與角色，開始拯救世界。");}});});
+  .then(function(v){if(v==="yes")backToSetupReset();});});
 $("btnOverHome").addEventListener("click",function(){
   if(isNet()){leaveRoom(true);return;}
-  closeOverlay("over");openOverlay("setup");});
+  backToSetupReset();});
 $("btnAgain").addEventListener("click",function(){
   if(isNet()){
     if(NET.mode==="host")netRematch();
     else toast("等待主揪決定：主揪可帶全團回大廳再來一局，或點右上角離開團體。");
     return;}
-  closeOverlay("over");openOverlay("setup");});
+  backToSetupReset();});
 function previewScene(){
   if(isNet()&&NET.lobbyPlayers.length){
     G.players=NET.lobbyPlayers.map(function(lp,i){
@@ -2709,6 +2713,40 @@ function previewScene(){
   }else{
     G.players=ROLES.slice(0,setupCfg.players).map(function(r,i){return {role:r,city:"atlanta",hand:[]};});}
   G.cubes["atlanta"].blue=0;updateMarkers();}
+
+/* 新局重置：清前一局殘留 UI 狀態（插播佇列/提示/選擇/手札/面板/覆蓋層） */
+function resetTransientUI(){
+  try{castQueue=[];castShowing=false;clearTimeout(castTimer);}catch(e){}
+  var cb=$("castBox");if(cb)cb.classList.remove("show");
+  if(typeof hideRookieHint==="function")hideRookieHint();
+  targetMode=null;var tb=$("targetBar");if(tb)tb.style.display="none";
+  var tc=$("targetChips");if(tc)tc.innerHTML="";
+  choiceResolve=null;decisionPlayer=null;
+  nbSelPlayer=null;nbSelCard=0;
+  try{nbOpenState=[null,null,null];nbOpenKey="";nbScroll={left:0,right:0};}catch(e){}
+  var nb=$("notebookPanel");if(nb)nb.classList.remove("open");
+  if(typeof setDeckOpen==="function")setDeckOpen(false);
+  if(typeof setSettingsOpen==="function")setSettingsOpen(false);
+  var cp=$("chatPanel");if(cp)cp.style.display="none";
+  var tip=$("cityTip");if(tip)tip.style.display="none";
+  var mc=$("map2dConfirm");if(mc){mc.style.display="none";mc.innerHTML="";}
+  var toastEl=$("toast");if(toastEl)toastEl.classList.remove("show");
+  clearTimeout(toastTimer);
+  var bn=$("banner");if(bn)bn.style.display="none";
+  var epi=$("epiFlash");if(epi)epi.style.display="none";
+  var ifx=$("infectFx");if(ifx){ifx.classList.remove("open");ifx.style.display="none";}
+  try{infectFxSkip=false;}catch(e){}
+  document.querySelectorAll(".flycard").forEach(function(el){el.remove();});
+  ["choice","cardDetail","bookConfirm","news","gallery","ref","logSheet","help","over","intro"].forEach(function(id){
+    var el=$(id);if(el)el.classList.remove("open");});
+  lastInstruct={phase:"設置",text:"",warn:false};
+}
+function backToSetupReset(){
+  resetTransientUI();
+  G=freshState();previewScene();renderAll();
+  setInstruct("設置","選擇玩家人數、難度與角色，開始拯救世界。");
+  openOverlay("setup");
+}
 async function startGame(netRoles,netNames){
   var roles;
   if(netRoles&&netRoles.length){roles=netRoles;}
@@ -2718,6 +2756,7 @@ async function startGame(netRoles,netNames){
     roles=ids.map(function(id){return ROLES.filter(function(r){return r.id===id;})[0];});
   }else roles=shuffle(ROLES.slice()).slice(0,setupCfg.players);
   $("setupErr").textContent="";
+  resetTransientUI();
   G=freshState();
   G.players=roles.map(function(r,i){return {role:r,city:"atlanta",hand:[],
     name:netNames?netNames[i]:""};});
@@ -5761,6 +5800,7 @@ function showNetMsg(title,body){
   $("netMsgTitle").textContent=title;$("netMsgBody").textContent=body;
   openOverlay("netMsg");}
 function backToSetup(){
+  resetTransientUI();
   closeOverlay("netMsg");closeOverlay("lobby");closeOverlay("over");
   closeOverlay("inviteSheetWrap");
   NET.lobbyPlayers=[];NET.room=null;NET.myIndex=-1;NET.started=false;
@@ -6077,6 +6117,7 @@ var prevCurrent=G.current,prevPhase=G.phase;
   G.viewPlayer=(!NET.stateApplied)?Math.max(0,NET.myIndex):
     (keepView>=0&&keepView<G.players.length?keepView:Math.max(0,NET.myIndex));
   NET.stateApplied=true;
+  if(wasOver&&!s.over)resetTransientUI(); /* 連線新局清前局殘留 */
   closeOverlay("setup");closeOverlay("lobby");
   renderAll();
   if(!wasStateApplied){openOverlay("intro");bgmAutoStart();}
@@ -6324,6 +6365,7 @@ function netRematch(){
   NET.started=false;
   if(NET.cfg.roleMode!=="pick")
     NET.lobbyPlayers.forEach(function(p){p.roleId=null;});
+  resetTransientUI();
   closeOverlay("over");openOverlay("lobby");
   G=freshState();previewScene();renderAll();
   broadcastLobby();
