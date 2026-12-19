@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-22";
+<script>window.APP_VERSION="2026.12.19-23";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -2161,6 +2161,7 @@ function safeArt(p){
   return (typeof p==="string"&&/^assets\/[a-z0-9._-]+$/i.test(p))?
     p:"assets/sample-back-player.webp";}
 var FRAME_W=956,FRAME_H=440,frameScaleVal=1;
+var MAP_X_STRETCH=1.85; /* 地圖橫向放大：城市間距加大、減少標籤遮蔽 */
 function frameScale(){return frameScaleVal||1;}
 function fitFrame(){
   /* 956×440 橫屏舞台等比縮放，完整落在安全區內（動態島/Home 指示條/底部工具列不遮內容）；
@@ -2419,6 +2420,34 @@ function bgmRefresh(){
   var ch=$("setCastHint");if(ch)ch.textContent=SETTINGS.castAuto?"自動：停留 2 秒後關閉":"手動：點按插圖才關閉";
   saveSettings();
   if(BGM.started)try{bgmEnsure();}catch(e){}}
+/* ================= 遊戲狀態 ================= */
+var RATES=[2,2,2,3,3,4,4];
+var G=null;
+/* 連線模式狀態（solo 時不影響單機） */
+var NET={mode:"solo",myPeerId:null,room:null,myIndex:-1,myName:"",
+  cfg:{players:2,diff:5,roleMode:"random"},lobbyPlayers:[],started:false,
+  hostConn:null,conns:{},chat:[],unread:0,leaving:false,
+  pendingInvites:[],inviteSeq:0,pendingCount:0,joinState:null,welcomed:false,
+  replyCode:"",pendingChoices:null,pendingTargets:null,remoteChoice:null,
+  suppressToastFx:false,ignoreShockUntil:0,stateApplied:false,
+  voice:{joined:false,muted:false,deaf:false,stream:null,mesh:{},
+    streams:{},audios:{},speaking:{}}};
+var decisionPlayer=null; /* 目前正在做選擇的玩家（事件卡持有者／棄牌者／當前玩家） */
+var lastInstruct={phase:"設置",text:"",warn:false};
+function isNet(){return NET.mode==="host"||NET.mode==="guest";}
+function playerLabel(i){var p=G.players[i];if(!p)return "玩家 "+(i+1);
+  /* 暱稱來自其他玩家裝置，進任何 innerHTML／紀錄前先跳脫，防 XSS */
+  return p.name?esc(p.name)+"（"+p.role.zh+"）":"玩家 "+(i+1)+"·"+p.role.zh;}
+function cleanName(n){return String(n||"").replace(/[<>"'&]/g,"").slice(0,12);}
+function freshState(){
+  var cubes={};CITYLIST.forEach(function(c){cubes[c.id]={blue:0,yellow:0,black:0,red:0};});
+  return {players:[],current:0,viewPlayer:0,actions:4,phase:"setup",busy:false,
+    playerDeck:[],playerDiscard:[],infectionDeck:[],infectionDiscard:[],removedInfection:[],
+    cubes:cubes,supply:{blue:24,yellow:24,black:24,red:24},stations:["atlanta"],
+    cures:{blue:0,yellow:0,black:0,red:0},outbreaks:0,rateIdx:0,turn:1,
+    quietNight:false,opsUsed:false,storedEvent:null,log:[],over:false,win:false,overReason:"",
+    stats:{cured:0,treated:0,epidemics:0,eventsUsed:0}};
+}
 G=freshState();
 function cardArt(card){if(card.type==="city")return cityArt(card.city);
   if(card.type==="event")return EVENTS.filter(function(e){return e.id===card.event;})[0].art;
@@ -6522,6 +6551,31 @@ function initNetUI(){
    城市節點與底圖精準對齊。點城市走快報式移動確認
    （confirmNewsMove→intent），目標選擇、感染閃爍、爆發震動、
    棋子移動動畫皆在 2D Canvas 呈現。 */
+var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitOx:null,fitOy:null,
+  fitted:false,img:null,loading:false,mode:"pan",
+  roleImgs:{},flash:{},shake:{},anim:null,looping:false};
+var cam={mode:"pan"};
+function mapViewRect(){var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||374;
+  return {x0:0,x1:w,y0:0,y1:h,w:w,h:h};}
+function isRotated(){return document.body.classList.contains("rotated");}
+function remapDelta(dx,dy){if(!isRotated())return {x:dx,y:dy};
+  return window.__rotDir<0?{x:-dy,y:dx}:{x:dy,y:-dx};}
+function cityCubeEntries(id){var c=G.cubes[id]||{};return ["blue","yellow","black","red"]
+  .filter(function(k){return c[k]>0;}).map(function(k){return {color:k,n:c[k]};});}
+function refreshCubes(){drawMap2d();}
+function updateMarkers(){drawMap2d();}
+function refreshStations(){drawMap2d();}
+function shakeCityLabel(id){MAP2D.shake[id]=performance.now()+700;}
+function particlesAt(id){MAP2D.flash[id]=performance.now()+600;}
+function shockwave(id){MAP2D.flash[id]=performance.now()+700;return sleep(60);}
+function outbreakRipple(id){shakeCityLabel(id);
+  (CITIES[id]?CITIES[id].links:[]).forEach(function(l){MAP2D.flash[l]=performance.now()+700;});
+  return sleep(60);}
+function animatePawn(idx,from,to,fly){MAP2D.anim={idx:idx,from:from,to:to,fly:!!fly,
+  t0:performance.now(),dur:fly?650:420};
+  return sleep(MAP2D.anim.dur).then(function(){MAP2D.anim=null;});}
+function focusCity(id){if(CITIES[id]){map2dCenterCity(id,Math.max(MAP2D.scale,MAP2D.fitScale*2.2));drawMap2d();}}
+function setCam(mode){map2dCam(mode);}
 var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
 /* 橫向拉伸 1.85 倍：以版圖中心 50.5 為軸，城市間距加大 */
 function map2dSX(x){return 50.5+(x-50.5)*MAP_X_STRETCH;}
