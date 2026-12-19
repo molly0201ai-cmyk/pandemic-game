@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-16";
+<script>window.APP_VERSION="2026.12.19-17";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1353,7 +1353,7 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   justify-content:center;cursor:pointer;background:none;border:none;padding:0;
   filter:drop-shadow(0 8px 16px rgba(0,0,0,.6))}
 #btnNotebookBook:hover{transform:translateY(-2px)}
-#btnNotebookBook .nbCover{height:94px;width:auto;border-radius:4px 8px 8px 4px;pointer-events:none}
+#btnNotebookBook .nbCover{height:106px;width:auto;border-radius:4px 8px 8px 4px;pointer-events:none}
 #btnNotebookBook .amSub{position:absolute;left:50%;transform:translateX(-50%);bottom:7px;white-space:nowrap;
   font-size:12.5px;font-weight:900;color:#fff3d6;background:rgba(43,26,10,.82);
   border:1px solid #c9a22788;border-radius:999px;padding:2px 10px;line-height:1.3;
@@ -1390,17 +1390,19 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
    右頁手牌大圖與全部行動。 */
 #mainRow{position:relative}
 #bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;z-index:16;
-  height:94px;width:auto;max-width:calc(100% - 360px);padding:6px 10px;gap:6px;
+  height:106px;width:auto;max-width:calc(100% - 360px);padding:6px 10px;gap:6px;
   background:rgba(8,20,33,.78);border:1px solid #c9a22755;border-radius:16px;
   align-items:center;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 #handRow{flex:1 1 auto;min-width:0}
-#hand{height:82px;align-items:center;justify-content:center;overflow:hidden}
-#hand .hcard{width:50px}
-#btnGallery,#btnRef{width:50px;height:70px;aspect-ratio:5/7;align-self:center;border:none}
+#hand{height:94px;align-items:center;justify-content:center;overflow:hidden}
+#hand .hcard{width:62px}
+#hand .hcard .nm{font-size:11.5px;white-space:nowrap;padding:3px 1px}
+#btnGallery,#btnRef{width:62px;height:87px;aspect-ratio:5/7;align-self:center;border:none}
+#btnGallery .refNm,#btnRef .refNm{font-size:11.5px;white-space:nowrap}
 #btnGallery .gf,#btnRef .gf{display:none}
-#actions{position:absolute;right:10px;bottom:10px;z-index:17;width:156px;height:94px}
+#actions{position:absolute;right:10px;bottom:6px;z-index:17;width:156px;height:106px}
 #curBadge{position:absolute;left:8px;bottom:6px;z-index:16;display:flex;align-items:center;gap:9px;
-  width:202px;height:94px;padding:8px 11px 8px 8px;border-radius:14px;cursor:pointer;text-align:left;
+  width:202px;height:106px;padding:8px 11px 8px 8px;border-radius:14px;cursor:pointer;text-align:left;
   background:rgba(8,20,33,.85);border:1.5px solid #35c2c6;color:#eef3f7;
   box-shadow:0 14px 34px rgba(0,0,0,.55)}
 #curBadge img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 18%;
@@ -1412,14 +1414,14 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #curBadge .cbLoc{display:block;font-size:12px;font-weight:800;color:#c7d6e2;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 /* 供應區下移至玩家徽章上緣：全景時避開聖地牙哥標籤（y≈240-257）與城市點（y≈262） */
-#supplyMini{left:8px;bottom:84px;z-index:18;gap:6px;padding:4px 9px;font-size:10.5px}
+#supplyMini{left:8px;bottom:96px;z-index:18;gap:6px;padding:4px 9px;font-size:10.5px}
 #supplyMini .cb{width:9px;height:9px}
-#chatFab{left:8px;right:auto;bottom:114px}
-#chatPanel{left:8px;right:auto;bottom:196px;height:calc(100% - 204px)}
+#chatFab{left:8px;right:auto;bottom:126px}
+#chatPanel{left:8px;right:auto;bottom:208px;height:calc(100% - 216px)}
 #camBar{left:auto;right:8px;top:8px;bottom:auto;transform:none}
 #deckOverlay{top:52px}
-#targetBar{bottom:112px}
-#map2dConfirm{bottom:112px}
+#targetBar{bottom:124px}
+#map2dConfirm{bottom:124px}
 /* 操作模式：整頁書本手札（頂欄與公告列之下全幅） */
 #notebookPanel{left:0;right:0;top:66px;bottom:0;width:auto;height:auto;max-height:none;
   z-index:46;border:none;border-top:2px solid #8a7648;border-radius:0;
@@ -1435,20 +1437,24 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #notebookPanel .advHead .nbHeadBtns{margin-left:auto;display:flex;gap:10px;flex:none}
 #notebookBack,#notebookEnd{min-height:38px;border-radius:999px;font-weight:900;font-size:14.5px;
   padding:7px 22px;cursor:pointer;color:#fff;white-space:nowrap}
-#notebookBack{background:linear-gradient(160deg,#2f6fd0,#1d4f9e);border:1.5px solid #6ea8ec;
+#notebookBack{background:#1565c0;border:1.5px solid #6ea8ec;color:#fff;
   box-shadow:0 4px 12px rgba(20,70,150,.45)}
-#notebookEnd{background:linear-gradient(160deg,#d63a2a,#a11f10);border:1.5px solid #ff8a76;
+#notebookEnd{background:#c62828;border:1.5px solid #ff8a76;color:#fff;
   box-shadow:0 4px 12px rgba(160,30,15,.45)}
 #notebookEnd:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #playerTabs{display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;
   padding:2px;flex:1 1 auto;min-width:0;touch-action:none;scrollbar-width:none}
 #playerTabs::-webkit-scrollbar{display:none}
-#playerTabs .ptab{flex:none;width:auto;height:46px;padding:4px 14px 4px 6px;gap:7px;
-  background:#22344d;border:1.5px solid #3d5878;color:#e8eef5;border-radius:999px}
-#playerTabs .ptab img{width:34px;height:34px}
+#playerTabs .ptab{flex:none;width:auto;height:60px;padding:4px 14px 4px 6px;gap:7px;
+  background:#22344d;border:1.5px solid #3d5878;color:#e8eef5;border-radius:18px}
+#playerTabs .ptab img{width:40px;height:40px}
+#playerTabs .ptab .pinfo{line-height:1.3}
+#playerTabs .ptab .pline1,#playerTabs .ptab .pline2,#playerTabs .ptab .pline3{
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playerTabs .ptab .pname{color:#f6e7bd;font-size:12.5px}
-#playerTabs .ptab .prole{color:#b9c9da}
-#playerTabs .ptab .pline2{color:#9fd8da;font-size:11px}
+#playerTabs .ptab .prole{color:#b9c9da;font-size:11.5px;margin-left:0}
+#playerTabs .ptab .pline2 .curTag{color:#7fe3e0;font-weight:900}
+#playerTabs .ptab .pline3{color:#9fd8da;font-size:11px;font-weight:700}
 #playerTabs .ptab.cur{border-color:#35c2c6;background:#274a63;
   box-shadow:0 0 0 1.5px #35c2c6,0 0 14px rgba(53,194,198,.45)}
 #playerTabs .ptab.view{background:#3a2c14;border-color:#f0d27a;box-shadow:0 0 0 1.5px #f0d27a}
@@ -2846,9 +2852,10 @@ function renderPlayers(){
       var off=lp&&!lp.connected?' <span class="mic" title="已斷線">🔴</span>':"";
       b.innerHTML='<img src="'+p.role.art+'" alt="'+p.role.zh+'"><span class="pinfo">'+
         '<span class="pline1"><span class="pname">'+esc(p.name?p.name:"玩家 "+(i+1))+
-        (isNet()&&i===NET.myIndex?"（你）":"")+'</span><span class="prole">'+p.role.zh+"</span>"+mic+off+
-        (i===G.current&&G.phase!=="setup"?'<span class="curTag">當前</span>':"")+"</span>"+
-        '<span class="pline2">📍'+CITIES[p.city].zh+" · 手牌 "+p.hand.length+"／7"+
+        (isNet()&&i===NET.myIndex?"（你）":"")+"</span>"+mic+off+"</span>"+
+        '<span class="pline2"><span class="prole">'+p.role.zh+"</span>"+
+        (i===G.current&&G.phase!=="setup"?'<span class="curTag">・當前</span>':"")+"</span>"+
+        '<span class="pline3">📍'+CITIES[p.city].zh+" · 手牌 "+p.hand.length+"／7"+
         (G.storedEvent&&p.role.id==="planner"?' <span title="已存事件卡">★</span>':"")+"</span></span>";
       b.addEventListener("click",function(){
         nbSelPlayer=i;nbSelCard=0;renderPlayers();
@@ -2943,8 +2950,8 @@ function fitHandCards(box){
   if(avail<=0)return;
   /* 先縮卡寬到全部並排入鏡（不重疊遮住卡名），極窄時才允許重疊 */
   var gap=4,overlap=0;
-  var w=Math.min(50,Math.floor((avail-(n-1)*gap)/n));
-  if(w<44){w=44;overlap=n>1?Math.ceil((n*w+(n-1)*gap-avail)/(n-1)):0;}
+  var w=Math.min(62,Math.floor((avail-(n-1)*gap)/n));
+  if(w<58){w=58;overlap=n>1?Math.ceil((n*w+(n-1)*gap-avail)/(n-1)):0;}
   cards.forEach(function(c,i){
     c.style.width=w+"px";
     c.style.marginLeft=i>0?(-overlap)+"px":"0";
@@ -6655,12 +6662,12 @@ function map2dCityBounds(){
 function map2dFit(){
   /* 全景最大顯示：以 48 城範圍（非底圖全幅）計算比例尺與置中，
      只裁切外圍海洋。顯示區左右各留 28px 給城市標籤、上留 22px
-     避開快報/全景按鈕列、下留 108px 避開手牌條/徽章/手札鈕，
+     避開快報/全景按鈕列、下留 120px 避開放大後手牌條/徽章/手札鈕，
      48 城全入鏡且不被操作/資訊元件遮蔽（956×440 時城市範圍
      約 882×242px、比例尺約 5.18）。 */
   var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||374;
   var b=map2dCityBounds();
-  var rx0=28,rx1=w-28,ry0=22,ry1=Math.max(ry0+120,h-108);
+  var rx0=28,rx1=w-28,ry0=22,ry1=Math.max(ry0+120,h-120);
   var s=Math.min((rx1-rx0)/(b.x1-b.x0),(ry1-ry0)/(b.y1-b.y0));
   MAP2D.fitScale=s;MAP2D.scale=s;
   MAP2D.ox=(rx0+rx1)/2-(b.x0+b.x1)/2*s;
@@ -6669,11 +6676,11 @@ function map2dFit(){
 function map2dClamp(){
   var vr=mapViewRect(),h=vr.h,s=MAP2D.scale;
   var minOx=vr.x1-60-MAP2D_EXTS.x1*s,maxOx=vr.x0+60-MAP2D_EXTS.x0*s;
-  var minOy=(h-104)-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
+  var minOy=(h-116)-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
   /* 地圖比可視區小（全景）時直接置中，不被寬鬆邊界中點拉偏 */
   var st=$("stage"),sw=(st&&st.clientWidth)||956;
   MAP2D.ox=minOx>maxOx?(MAP2D.fitOx!=null?MAP2D.fitOx:sw/2-50.5*s):Math.max(minOx,Math.min(maxOx,MAP2D.ox));
-  MAP2D.oy=minOy>maxOy?(MAP2D.fitOy!=null?MAP2D.fitOy:Math.max(160,h-104)/2-31.5*s+2):Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+  MAP2D.oy=minOy>maxOy?(MAP2D.fitOy!=null?MAP2D.fitOy:Math.max(160,h-116)/2-31.5*s+2):Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
 function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
@@ -6682,7 +6689,7 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-86)/2-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-98)/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
   if(mode!=="follow")mode="pan";
   MAP2D.mode=mode;cam.mode=mode;
