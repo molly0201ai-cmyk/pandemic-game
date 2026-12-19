@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-12";
+<script>window.APP_VERSION="2026.12.19-13";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -2369,7 +2369,7 @@ window.BGM=BGM;
    全面移除 3D 地圖：只保留 2D 俯視水彩地圖。遊戲邏輯呼叫的呈現函式
    （refreshPawns/particlesAt/shockwave/animatePawn 等）在此以 2D Canvas
    實作，簽名不變，連線/工作手札/快報不受影響。 */
-var MAP_X_STRETCH=1.5; /* 地圖橫向放大 1.5 倍：城市間距加大、減少標籤遮蔽 */
+var MAP_X_STRETCH=1.85; /* 地圖橫向放大 1.85 倍：全景最大顯示、城市間距加大、減少標籤遮蔽 */
 var MAJOR_CITIES={"san-francisco":1,"chicago":1,"new-york":1,"los-angeles":1,"mexico-city":1,"sao-paulo":1,"london":1,"paris":1,"st-petersburg":1,"lagos":1,"johannesburg":1,"algiers":1,"istanbul":1,"moscow":1,"cairo":1,"baghdad":1,"karachi":1,"mumbai":1,"beijing":1,"tokyo":1,"shanghai":1,"taipei":1,"hong-kong":1,"bangkok":1,"manila":1,"sydney":1};
 var cam={mode:"pan"}; /* 地圖視角模式：pan 全景 / follow 跟隨 */
 var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitted:false,img:null,loading:false,
@@ -6627,28 +6627,39 @@ function initNetUI(){
    （confirmNewsMove→intent），目標選擇、感染閃爍、爆發震動、
    棋子移動動畫皆在 2D Canvas 呈現。 */
 var MAP2D_EXT={x0:-3,x1:104,y0:-3,y1:66};
-/* 橫向拉伸 1.5 倍：以版圖中心 50.5 為軸，城市間距加大 */
+/* 橫向拉伸 1.85 倍：以版圖中心 50.5 為軸，城市間距加大 */
 function map2dSX(x){return 50.5+(x-50.5)*MAP_X_STRETCH;}
 var MAP2D_EXTS={x0:map2dSX(MAP2D_EXT.x0),x1:map2dSX(MAP2D_EXT.x1)};
+var MAP2D_CITY_BOUNDS=null;
+function map2dCityBounds(){
+  if(MAP2D_CITY_BOUNDS)return MAP2D_CITY_BOUNDS;
+  var b={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
+  CITYLIST.forEach(function(c){var sx=map2dSX(c.x);
+    if(sx<b.x0)b.x0=sx;if(sx>b.x1)b.x1=sx;
+    if(c.y<b.y0)b.y0=c.y;if(c.y>b.y1)b.y1=c.y;});
+  MAP2D_CITY_BOUNDS=b;return b;}
 function map2dFit(){
-  /* 置中基準＝全舞台中心（非左欄/牌堆之間的可視區中心）：2D 地圖寬
-     約 579px，地圖較窄，以可視區中心（約 x464）置中時左右留白
-     差約 28px，真機觀感明顯偏左；全舞台中心（x478）留白對稱，
-     且地圖左右緣（約 188/767）仍避開左欄（~113）與牌堆面板（816）。 */
-  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
-  var vr=mapViewRect();
-  var availH=Math.max(160,h-104); /* 底部手牌條/徽章/手札鈕懸浮區不擋城市 */
-  var s=Math.min(vr.w/(MAP2D_EXTS.x1-MAP2D_EXTS.x0),availH/(MAP2D_EXT.y1-MAP2D_EXT.y0));
+  /* 全景最大顯示：以 48 城範圍（非底圖全幅）計算比例尺與置中，
+     只裁切外圍海洋。顯示區左右各留 28px 給城市標籤、上留 22px
+     避開快報/全景按鈕列、下留 108px 避開手牌條/徽章/手札鈕，
+     48 城全入鏡且不被操作/資訊元件遮蔽（956×440 時城市範圍
+     約 882×242px、比例尺約 5.18）。 */
+  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||374;
+  var b=map2dCityBounds();
+  var rx0=28,rx1=w-28,ry0=22,ry1=Math.max(ry0+120,h-108);
+  var s=Math.min((rx1-rx0)/(b.x1-b.x0),(ry1-ry0)/(b.y1-b.y0));
   MAP2D.fitScale=s;MAP2D.scale=s;
-  MAP2D.ox=w/2-50.5*s;MAP2D.oy=availH/2-31.5*s+2;}
+  MAP2D.ox=(rx0+rx1)/2-(b.x0+b.x1)/2*s;
+  MAP2D.oy=(ry0+ry1)/2-(b.y0+b.y1)/2*s;
+  MAP2D.fitOx=MAP2D.ox;MAP2D.fitOy=MAP2D.oy;}
 function map2dClamp(){
   var vr=mapViewRect(),h=vr.h,s=MAP2D.scale;
   var minOx=vr.x1-60-MAP2D_EXTS.x1*s,maxOx=vr.x0+60-MAP2D_EXTS.x0*s;
   var minOy=(h-104)-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
   /* 地圖比可視區小（全景）時直接置中，不被寬鬆邊界中點拉偏 */
   var st=$("stage"),sw=(st&&st.clientWidth)||956;
-  MAP2D.ox=minOx>maxOx?sw/2-50.5*s:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
-  MAP2D.oy=minOy>maxOy?Math.max(160,h-104)/2-31.5*s+2:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+  MAP2D.ox=minOx>maxOx?(MAP2D.fitOx!=null?MAP2D.fitOx:sw/2-50.5*s):Math.max(minOx,Math.min(maxOx,MAP2D.ox));
+  MAP2D.oy=minOy>maxOy?(MAP2D.fitOy!=null?MAP2D.fitOy:Math.max(160,h-104)/2-31.5*s+2):Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
 function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
@@ -6657,7 +6668,7 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-104)/2-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-86)/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
   if(mode!=="follow")mode="pan";
   MAP2D.mode=mode;cam.mode=mode;
