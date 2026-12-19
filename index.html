@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="防疫最前線">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-26";
+<script>window.APP_VERSION="2026.12.19-27";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1344,7 +1344,8 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #settingsPanel input[type=range]{width:120px;accent-color:#c9a227;vertical-align:middle}
 #settingsPanel .setVal{width:22px;text-align:center;color:#f0d27a;font-weight:900}
 #settingsPanel .switch{position:relative;width:52px;height:28px;flex:none;cursor:pointer}
-#settingsPanel .switch input{opacity:0;width:0;height:0;position:absolute}
+#settingsPanel .switch input{opacity:0;width:0;height:0;position:absolute;pointer-events:none}
+#settingsPanel .switch .track{pointer-events:none}
 #settingsPanel .switch .track{position:absolute;inset:0;border-radius:999px;background:#3a4a5a;transition:.2s;border:1.5px solid #2b4a68}
 #settingsPanel .switch .track:before{content:"";position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#eef3f7;transition:.2s}
 #settingsPanel .switch input:checked + .track{background:#c9a227}
@@ -1649,7 +1650,7 @@ document.addEventListener("touchend",function(e){
       <input type="range" id="setSfxVol" min="0" max="10" step="1" value="5" aria-label="音效音量 0 到 10">
       <span class="setVal" id="setSfxVal">5</span></div>
     <div class="setRow"><label for="setCastAuto">🖼 事件插圖自動關閉</label>
-      <span class="switch"><input type="checkbox" id="setCastAuto" checked aria-label="事件插圖自動關閉開關"><span class="track"></span></span></div>
+      <label class="switch" for="setCastAuto" aria-label="事件插圖自動關閉開關"><input type="checkbox" id="setCastAuto" checked><span class="track"></span></label></div>
     <div class="setHint" id="setCastHint">自動：停留 2 秒後關閉</div>
   </div>
   <div id="mainRow">
@@ -2370,66 +2371,94 @@ function sfx(name){if(name==="move"){beep(520,.12,"sine",.05);setTimeout(functio
  else if(name==="win"){[523,659,784,1046,1318].forEach(function(f,i){setTimeout(function(){beep(f,.35,"sine",.06)},i*150);});}
  else if(name==="lose"){[392,330,262,196].forEach(function(f,i){setTimeout(function(){beep(f,.4,"triangle",.06)},i*200);});}}
 
-/* ===== 背景音樂：WebAudio 合成循環，危機即將降臨 =====
-   D 小調緊湊進行（Dm–Dm–Bbmaj7–A7–Dm–Edim 每和弦 3.6 秒，減和弦
-   點綴提高張力）＋心跳式低鼓脈動＋較密的鋼琴式小調音符；
-   節奏加快但音量克制、不刺耳。首次互動後才播放。 */
-var BGM={on:SETTINGS.music>0,vol:SETTINGS.music/10,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false};
+/* ===== 背景音樂：WebAudio 合成循環，懸疑緊湊電子音樂 =====
+   132 BPM 步進音序：合成器琶音（D 小調懸疑和弦 Dm–Dm–Bbmaj7–A7）
+   ＋低音脈衝八分音符＋電子鼓（底鼓/踩鈸/小鼓噪聲）＋鋸齒波和弦墊；
+   循環無縫、音量克制。首次互動後才播放，音量段數設定保留。 */
+var BGM={on:SETTINGS.music>0,vol:SETTINGS.music/10,master:null,timer:null,nextChord:0,chordIdx:0,nextNote:0,started:false,noiseBuf:null};
 function bgmEnsure(){
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
   if(!BGM.master){BGM.master=AC.createGain();
-    var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1800;
+    var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=5200;
     BGM.master.connect(lp);lp.connect(AC.destination);}
-  BGM.master.gain.setTargetAtTime(BGM.on?BGM.vol*.16:0,AC.currentTime,.4);}
+  BGM.master.gain.setTargetAtTime(BGM.on?BGM.vol*.15:0,AC.currentTime,.25);}
 function bgmPad(freqs,t,dur){
   freqs.forEach(function(f){
-    [-4,4].forEach(function(det){
-      var o=AC.createOscillator(),g=AC.createGain();
-      o.type="triangle";o.frequency.value=f;o.detune.value=det;
+    [-6,6].forEach(function(det){
+      var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+      o.type="sawtooth";o.frequency.value=f;o.detune.value=det;
+      fl.type="lowpass";fl.frequency.setValueAtTime(500,t);
+      fl.frequency.linearRampToValueAtTime(1100,t+dur*.6);
+      fl.frequency.linearRampToValueAtTime(450,t+dur);
       g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(.045,t+1.1);
-      g.gain.setValueAtTime(.045,t+dur-1.1);
+      g.gain.linearRampToValueAtTime(.016,t+.25);
+      g.gain.setValueAtTime(.016,t+dur-.3);
       g.gain.linearRampToValueAtTime(0,t+dur);
-      o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);});});}
+      o.connect(fl);fl.connect(g);g.connect(BGM.master);
+      o.start(t);o.stop(t+dur+.1);});});}
 function bgmTone(f,t,dur,peak,type){
   var o=AC.createOscillator(),g=AC.createGain();
   o.type=type||"sine";o.frequency.value=f;
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(peak,t+.02);
+  g.gain.linearRampToValueAtTime(peak,t+.012);
   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+dur+.1);}
-var BGM_CHORDS=[[146.83,220,293.66,349.23],[146.83,220,261.63,349.23],
-  [116.54,174.61,233.08,293.66],[110,138.59,164.81,196],
-  [146.83,220,293.66,349.23],[82.41,164.81,196,233.08]];
-  /* Dm Dm Bbmaj7 A7 Dm Edim：屬和弦與減和弦拉高張力 */
-var BGM_SCALE=[293.66,349.23,392,440,466.16,523.25,587.33,622.25];
-function bgmDrum(t,peak){ /* 心跳式低鼓：頻率快速下滑的正弦 */
-  var o=AC.createOscillator(),g=AC.createGain();
-  o.type="sine";o.frequency.setValueAtTime(96,t);
-  o.frequency.exponentialRampToValueAtTime(48,t+.16);
+function bgmArp(f,t){ /* 合成器琶音：方波短音＋低通掃頻 */
+  var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+  o.type="square";o.frequency.value=f;
+  fl.type="lowpass";fl.Q.value=6;
+  fl.frequency.setValueAtTime(2600,t);
+  fl.frequency.exponentialRampToValueAtTime(700,t+.16);
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(peak,t+.012);
-  g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-  o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+.3);}
+  g.gain.linearRampToValueAtTime(.038,t+.01);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.18);
+  o.connect(fl);fl.connect(g);g.connect(BGM.master);
+  o.start(t);o.stop(t+.22);}
+var BGM_CHORDS=[[146.83,220,293.66,349.23],[146.83,220,261.63,349.23],
+  [116.54,174.61,233.08,293.66],[110,138.59,164.81,220]];
+  /* Dm Dm Bbmaj7 A7：屬和弦拉高懸疑張力，循環回 Dm */
+function bgmKick(t,peak){ /* 電子底鼓 */
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine";o.frequency.setValueAtTime(130,t);
+  o.frequency.exponentialRampToValueAtTime(44,t+.13);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+.008);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+  o.connect(g);g.connect(BGM.master);o.start(t);o.stop(t+.25);}
+function bgmNoise(t,dur,peak,hp){ /* 踩鈸/小鼓噪聲 */
+  if(!BGM.noiseBuf){var len=AC.sampleRate*.5;
+    BGM.noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
+    var d=BGM.noiseBuf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;}
+  var src=AC.createBufferSource();src.buffer=BGM.noiseBuf;
+  var fl=AC.createBiquadFilter();fl.type="highpass";fl.frequency.value=hp;
+  var g=AC.createGain();
+  g.gain.setValueAtTime(peak,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(fl);fl.connect(g);g.connect(BGM.master);
+  src.start(t);src.stop(t+dur+.05);}
+var BGM_ARP=[0,1,2,3,2,1,2,3,0,1,2,3,4,3,2,1]; /* 琶音型態（4=根音八度） */
 function bgmSchedule(){
   if(!BGM.on||!AC)return;
-  var now=AC.currentTime;
-  while(BGM.nextChord<now+5){
+  var now=AC.currentTime,beat=60/132,bar=beat*4,step=beat/4;
+  while(BGM.nextChord<now+3){
     var t=Math.max(BGM.nextChord,now+.05),
         ch=BGM_CHORDS[BGM.chordIdx%BGM_CHORDS.length];
-    bgmPad(ch,t,4.4);
-    /* 低音根音八分脈動＋心跳低鼓（強-弱），節奏緊湊 */
-    for(var b=0;b<4;b++){
-      bgmTone(ch[0]/2,t+b*.9,.8,b%2?.07:.11,"sine");
-      bgmDrum(t+b*.9,b%2?.10:.16);
-      bgmDrum(t+b*.9+.28,.06);}
-    BGM.chordIdx++;BGM.nextChord=t+3.6;}
-  while(BGM.nextNote<now+5){
-    var nt=Math.max(BGM.nextNote,now+.1);
-    if(Math.random()<.88)
-      bgmTone(BGM_SCALE[Math.floor(Math.random()*BGM_SCALE.length)],nt,1.7,.05,"sine");
-    BGM.nextNote=nt+.9+Math.random()*1.3;}}
+    bgmPad(ch,t,bar+.15);
+    for(var i=0;i<16;i++){
+      var st=t+i*step;
+      /* 琶音：和弦音上下穿梭，末拍加半音懸疑音 */
+      var ai=BGM_ARP[i],af=ai===4?ch[0]*4:ch[ai]*2;
+      if(i===15)af*=Math.pow(2,1/12);
+      bgmArp(af,st);
+      /* 低音脈衝：八分音符根音，強弱交替 */
+      if(i%2===0)bgmTone(ch[0]/2,st,.22,i%4===0?.13:.085,"sawtooth");
+      /* 電子鼓：底鼓每拍、踩鈸反拍、小鼓二四拍 */
+      if(i%4===0)bgmKick(st,i===0?.20:.15);
+      if(i%4===2)bgmNoise(st,.05,.045,7000);
+      if(i===4||i===12)bgmNoise(st,.14,.07,1800);}
+    BGM.chordIdx++;BGM.nextChord=t+bar;}}
 function bgmStart(){
   if(BGM.started||!BGM.on)return;
   try{bgmEnsure();}catch(e){return;}
@@ -3673,11 +3702,25 @@ function nbItems(){
   var role=p.role.id;
   if(role==="medic"){
     if(!danger.length)info(0,"目前沒有 3 單位城市","沒有即將爆發的城市，可巡迴清除 2 單位城市或支援隊友。");
-    danger.slice(0,4).forEach(function(c){
+    /* 首要工作1 只列當前行動數能完成（移動＋治療）者 */
+    function medicCost(c){
+      if(c.id===here)return 1;
+      var m=dist[c.id];
+      if(findCityCard(p,c.id)||findCityCard(p,here)||
+         (G.stations.indexOf(here)>=0&&G.stations.indexOf(c.id)>=0))m=Math.min(m,1);
+      return m+1;}
+    var doable=danger.filter(function(c){return medicCost(c)<=G.actions;})
+      .sort(function(a,b){return medicCost(a)-medicCost(b);});
+    if(danger.length&&!doable.length)
+      info(0,"3 單位城市超出本回合行動範圍",
+        danger.map(function(c){return c.zh;}).join("、")+"即將爆發，但以剩餘 "+
+        G.actions+" 行動無法抵達並治療；先往該方向移動或請隊友支援。");
+    doable.slice(0,4).forEach(function(c){
       if(c.id===here)act(0,"treat","💊 治療"+c.zh+"（"+nbCubeText(c.id)+"）",
-        c.zh+"已達 3 單位，再感染就爆發；醫護人員一次全清。");
+        c.zh+"已達 3 單位，再感染就爆發；醫護人員一次全清（花 1 行動）。");
       else move(0,c.id,"🚑 前往"+c.zh+"（"+nbCubeText(c.id)+"）",
-        c.zh+"已達 3 單位，再感染就爆發；駕車距離 "+dist[c.id]+" 步，到場一次全清。");});
+        c.zh+"已達 3 單位，再感染就爆發；移動＋治療共需 "+medicCost(c)+
+        " 行動（剩 "+G.actions+"），到場一次全清。");});
     var adj=CITIES[here].links.map(function(id){return CITIES[id];})
       .filter(function(c){return totalCubes(c.id)>0;})
       .sort(function(a,b){return nbMaxCube(b.id)-nbMaxCube(a.id);});
@@ -3697,19 +3740,31 @@ function nbItems(){
           targets[0].zh+"（駕車 "+dist[targets[0].id]+" 步），走進去即自動清零。"):
           "地圖上已無"+COLORS[col].zh+"方塊。");});
     var sci=G.players.filter(function(q){return q.role.id==="scientist";})[0];
-    var handCols=Object.keys(COLORS).filter(function(c){return nbColorCount(p,c)>=2&&G.cures[c]===0;});
-    info(2,"手牌提醒：同色卡留給"+(sci?"科學家":"湊解藥的隊友"),
-      handCols.length?("你持有"+handCols.map(function(c){
-        return COLORS[c].zh+"卡 "+nbColorCount(p,c)+" 張";}).join("、")+
-        "，分享給"+(sci?playerLabel(G.players.indexOf(sci)):"隊友")+"比自己囤著更有價值。"):
-        "手上沒有成套同色卡，行動專心用在移動與治療。");
+    if(!sci)info(2,"隊伍中沒有科學家","同色卡集中給最接近湊齊的隊友，你專心移動與治療。");
+    else{
+      var sciCols=Object.keys(COLORS).filter(function(c){return G.cures[c]===0;})
+        .sort(function(a,b){return nbColorCount(sci,b)-nbColorCount(sci,a);});
+      var sciText=sciCols.map(function(c){
+        return COLORS[c].zh+"卡 "+nbColorCount(sci,c)+" / 4";}).join("、");
+      var give=sciCols.filter(function(c){return nbColorCount(p,c)>0&&nbColorCount(sci,c)>0;});
+      info(2,"科學家手牌情形："+sciText,
+        give.length?("建議把你手上的"+give.map(function(c){
+          return COLORS[c].zh+"卡（"+nbColorCount(p,c)+" 張）";}).join("、")+
+          "給"+playerLabel(G.players.indexOf(sci))+"（在"+CITIES[sci.city].zh+
+          "），與他相同顏色、助他湊齊 4 張研發解藥。"):
+          "你手上沒有與科學家相同顏色的城市卡；有同色卡時優先給他，行動專心用在移動與治療。");}
   }
   else if(role==="scientist"){
     var need=4,bestCol=null;
-    Object.keys(COLORS).forEach(function(col){
-      if(G.cures[col]>=1){info(0,COLORS[col].zh+"疾病：解藥已完成","專攻其他顏色。");return;}
+    /* 首要工作1 只列持有 2 張以上同色，依持有數由多到少 */
+    var focusCols=Object.keys(COLORS)
+      .filter(function(col){return G.cures[col]===0&&nbColorCount(p,col)>=2;})
+      .sort(function(a,b){return nbColorCount(p,b)-nbColorCount(p,a);});
+    if(focusCols.length)bestCol=focusCols[0];
+    if(!focusCols.length)
+      info(0,"尚無 2 張以上同色卡","先收集同色卡，持有 2 張以上時手札會依持有數排序建議專攻顏色。");
+    focusCols.forEach(function(col){
       var n=nbColorCount(p,col);
-      if(!bestCol||n>nbColorCount(p,bestCol))bestCol=col;
       var holders=G.players.map(function(q,i){return {i:i,n:nbColorCount(q,col)};})
         .filter(function(x){return x.i!==vi&&x.n>0;});
       info(0,COLORS[col].zh+"卡 "+n+" / "+need+(n>=need?"：已湊齊！":"，還差 "+(need-n)+" 張"),
@@ -3738,8 +3793,8 @@ function nbItems(){
         else move(1,hq.city,"🤝 前往"+CITIES[hq.city].zh+"與"+playerLabel(holderIdx)+"會合",
           "你只差 1 張"+COLORS[bestCol].zh+"卡，對方持有同色卡（駕車 "+dist[hq.city]+" 步）。");}
       else info(1,"只差 1 張"+COLORS[bestCol].zh+"卡","隊友手上暫無同色卡，抽牌或等研究員調度。");}
-    else info(1,"尚未接近湊齊","先鎖定"+(bestCol?COLORS[bestCol].zh:"一")+
-      "色專攻，請隊友把同色卡分享給你。");
+    else info(1,"尚未接近湊齊",bestCol?("先鎖定"+COLORS[bestCol].zh+
+      "色專攻，請隊友把同色卡分享給你。"):"先收集同色卡，持有 2 張以上再鎖定專攻顏色。");
     var nearSt=G.stations.slice().sort(function(a,b){return dist[a]-dist[b];})[0];
     info(2,"最近研究站："+CITIES[nearSt].zh+"（駕車 "+dist[nearSt]+" 步）",
       G.stations.indexOf(here)>=0?"你正站在研究站，湊齊卡立刻研發。":
@@ -3747,37 +3802,39 @@ function nbItems(){
       G.stations.map(function(s){return CITIES[s].zh;}).join("、")+"。");
   }
   else if(role==="researcher"){
-    var cards=p.hand.filter(function(c){return c.type==="city";});
-    if(!cards.length)info(0,"手上目前沒有城市卡","抽到城市卡後，優先送給正在湊該色的隊友。");
-    cards.forEach(function(card){
-      var col=CITIES[card.city].color;
-      var target=-1;
-      G.players.forEach(function(q,i){
-        if(i===vi||G.cures[col]>=1)return;
+    /* 首要工作1：只建議持有 3 張以上同色（對科學家 2 張以上），
+       依持有數由多到少排序 */
+    var sciP=G.players.filter(function(q){return q.role.id==="scientist";})[0];
+    var resCols=Object.keys(COLORS)
+      .filter(function(col){
+        if(G.cures[col]>=1)return false;
+        var n=nbColorCount(p,col);
+        return n>=3||(n>=2&&sciP);})
+      .sort(function(a,b){return nbColorCount(p,b)-nbColorCount(p,a);});
+    if(!resCols.length)
+      info(0,"尚無可建議送出的成套同色卡",
+        "持有 3 張以上同色（或 2 張以上且隊伍有科學家）時，手札會依持有數排序建議送卡對象。");
+    resCols.forEach(function(col){
+      var n=nbColorCount(p,col),target=-1;
+      if(n<3&&sciP)target=G.players.indexOf(sciP);
+      else G.players.forEach(function(q,i){
+        if(i===vi)return;
         var score=nbColorCount(q,col)+(q.role.id==="scientist"?0.5:0);
         if(target<0||score>nbColorCount(G.players[target],col)+
            (G.players[target].role.id==="scientist"?0.5:0))target=i;});
-      if(target<0){info(0,"「"+CITIES[card.city].zh+"」卡（"+COLORS[col].zh+"）",
-        COLORS[col].zh+"解藥已完成，這張卡可留作直飛／包機。");return;}
+      if(target<0)return;
       var tq=G.players[target];
-      var why=playerLabel(target)+"已有 "+nbColorCount(tq,col)+" 張"+COLORS[col].zh+
-        "卡（需 "+(tq.role.id==="scientist"?4:5)+" 張），在"+CITIES[tq.city].zh+"。";
+      var why="你持有 "+n+" 張"+COLORS[col].zh+"卡；"+playerLabel(target)+"已有 "+
+        nbColorCount(tq,col)+" 張（需 "+(tq.role.id==="scientist"?4:5)+" 張），在"+
+        CITIES[tq.city].zh+"。";
       if(tq.city===here)
-        act(0,"share","🤝 把「"+CITIES[card.city].zh+"」卡給"+playerLabel(target),
+        act(0,"share","🤝 把"+COLORS[col].zh+"卡給"+playerLabel(target),
           why+"你們在同一城市，研究員可給任意卡。");
-      else move(0,tq.city,"🤝 帶「"+CITIES[card.city].zh+"」卡前往"+CITIES[tq.city].zh,
+      else move(0,tq.city,"🤝 帶"+COLORS[col].zh+"卡前往"+CITIES[tq.city].zh,
         why+"駕車距離 "+dist[tq.city]+" 步。");});
-    var mates=G.players.map(function(q,i){return {q:q,i:i};}).filter(function(x){return x.i!==vi;})
-      .sort(function(a,b){return dist[a.q.city]-dist[b.q.city];});
-    mates.forEach(function(x){
-      info(1,playerLabel(x.i)+"在"+CITIES[x.q.city].zh+"（駕車 "+dist[x.q.city]+" 步）",
-        x.q.city===here?"與你同城，現在就能分享任意城市卡。":"主動移動去找人交卡，不等對方上門。");});
-    G.players.forEach(function(q,i){
-      if(i!==vi)info(2,playerLabel(i)+"手牌 "+q.hand.length+" / 7",
-        q.hand.length>=7?"已達上限，交卡前先協調他棄牌。":"還可接收 "+(7-q.hand.length)+" 張。");});
-    info(2,"自己顏色進度",
-      Object.keys(COLORS).map(function(c){return COLORS[c].zh+" "+nbColorCount(p,c);}).join("、")+
-      "；湊不齊的顏色優先送出，自己研發是次要選項。");
+    /* 首要工作2、3 只列原則，不實際提供建議 */
+    info(1,"原則：主動移動去找人交卡","不等對方上門；交卡對象與時機由你依全局判斷。");
+    info(2,"原則：交卡前確認對方手牌上限","對方手牌上限 7 張，避免好卡被迫棄掉；湊不齊的顏色優先送出，自己研發是次要選項。");
   }
   else if(role==="operations"){
     function stationGap(id){
