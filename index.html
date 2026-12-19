@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="防疫最前線">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.20-2";
+<script>window.APP_VERSION="2026.12.20-3";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1651,6 +1651,13 @@ background:#4d0808;color:#ffe9a8;border:1.5px solid #d32f2f;line-height:1.5}
 #spreadPanel{z-index:16}
 /* 主播圖填滿播報員欄框（主播台覆蓋底部） */
 #castBox .castOp{left:0;right:0;top:0;bottom:0;transform:none;width:100%;height:100%;max-height:none;border:none;border-radius:0;object-fit:cover;object-position:50% 12%}
+
+/* ===== 地圖拉長＋玩家資訊與卡牌區平齊（2026.12.20-3） =====
+   玩家資訊欄框上下緣與卡牌區（#bottom bottom:6/height:106）平齊；
+   擴散上限面板下移至 top:94，避免拉長後洛杉磯標籤與面板重疊。 */
+#curBadge{height:106px}
+#curBadge img{width:58px;height:58px}
+#spreadPanel{top:94px;height:184px}
 </style>
 </head>
 <body>
@@ -6897,7 +6904,7 @@ function initNetUI(){
    城市節點與底圖精準對齊。點城市走快報式移動確認
    （confirmNewsMove→intent），目標選擇、感染閃爍、爆發震動、
    棋子移動動畫皆在 2D Canvas 呈現。 */
-var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitOx:null,fitOy:null,
+var MAP2D={on:true,scale:3.6,fitScale:3.6,ox:0,oy:0,fitOx:null,fitOy:null,yFac:1,southFac:1,
   fitted:false,img:null,loading:false,mode:"pan",
   roleImgs:{},flash:{},shake:{},anim:null,looping:false};
 var cam={mode:"pan"};
@@ -6968,29 +6975,45 @@ function map2dCityBounds(){
     if(sx<b.x0)b.x0=sx;if(sx>b.x1)b.x1=sx;
     if(c.y<b.y0)b.y0=c.y;if(c.y>b.y1)b.y1=c.y;});
   MAP2D_CITY_BOUNDS=b;return b;}
+/* 縱向拉長變形：城市帶（y<=最南城市）以 yFac 拉長，
+   城市帶以南（多為海洋與陸地南端）以 southFac 再拉伸，
+   使底圖下緣貼齊舞台（螢幕）下緣，城市與海岸在城市帶內仍對齊。 */
+function map2dFY(y){
+  var y1=map2dCityBounds().y1;
+  return y<=y1?y*MAP2D.yFac:y1*MAP2D.yFac+(y-y1)*MAP2D.southFac;}
 function map2dFit(){
-  /* 全景最大顯示：以 48 城範圍（非底圖全幅）計算比例尺與置中，
-     只裁切外圍海洋。顯示區左右各留 28px 給城市標籤、上留 22px
-     避開快報/全景按鈕列、下留 120px 避開放大後手牌條/徽章/手札鈕，
-     48 城全入鏡且不被操作/資訊元件遮蔽（956×440 時城市範圍
-     約 882×242px、比例尺約 5.18）。 */
-  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||374;
+  /* 全景：橫向等比例以 48 城範圍入鏡（左留擴散上限面板、右留標籤，
+     比例尺約 5.01，再放大洛杉磯/墨西哥城會被面板遮蔽）；
+     縱向變形拉長約 10% 填滿上下空間：最北標籤上緣貼近舞台頂、
+     最南標籤下緣在卡牌區上緣（h-112）之上留 12px，48 城標籤與
+     城市點皆不被快報/全景鈕/擴散上限面板/徽章/卡牌區/手札鈕遮蔽；
+     城市帶以南再拉伸，底圖下緣貼齊舞台下緣（螢幕下緣）。 */
+  var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||396;
   var b=map2dCityBounds();
-  var rx0=76,rx1=w-28,ry0=22,ry1=Math.max(ry0+120,h-120); /* 左留擴散上限面板，標籤0遮蔽 */
-  var s=Math.min((rx1-rx0)/(b.x1-b.x0),(ry1-ry0)/(b.y1-b.y0));
+  var rx0=72,rx1=w-32;
+  var s=(rx1-rx0)/(b.x1-b.x0);
+  var cTop=1e9,cBot=-1e9;
+  CITYLIST.forEach(function(c){var v=c.y+(c.ly||0)*.55;
+    if(v<cTop)cTop=v;if(v>cBot)cBot=v;});
+  var availTop=2,availBot=h-124;
+  var sy1=((availBot-availTop)-17)/(cBot-cTop);
+  MAP2D.yFac=Math.max(1,Math.min(1.18,sy1/s));
   MAP2D.fitScale=s;MAP2D.scale=s;
   MAP2D.ox=(rx0+rx1)/2-(b.x0+b.x1)/2*s;
-  MAP2D.oy=(ry0+ry1)/2-(b.y0+b.y1)/2*s;
+  MAP2D.oy=availTop+21.5-cTop*s*MAP2D.yFac;
+  /* 南端拉伸：解 oy+s*FY(66)=h，底圖下緣貼齊舞台下緣 */
+  MAP2D.southFac=Math.max(MAP2D.yFac,
+    ((h-MAP2D.oy)/s-b.y1*MAP2D.yFac)/(MAP2D_EXT.y1-b.y1));
   MAP2D.fitOx=MAP2D.ox;MAP2D.fitOy=MAP2D.oy;}
 function map2dClamp(){
   var vr=mapViewRect(),h=vr.h,s=MAP2D.scale;
   var minOx=vr.x1-60-MAP2D_EXTS.x1*s,maxOx=vr.x0+60-MAP2D_EXTS.x0*s;
-  var minOy=(h-116)-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
+  var minOy=(h-40)-map2dFY(MAP2D_EXT.y1)*s,maxOy=40-map2dFY(MAP2D_EXT.y0)*s;
   /* 地圖比可視區小（全景）時直接置中，不被寬鬆邊界中點拉偏 */
   var st=$("stage"),sw=(st&&st.clientWidth)||956;
   MAP2D.ox=minOx>maxOx?(MAP2D.fitOx!=null?MAP2D.fitOx:sw/2-50.5*s):Math.max(minOx,Math.min(maxOx,MAP2D.ox));
-  MAP2D.oy=minOy>maxOy?(MAP2D.fitOy!=null?MAP2D.fitOy:Math.max(160,h-116)/2-31.5*s+2):Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
-function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
+  MAP2D.oy=minOy>maxOy?(MAP2D.fitOy!=null?MAP2D.fitOy:Math.max(160,h-116)/2-map2dFY(31.5)*s+2):Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+map2dFY(y)*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
   var k=ns/MAP2D.scale;
@@ -6998,7 +7021,7 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-98)/2-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-98)/2-map2dFY(c.y)*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
   if(mode!=="follow")mode="pan";
   MAP2D.mode=mode;cam.mode=mode;
@@ -7057,9 +7080,18 @@ function drawMap2d(){
   grad.addColorStop(0,"#14486e");grad.addColorStop(.55,"#1d6a8c");grad.addColorStop(1,"#0d3a5c");
   g.fillStyle=grad;g.fillRect(0,0,w,h);
   if(MAP2D.img){
+    /* 底圖分兩段繪製對應縱向拉長：城市帶 yFac、城市帶以南 southFac，
+       下緣貼齊舞台下緣；接縫在最南城市以南，不切到城市。 */
     var tl=map2dToScreen(MAP2D_EXT.x0,MAP2D_EXT.y0);
-    g.drawImage(MAP2D.img,tl.x,tl.y,
-      (MAP2D_EXTS.x1-MAP2D_EXTS.x0)*s,(MAP2D_EXT.y1-MAP2D_EXT.y0)*s);
+    var dw=(MAP2D_EXTS.x1-MAP2D_EXTS.x0)*s;
+    var iw=MAP2D.img.naturalWidth||MAP2D.img.width,
+        ih=MAP2D.img.naturalHeight||MAP2D.img.height;
+    var y1=map2dCityBounds().y1,extH=MAP2D_EXT.y1-MAP2D_EXT.y0;
+    var srcY1=(y1-MAP2D_EXT.y0)/extH*ih;
+    var dstY1=MAP2D.oy+map2dFY(y1)*s;
+    var dstBot=MAP2D.oy+map2dFY(MAP2D_EXT.y1)*s;
+    g.drawImage(MAP2D.img,0,0,iw,srcY1,tl.x,tl.y,dw,dstY1-tl.y);
+    g.drawImage(MAP2D.img,0,srcY1,iw,ih-srcY1,tl.x,dstY1,dw,dstBot-dstY1);
   }else{
     g.fillStyle="rgba(255,251,238,.9)";g.font="900 15px 'Noto Sans TC',sans-serif";
     g.textAlign="center";g.fillText("水彩地圖載入中…",w/2,h/2);}
