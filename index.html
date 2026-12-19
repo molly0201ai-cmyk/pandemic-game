@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-11";
+<script>window.APP_VERSION="2026.12.19-12";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1382,6 +1382,98 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   border:1px solid #0e6b6e;border-radius:999px;padding:1px 8px}
 .nbJobHead .nbCount.none{color:#6b5636;border-color:#b39b68}
 .nbJobBody.closed{display:none}
+
+/* ===== 雙模式介面：地圖模式（全螢幕）／操作模式（整頁工作手札） =====
+   地圖與操作輪流使用、各自最大空間：地圖模式只留懸浮精簡資訊
+   （當前玩家徽章、手牌縮圖條、圖鑑/參考卡、手札大按鈕）；
+   操作模式整頁書本手札，頁首選隊友、左頁首要工作/隊友檔案、
+   右頁手牌大圖與全部行動。 */
+#mainRow{position:relative}
+#bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;z-index:16;
+  height:94px;width:auto;max-width:calc(100% - 360px);padding:6px 10px;gap:6px;
+  background:rgba(8,20,33,.78);border:1px solid #c9a22755;border-radius:16px;
+  align-items:center;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+#handRow{flex:1 1 auto;min-width:0}
+#hand{height:82px;align-items:center;justify-content:center;overflow:hidden}
+#hand .hcard{width:50px}
+#btnGallery,#btnRef{width:50px;height:70px;aspect-ratio:5/7;align-self:center;border:none}
+#btnGallery .gf,#btnRef .gf{display:none}
+#actions{position:absolute;right:10px;bottom:10px;z-index:17;width:156px;height:94px}
+#curBadge{position:absolute;left:8px;bottom:8px;z-index:16;display:flex;align-items:center;gap:8px;
+  max-width:190px;padding:6px 11px 6px 6px;border-radius:14px;cursor:pointer;text-align:left;
+  background:rgba(8,20,33,.85);border:1.5px solid #35c2c6;color:#eef3f7;
+  box-shadow:0 14px 34px rgba(0,0,0,.55)}
+#curBadge img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 18%;
+  border:2px solid #f0d27a;flex:none}
+#curBadge .cbTx{min-width:0;line-height:1.3}
+#curBadge .cbName{display:block;font-weight:900;font-size:13px;color:#f6e7bd;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#curBadge .cbSub{display:block;font-size:11.5px;font-weight:800;color:#9fd8da;white-space:nowrap}
+#supplyMini{left:8px;bottom:112px}
+#chatFab{left:8px;right:auto;bottom:142px}
+#chatPanel{left:8px;right:auto;bottom:196px;height:calc(100% - 204px)}
+#camBar{left:auto;right:8px;top:8px;bottom:auto;transform:none}
+#deckOverlay{top:52px}
+#targetBar{bottom:112px}
+#map2dConfirm{bottom:112px}
+/* 操作模式：整頁書本手札（頂欄與公告列之下全幅） */
+#notebookPanel{left:0;right:0;top:66px;bottom:0;width:auto;height:auto;max-height:none;
+  z-index:46;border:none;border-top:2px solid #8a7648;border-radius:0;
+  border-left:14px solid #5a3a1a;padding:8px 16px 10px 20px;box-shadow:none}
+#notebookPanel.open{display:flex;flex-direction:column}
+#notebookPanel .advHead{flex:none;align-items:center;gap:10px;padding-bottom:7px}
+#notebookPanel .advHead .nbHeadBtns{margin-left:auto;display:flex;gap:8px;flex:none}
+#notebookBack,#notebookEnd{min-height:40px;border-radius:9px;font-weight:900;font-size:14px;
+  padding:7px 16px;cursor:pointer}
+#notebookBack{background:transparent;border:1.5px solid #2b2118;color:#2b2118}
+#notebookEnd{background:linear-gradient(160deg,#0e6b6e,#35c2c6);border:1.5px solid #7fe3e0;color:#04222a}
+#notebookEnd:disabled{opacity:.45;cursor:not-allowed}
+#playerTabs{display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;
+  padding:2px;flex:1 1 auto;min-width:0;touch-action:none;scrollbar-width:none}
+#playerTabs::-webkit-scrollbar{display:none}
+#playerTabs .ptab{flex:none;width:auto;height:48px;padding:4px 10px 4px 5px;gap:7px;
+  background:rgba(255,251,238,.75);border:1.5px solid #b39b68;color:#2b2118;border-radius:11px}
+#playerTabs .ptab img{width:36px;height:36px}
+#playerTabs .ptab .pname{color:#2b2118;font-size:12.5px}
+#playerTabs .ptab .prole{color:#6b5636}
+#playerTabs .ptab .pline2{color:#0e6b6e;font-size:11px}
+#playerTabs .ptab.cur{border-color:#0e6b6e;box-shadow:0 0 0 1.5px #0e6b6e}
+#playerTabs .ptab.view{background:#fff3d6;border-color:#a11f10;box-shadow:0 0 0 1.5px #a11f10}
+#notebookBody{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px;
+  overflow:hidden;padding:0}
+.nbPage{min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 4px 10px 2px;
+  touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#c9a22788 transparent}
+.nbPage.left{border-right:1px solid rgba(138,106,47,.45);padding-right:14px;
+  box-shadow:inset -22px 0 26px -20px rgba(90,60,25,.55)}
+.nbPage.right{box-shadow:inset 22px 0 26px -20px rgba(90,60,25,.55);padding-left:6px}
+.nbPageTitle{font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;margin:4px 0 6px;
+  border-bottom:2.5px double #2b2118;padding-bottom:4px}
+.nbHand{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-start}
+.nbHand .hcard{width:64px}
+.nbHand .hcard.sel{outline:3px solid #a11f10;outline-offset:1px;transform:translateY(-4px)}
+.nbGalRef{position:relative;flex:none;width:64px;height:90px;aspect-ratio:5/7;padding:0;
+  border:none;border-radius:9px;overflow:hidden;background:#101820;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.nbGalRef img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.nbGalRef .refNm{position:absolute;left:3px;right:3px;bottom:4px;background:rgba(8,14,22,.9);
+  border:1px solid #f0d27a99;border-radius:6px;font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:12px;padding:3px 1px;text-align:center;color:#f6e7bd;line-height:1.25;white-space:nowrap}
+.nbCardInfo{margin-top:9px;border:1.5px solid #b8912f;border-radius:10px;padding:8px 11px;
+  background:rgba(255,251,238,.85);font-size:13px;line-height:1.6;font-weight:700}
+.nbCardInfo button{margin-top:6px;min-height:36px;border:none;border-radius:8px;cursor:pointer;
+  background:#0e6b6e;color:#fff;font-weight:900;padding:6px 16px}
+.nbActions{grid-template-columns:repeat(4,1fr);margin-top:8px}
+.nbMateSec{margin:9px 0}
+.nbMateSec h4{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:13.5px;
+  border-bottom:1px solid #b39b68;padding-bottom:3px}
+.nbMateSec p{margin:3px 0;font-size:13px;line-height:1.6;font-weight:700}
+.nbMateHand{display:flex;flex-wrap:wrap;gap:5px}
+.nbMateCard{border:1.5px solid #b39b68;border-radius:8px;padding:4px 9px;font-size:12.5px;
+  font-weight:900;background:rgba(255,251,238,.8)}
+.nbMateCard.rel{border-color:#a11f10;background:#fdeeda;color:#a11f10}
+.nbLocate{flex:none;margin-left:8px;border:1.5px solid #0e6b6e;background:transparent;color:#0e6b6e;
+  border-radius:7px;font-weight:900;font-size:11.5px;padding:3px 9px;cursor:pointer}
+.nbItem .t{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -1492,6 +1584,7 @@ document.addEventListener("touchend",function(e){
       <button type="button" id="btnInviteBar" style="display:none">✉ 邀請</button>
       <span class="vdots" id="voiceDots"></span>
     </div>
+    <button type="button" id="curBadge" aria-label="當前玩家，點按開啟工作手札"></button>
     <button type="button" id="btnNews" title="全球疫情快報" aria-label="開啟全球疫情快報">
       <span class="nfIcon" aria-hidden="true">📰</span><span class="nfTitle">疫情快報</span>
     </button>
@@ -1526,17 +1619,20 @@ document.addEventListener("touchend",function(e){
       </div>
     </aside>
   </div>
-  <div id="bottom">
-    <aside id="playerInfo" aria-label="玩家資訊"><div id="playerTabs"></div></aside>
+  <div id="bottom" aria-label="手牌區">
     <div id="handRow"><div id="hand"></div></div>
-    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="gf"></span><span class="refNm">圖鑑</span></button>
-    <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="gf"></span><span class="refNm">參考卡</span></button>
-    <div id="actions"></div>
+    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="refNm">圖鑑</span></button>
+    <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="refNm">參考卡</span></button>
   </div>
+  <div id="actions"></div>
   </div>
   <div id="notebookPanel" role="dialog" aria-label="工作手札">
-    <div class="advHead"><div><b id="notebookRole">📖 工作手札</b><span>工作記錄 · 依首要工作整理現況，操作由你決定</span></div>
-      <button type="button" id="notebookClose" title="關閉工作手札">關閉</button>
+    <div class="advHead"><div style="flex:none"><b id="notebookRole">📖 工作手札</b><span>工作記錄 · 依首要工作整理現況，操作由你決定</span></div>
+      <div id="playerTabs" aria-label="全隊資訊：選擇玩家"></div>
+      <div class="nbHeadBtns">
+        <button type="button" id="notebookBack" title="回地圖模式">🗺 回地圖</button>
+        <button type="button" id="notebookEnd" title="結束行動進入抽牌結算">結束行動</button>
+      </div>
     </div>
     <div id="notebookBody"></div>
   </div>
@@ -2717,49 +2813,63 @@ function renderSupply(){
         '<b class="'+(G.supply[c]<=5?"low":"")+'">'+G.supply[c]+"</b></span>";}).join("")+
     '<span title="研究站剩餘／已蓋">🏥 <b>'+(6-G.stations.length)+"</b></span>";}
 var lastCurPlayer=-1;
+var nbSelPlayer=null,nbSelCard=0; /* 操作模式選取的玩家；null=檢視者自己（單機=當前玩家、連線=自己） */
+function nbSelIdx(){
+  if(nbSelPlayer!==null&&G.players[nbSelPlayer])return nbSelPlayer;
+  return nbViewerIdx();}
 function renderPlayers(){
   var box=$("playerTabs");
-  var keepScroll=box.scrollTop; /* 重繪保留捲動位置，滑動查看不被打斷 */
-  box.innerHTML="";
-  G.players.forEach(function(p,i){
-    var b=document.createElement("button");b.type="button";
-    b.className="ptab"+(i===G.current&&G.phase!=="setup"?" cur":"")+(i===G.viewPlayer?" view":"");
-    b.setAttribute("aria-label","查看玩家資訊："+(p.name?p.name:"玩家 "+(i+1))+"，"+p.role.zh+
-      "，在"+CITIES[p.city].zh+"，手牌數 "+p.hand.length+"／7");
-    var lp=isNet()?NET.lobbyPlayers[i]:null;
-    var mic=lp&&lp.voice&&lp.voice.joined?
-      ' <span class="mic" title="語音'+(lp.voice.muted?"靜音中":"開啟")+'">'+(lp.voice.muted?"🔇":"🎙")+"</span>":"";
-    var off=lp&&!lp.connected?' <span class="mic" title="已斷線">🔴</span>':"";
-    b.innerHTML='<img src="'+p.role.art+'" alt="'+p.role.zh+'"><span class="pinfo">'+
-      '<span class="pline1"><span class="pname">'+esc(p.name?p.name:"玩家 "+(i+1))+
-      (isNet()&&i===NET.myIndex?"（你）":"")+'</span><span class="prole">'+p.role.zh+"</span>"+mic+off+
-      (i===G.current&&G.phase!=="setup"?'<span class="curTag">當前玩家</span>':"")+"</span>"+
-      '<span class="pline2">📍'+CITIES[p.city].zh+" · 手牌數："+p.hand.length+"／7"+
-      (G.storedEvent&&p.role.id==="planner"?' <span title="已存事件卡">★</span>':"")+"</span></span>"+
-      '<span class="pchev" aria-hidden="true">›</span>';
-    b.addEventListener("click",function(){
-      G.viewPlayer=i;renderPlayers();renderHand();sfx("card");
-      showPlayerDetail(i);});
-    box.appendChild(b);});
-  box.scrollTop=keepScroll;
-  /* 當前玩家換人時自動捲入可視範圍 */
-  if(G.current!==lastCurPlayer){lastCurPlayer=G.current;
-    var curEl=box.children[G.current];
-    if(curEl&&curEl.scrollIntoView)curEl.scrollIntoView({block:"nearest"});}}
-/* 玩家縱列拖曳捲動：模擬橫屏時把視窗座標增量換算成舞台座標，
-   拖曳超過門檻視為捲動並抑制 click，輕點則正常點選玩家。 */
+  if(box){
+    var keepScroll=box.scrollLeft;
+    box.innerHTML="";
+    G.players.forEach(function(p,i){
+      var b=document.createElement("button");b.type="button";
+      b.className="ptab"+(i===G.current&&G.phase!=="setup"?" cur":"")+(i===nbSelIdx()?" view":"");
+      b.setAttribute("aria-label","選擇玩家："+(p.name?p.name:"玩家 "+(i+1))+"，"+p.role.zh+
+        "，在"+CITIES[p.city].zh+"，手牌數 "+p.hand.length+"／7");
+      var lp=isNet()?NET.lobbyPlayers[i]:null;
+      var mic=lp&&lp.voice&&lp.voice.joined?
+        ' <span class="mic" title="語音'+(lp.voice.muted?"靜音中":"開啟")+'">'+(lp.voice.muted?"🔇":"🎙")+"</span>":"";
+      var off=lp&&!lp.connected?' <span class="mic" title="已斷線">🔴</span>':"";
+      b.innerHTML='<img src="'+p.role.art+'" alt="'+p.role.zh+'"><span class="pinfo">'+
+        '<span class="pline1"><span class="pname">'+esc(p.name?p.name:"玩家 "+(i+1))+
+        (isNet()&&i===NET.myIndex?"（你）":"")+'</span><span class="prole">'+p.role.zh+"</span>"+mic+off+
+        (i===G.current&&G.phase!=="setup"?'<span class="curTag">當前</span>':"")+"</span>"+
+        '<span class="pline2">📍'+CITIES[p.city].zh+" · 手牌 "+p.hand.length+"／7"+
+        (G.storedEvent&&p.role.id==="planner"?' <span title="已存事件卡">★</span>':"")+"</span></span>";
+      b.addEventListener("click",function(){
+        nbSelPlayer=i;nbSelCard=0;renderPlayers();
+        if($("notebookPanel").classList.contains("open"))renderNotebook();
+        sfx("card");});
+      box.appendChild(b);});
+    box.scrollLeft=keepScroll;}
+  /* 地圖模式左下當前玩家徽章 */
+  var badge=$("curBadge");
+  if(badge){
+    if(G.players.length&&G.phase!=="setup"){
+      var cp=G.players[G.current];
+      badge.style.display="flex";
+      badge.innerHTML='<img src="'+cp.role.art+'" alt="'+cp.role.zh+'">'+
+        '<span class="cbTx"><span class="cbName">'+esc(cp.name?cp.name:"玩家 "+(G.current+1))+
+        " · "+cp.role.zh+'</span><span class="cbSub">📍'+CITIES[cp.city].zh+" · "+
+        (G.phase==="action"?"剩 "+G.actions+" 行動":G.phase==="discard"?"棄牌中":"結算中")+
+        "</span></span>";
+    }else badge.style.display="none";}
+  /* 當前玩家換人：單機手札自動切當前玩家（選取重置） */
+  if(G.current!==lastCurPlayer){
+    if(lastCurPlayer!==-1&&!isNet()){nbSelPlayer=null;nbSelCard=0;}
+    lastCurPlayer=G.current;}}
+/* 全隊選擇列橫向拖曳捲動（模擬橫屏座標換算） */
 (function(){
   var box=$("playerTabs");if(!box)return;
   var drag=null;
   box.addEventListener("pointerdown",function(e){
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,
-      scroll:box.scrollTop,moved:0};});
-  /* 不用 setPointerCapture（會改 click 目標，輕點選不到玩家），改聽 window */
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:box.scrollLeft,moved:0};});
   window.addEventListener("pointermove",function(e){
     if(!drag||drag.id!==e.pointerId)return;
     var rd=remapDelta(e.clientX-drag.x,e.clientY-drag.y);
-    drag.moved=Math.max(drag.moved,Math.abs(rd.y));
-    if(drag.moved>6)box.scrollTop=drag.scroll-rd.y;});
+    drag.moved=Math.max(drag.moved,Math.abs(rd.x));
+    if(drag.moved>6)box.scrollLeft=drag.scroll-rd.x;});
   var draggedAt=0;
   function end(e){
     if(!drag||drag.id!==e.pointerId)return;
@@ -2768,11 +2878,9 @@ function renderPlayers(){
   window.addEventListener("pointerup",end);
   window.addEventListener("pointercancel",end);
   box.addEventListener("click",function(e){
-    /* 只抑制拖曳後緊接的 click，避免旗標殘留吃掉下一次點選 */
-    if(Date.now()-draggedAt<400){
-      e.preventDefault();e.stopPropagation();}},true);
+    if(Date.now()-draggedAt<400){e.preventDefault();e.stopPropagation();}},true);
   box.addEventListener("wheel",function(e){
-    e.preventDefault();box.scrollTop+=e.deltaY;},{passive:false});
+    e.preventDefault();box.scrollLeft+=e.deltaY;},{passive:false});
 })();
 function showPlayerDetail(i){
   var p=G.players[i];if(!p)return;
@@ -2821,7 +2929,7 @@ function fitHandCards(box){
   if(avail<=0)return;
   /* 先縮卡寬到全部並排入鏡（不重疊遮住卡名），極窄時才允許重疊 */
   var gap=4,overlap=0;
-  var w=Math.min(64,Math.floor((avail-(n-1)*gap)/n));
+  var w=Math.min(50,Math.floor((avail-(n-1)*gap)/n));
   if(w<44){w=44;overlap=n>1?Math.ceil((n*w+(n-1)*gap-avail)/(n-1)):0;}
   cards.forEach(function(c,i){
     c.style.width=w+"px";
@@ -3861,27 +3969,257 @@ function nbConfirm(item){
         netSendToHost({t:"intent",kind:"action",id:item.action});
         toast("已送出行動，等待主揪結算…");return;}
       decisionPlayer=G.current;doAction(item.action);});}
-  body.appendChild(box);
+  (body.querySelector(".nbPage.left")||body).appendChild(box);
   box.scrollIntoView({block:"nearest",behavior:REDUCED?"auto":"smooth"});}
 var nbOpenState=[null,null,null],nbOpenKey="";
+var nbScroll={left:0,right:0};
+function nbSaveScroll(){
+  var l=$("notebookBody").querySelector(".nbPage.left"),
+      r=$("notebookBody").querySelector(".nbPage.right");
+  if(l)nbScroll.left=l.scrollTop;
+  if(r)nbScroll.right=r.scrollTop;}
+function nbGalRefBtn(kind){
+  var b=document.createElement("button");b.type="button";b.className="nbGalRef";
+  b.setAttribute("aria-label",kind==="gallery"?"開啟卡片圖鑑":"開啟玩家參考卡");
+  b.innerHTML='<img src="assets/'+(kind==="gallery"?"sample-back-player":"sample-reference")+
+    '.webp" alt=""><span class="refNm">'+(kind==="gallery"?"圖鑑":"參考卡")+"</span>";
+  b.addEventListener("click",function(){openOverlay(kind==="gallery"?"gallery":"ref");});
+  return b;}
+function nbHandCardEl(ownerIdx,card,idx,sel){
+  var b=document.createElement("button");b.type="button";
+  b.className="hcard"+(card.type==="event"?" evt":"")+(sel?" sel":"");
+  var sym=card.type==="city"?'<span class="sym" style="color:'+COLORS[CITIES[card.city].color].css+'">'+
+    COLORS[CITIES[card.city].color].sym+"</span>":"";
+  b.innerHTML='<img src="'+cardArt(card)+'" alt="'+cardName(card)+'">'+sym+
+    '<span class="nm">'+cardName(card)+"</span>";
+  b.setAttribute("aria-label","手牌："+cardName(card));
+  b.addEventListener("click",function(){
+    if(nbSelCard===idx){showCardDetail(ownerIdx,idx);return;}
+    nbSelCard=idx;nbSaveScroll();renderNotebook();sfx("card");});
+  return b;}
+function nbCardInfoHTML(ownerIdx,card){
+  if(!card)return "尚無手牌。點圖鑑可查看全部卡片，參考卡有行動速查。";
+  if(card.type==="event"){
+    var ev=EVENTS.filter(function(e){return e.id===card.event;})[0];
+    return "<b>★ "+esc(ev.zh)+"</b>（事件卡）<br>"+esc(ev.effect)+
+      "<br>事件卡可在任意時機打出，不花行動。";}
+  var c=CITIES[card.city];
+  return "<b>"+esc(c.zh)+"</b> "+esc(c.en)+" · "+COLORS[c.color].sym+" "+COLORS[c.color].zh+
+    "城市<br>目前疫情："+nbCubeText(card.city)+
+    (G.stations.indexOf(card.city)>=0?" · 🏥 有研究站":"")+
+    "<br>相鄰："+adjacentHTML(c);}
+function nbInteractConfirm(title,reason,run){
+  var body=$("notebookBody");
+  var old=body.querySelector(".advConfirm");if(old)old.remove();
+  var box=document.createElement("div");box.className="advConfirm";
+  box.innerHTML='<div class="steps"><b>'+esc(title)+"</b><br>"+esc(reason)+
+    "<br>確認後走既有操作流程（可再取消）。</div>"+
+    '<div class="row"><button type="button" class="ghost">取消</button>'+
+    '<button type="button" class="go">確認</button></div>';
+  box.querySelector(".ghost").addEventListener("click",function(){box.remove();});
+  box.querySelector(".go").addEventListener("click",function(){closeNotebook();run();});
+  var left=body.querySelector(".nbPage.left")||body;
+  left.appendChild(box);
+  box.scrollIntoView({block:"nearest",behavior:REDUCED?"auto":"smooth"});}
+function nbMateFile(left,selIdx){
+  var p=G.players[selIdx],me=G.players[nbViewerIdx()],guide=ROLE_GUIDES[p.role.id];
+  var dist=driveInfo(me.city).dist[p.city];
+  var title=document.createElement("div");title.className="nbPageTitle";
+  title.textContent="隊友檔案 · "+(p.name?p.name:"玩家 "+(selIdx+1))+"（"+p.role.zh+"）";
+  left.appendChild(title);
+  var sec=function(h,html){
+    var d=document.createElement("div");d.className="nbMateSec";
+    d.innerHTML="<h4>"+h+"</h4>"+html;left.appendChild(d);return d;};
+  sec("角色定位","<p>"+esc(guide.pos)+"</p><p><b>"+esc(guide.q)+"</b></p>");
+  var cubes=nbCubeText(p.city);
+  sec("位置","<p>📍 "+esc(CITIES[p.city].zh)+"（"+esc(CITIES[p.city].en)+"）· 與你駕車距離 "+
+    dist+" 步"+(p.city===me.city?"（與你同城）":"")+
+    (G.stations.indexOf(p.city)>=0?" · 🏥 有研究站":"")+"</p>"+
+    "<p>所在城市疫情："+esc(cubes)+"</p>"+
+    "<p>相鄰城市："+adjacentHTML(CITIES[p.city])+"</p>");
+  /* 手牌全覽：標出與你相關的卡（你差的同色卡、所在城市卡、事件卡） */
+  var myNeed=me.role.id==="scientist"?4:5;
+  var rel=function(card){
+    if(card.type==="event")return true;
+    if(card.city===me.city||card.city===p.city)return true;
+    var col=CITIES[card.city].color;
+    var mine=me.hand.filter(function(c){return c.type==="city"&&CITIES[c.city].color===col;}).length;
+    return mine>0&&mine<myNeed;};
+  var handSec=sec("手牌全覽（"+p.hand.length+"／7，紅框＝與你相關）","");
+  var hw=document.createElement("div");hw.className="nbMateHand";
+  if(!p.hand.length)hw.innerHTML='<span class="nbMateCard">（無手牌）</span>';
+  p.hand.forEach(function(card){
+    var sp=document.createElement("span");
+    sp.className="nbMateCard"+(rel(card)?" rel":"");
+    sp.textContent=(card.type==="city"?COLORS[CITIES[card.city].color].sym+" ":"★ ")+cardName(card);
+    hw.appendChild(sp);});
+  if(G.storedEvent&&p.role.id==="planner"){
+    var st=document.createElement("span");st.className="nbMateCard rel";
+    st.textContent="★ 已存放："+cardName(G.storedEvent);hw.appendChild(st);}
+  handSec.appendChild(hw);
+  /* 可互動操作 */
+  var canOp=nbCanOperate();
+  var actSec=sec("與他的互動","");
+  var items=[];
+  var sameCity=p.city===me.city;
+  items.push({title:"🤝 分享／拿取知識",
+    reason:sameCity?"你們同在"+CITIES[me.city].zh+"，可交換城市卡（花 1 行動）。":
+      "需與他在同一座城市（他目前在"+CITIES[p.city].zh+"）。",
+    ready:canOp&&sameCity,
+    run:function(){
+      if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"action",id:"share"});
+        toast("已送出行動，等待主揪結算…");return;}
+      decisionPlayer=G.current;doAction("share");}});
+  if(me.role.id==="dispatcher")
+    items.push({title:"♟ 調度他的棋子",
+      reason:"調度員專屬：移動他的棋子或把他移到隊友身邊（花 1 行動）。",
+      ready:canOp,
+      run:function(){
+        if(NET.mode==="guest"){netSendToHost({t:"intent",kind:"action",id:"dispatch"});
+          toast("已送出行動，等待主揪結算…");return;}
+        decisionPlayer=G.current;doAction("dispatch");}});
+  var hasAirlift=me.hand.some(function(c){return c.type==="event"&&c.event==="airlift";})||
+    !!(G.storedEvent&&me.role.id==="planner"&&G.storedEvent.event==="airlift");
+  items.push({title:"✈ 空運（事件卡）",
+    reason:hasAirlift?"你持有空運，可把任一玩家移到任意城市（免費）。":
+      "你目前沒有空運事件卡。",
+    ready:hasAirlift&&G.phase==="action"&&!G.over&&(!isNet()||G.current===NET.myIndex),
+    run:function(){openEventMenu();}});
+  items.push({title:"🗺 在地圖定位他",
+    reason:"切回地圖模式並定位到"+CITIES[p.city].zh+"。",
+    ready:true,
+    run:function(){focusCity(p.city);}});
+  items.forEach(function(it){
+    var el=document.createElement(it.ready?"button":"div");
+    if(it.ready)el.type="button";
+    el.className="advSug nbItem"+(it.ready?"":" nbInfo");
+    el.innerHTML='<div class="t"></div><div class="r"></div><div class="c"></div>';
+    el.querySelector(".t").textContent=it.title;
+    el.querySelector(".r").textContent=it.reason;
+    el.querySelector(".c").textContent=it.ready?"點選查看確認流程":"目前不可用";
+    if(it.ready)el.addEventListener("click",function(){
+      if(it.title.indexOf("定位")>=0){closeNotebook();it.run();return;}
+      nbInteractConfirm(it.title,it.reason,it.run);});
+    actSec.appendChild(el);});}
 function renderNotebook(){
   var body=$("notebookBody");if(!body)return;
+  nbSaveScroll();
   body.innerHTML="";
-  /* 最上方：結束行動＋全部行動（原操作選單功能完整整合） */
-  var top=document.createElement("div");top.className="nbTop";
+  var left=document.createElement("div");left.className="nbPage left";
+  var right=document.createElement("div");right.className="nbPage right";
+  body.appendChild(left);body.appendChild(right);
   var myTurn=G.players.length&&G.phase==="action"&&!G.over&&
     (!isNet()||G.current===NET.myIndex);
-  var endBtn=document.createElement("button");endBtn.type="button";endBtn.id="nbEndBtn";
-  endBtn.textContent=!G.players.length||G.phase==="setup"?"結束行動（遊戲尚未開始）":
-    G.over?"結束行動（遊戲結束）":
-    G.phase==="discard"?"結束行動（先完成棄牌）":
-    G.phase!=="action"?"結束行動（結算中）":
-    !myTurn?"結束行動（等待 "+playerLabel(G.current)+"）":
-    G.actions>0?"結束行動 → 抽牌（剩 "+G.actions+" 行動）":"結束行動 → 抽牌 ▶";
-  endBtn.disabled=!myTurn||G.busy;
-  endBtn.addEventListener("click",nbEndTurn);
-  top.appendChild(endBtn);
-  if(G.players.length&&G.phase!=="setup"&&!G.over){
+  var endBtn=$("notebookEnd");
+  if(endBtn){
+    endBtn.textContent=!G.players.length||G.phase==="setup"?"結束行動（未開始）":
+      G.over?"結束行動（遊戲結束）":
+      G.phase==="discard"?"結束行動（先棄牌）":
+      G.phase!=="action"?"結束行動（結算中）":
+      !myTurn?"結束行動（等待中）":
+      G.actions>0?"結束行動 → 抽牌（剩 "+G.actions+"）":"結束行動 → 抽牌 ▶";
+    endBtn.disabled=!myTurn||G.busy;}
+  if(!G.players.length||G.phase==="setup"){
+    var say0=document.createElement("div");say0.className="advSay";
+    say0.textContent="遊戲開始後，手札會依你的角色首要工作整理現況。";
+    left.appendChild(say0);
+    var t0=document.createElement("div");t0.className="nbPageTitle";
+    t0.textContent="手牌與參考";right.appendChild(t0);
+    var hw0=document.createElement("div");hw0.className="nbHand";
+    hw0.appendChild(nbGalRefBtn("gallery"));hw0.appendChild(nbGalRefBtn("ref"));
+    right.appendChild(hw0);
+    return;}
+  var vi=nbViewerIdx(),sel=nbSelIdx(),p=G.players[vi],sp=G.players[sel];
+  var guide=ROLE_GUIDES[p.role.id];
+  $("notebookRole").textContent="📖 "+p.role.zh+"的工作手札";
+  var canOp=nbCanOperate();
+  if(sel!==vi){
+    nbMateFile(left,sel);
+  }else{
+    var lt=document.createElement("div");lt.className="nbPageTitle";
+    lt.textContent="首要工作 · "+p.role.zh;
+    left.appendChild(lt);
+    var say=document.createElement("div");say.className="advSay";
+    say.textContent=guide.pos+(canOp?" 點可操作項目走確認流程；資訊項目只供參考。":
+      G.over?" 這一局結束了。":" 現在不是你的行動時間，以下只顯示資訊。");
+    left.appendChild(say);
+    var key=vi+":"+p.role.id;
+    if(key!==nbOpenKey){nbOpenKey=key;nbOpenState=[null,null,null];}
+    var jobs=nbItems();
+    guide.jobs.forEach(function(jobText,ji){
+      var items=jobs[ji]||[];
+      var operableCount=items.filter(function(it){
+        return canOp&&it.kind!=="info";}).length;
+      var open=nbOpenState[ji]!==null?nbOpenState[ji]:operableCount>0;
+      var head=document.createElement("button");head.type="button";
+      head.className="nbJobHead";head.dataset.job=ji;
+      head.setAttribute("aria-expanded",open?"true":"false");
+      head.innerHTML='<span class="nbArrow">'+(open?"▾":"▸")+"</span>"+
+        '<span class="nbJobText"></span>'+
+        '<span class="nbCount'+(operableCount?"":" none")+'">'+
+        (operableCount?"可操作 "+operableCount:"資訊")+"</span>";
+      head.querySelector(".nbJobText").textContent=
+        "首要工作 "+(ji+1)+"："+jobText;
+      var wrap=document.createElement("div");
+      wrap.className="nbJobBody"+(open?"":" closed");
+      head.addEventListener("click",function(){
+        nbOpenState[ji]=wrap.classList.contains("closed");
+        wrap.classList.toggle("closed",!nbOpenState[ji]);
+        head.querySelector(".nbArrow").textContent=nbOpenState[ji]?"▾":"▸";
+        head.setAttribute("aria-expanded",nbOpenState[ji]?"true":"false");
+        sfx("card");});
+      left.appendChild(head);
+      items.forEach(function(item){
+        var operable=canOp&&item.kind!=="info";
+        var el=document.createElement(operable?"button":"div");
+        if(operable)el.type="button";
+        el.className="advSug nbItem"+(operable?"":" nbInfo");
+        el.innerHTML='<div class="t"><span class="nbItemTitle"></span></div>'+
+          '<div class="r"></div><div class="c"></div>';
+        el.querySelector(".nbItemTitle").textContent=item.title;
+        el.querySelector(".r").textContent=item.reason;
+        el.querySelector(".c").textContent=operable?"點選查看確認流程":
+          item.kind==="info"?"資訊":"非自己回合，僅供參考";
+        if(item.city&&item.city!==p.city){
+          var loc=document.createElement("span");loc.className="nbLocate";
+          loc.textContent="🗺 定位";loc.setAttribute("role","button");
+          loc.addEventListener("click",function(e){
+            e.stopPropagation();closeNotebook();focusCity(item.city);});
+          el.querySelector(".t").appendChild(loc);}
+        if(operable)el.addEventListener("click",function(){nbConfirm(item);});
+        wrap.appendChild(el);});
+      left.appendChild(wrap);});}
+  /* 右頁：選取玩家手牌大圖＋圖鑑/參考卡（同大小無邊框）＋選取卡資訊＋全部行動（自己） */
+  var rt=document.createElement("div");rt.className="nbPageTitle";
+  rt.textContent=(sel===vi?"我的手牌":"他的手牌")+"（"+sp.hand.length+"／7）· 圖鑑 · 參考卡";
+  right.appendChild(rt);
+  if(nbSelCard>=sp.hand.length)nbSelCard=Math.max(0,sp.hand.length-1);
+  var hw=document.createElement("div");hw.className="nbHand";
+  sp.hand.forEach(function(card,idx){
+    hw.appendChild(nbHandCardEl(sel,card,idx,idx===nbSelCard));});
+  if(G.storedEvent&&sp.role.id==="planner"){
+    var sbtn=document.createElement("button");sbtn.type="button";sbtn.className="hcard evt";
+    sbtn.innerHTML='<img src="'+cardArt(G.storedEvent)+'" alt="'+cardName(G.storedEvent)+'">'+
+      '<span class="nm">★'+cardName(G.storedEvent)+"</span>";
+    sbtn.setAttribute("aria-label","已存放事件卡："+cardName(G.storedEvent));
+    sbtn.addEventListener("click",function(){showStoredDetail();});
+    hw.appendChild(sbtn);}
+  hw.appendChild(nbGalRefBtn("gallery"));
+  hw.appendChild(nbGalRefBtn("ref"));
+  right.appendChild(hw);
+  var info=document.createElement("div");info.className="nbCardInfo";
+  var selCard=sp.hand[nbSelCard];
+  info.innerHTML=nbCardInfoHTML(sel,selCard);
+  if(selCard){
+    var det=document.createElement("button");det.type="button";
+    det.textContent="開啟卡牌手冊";
+    det.addEventListener("click",function(){showCardDetail(sel,nbSelCard);});
+    info.appendChild(document.createElement("br"));info.appendChild(det);}
+  right.appendChild(info);
+  if(sel===vi&&G.phase!=="setup"&&!G.over){
+    var at=document.createElement("div");at.className="nbPageTitle";
+    at.style.marginTop="12px";at.textContent="全部行動";
+    right.appendChild(at);
     var grid=document.createElement("div");grid.className="nbActions";
     var btns=actionButtons();
     var evReady=cur().hand.some(function(c){return c.type==="event";})||
@@ -3896,63 +4234,20 @@ function renderNotebook(){
       if(!myTurn||G.phase!=="action")btn.disabled=true;
       btn.addEventListener("click",function(){nbRunAction(b,myTurn);});
       grid.appendChild(btn);});
-    top.appendChild(grid);}
-  body.appendChild(top);
-  var say=document.createElement("div");say.className="advSay";
-  if(!G.players.length||G.phase==="setup"){
-    say.textContent="遊戲開始後，手札會依你的角色首要工作整理現況。";
-    body.appendChild(say);return;}
-  var vi=nbViewerIdx(),p=G.players[vi],guide=ROLE_GUIDES[p.role.id];
-  $("notebookRole").textContent="📖 "+p.role.zh+"的工作手札";
-  var canOp=nbCanOperate();
-  say.textContent=guide.pos+(canOp?" 點可操作項目走確認流程；資訊項目只供參考。":
-    G.over?" 這一局結束了。":" 現在不是你的行動時間，以下只顯示資訊。");
-  body.appendChild(say);
-  var key=vi+":"+p.role.id;
-  if(key!==nbOpenKey){nbOpenKey=key;nbOpenState=[null,null,null];}
-  var jobs=nbItems();
-  guide.jobs.forEach(function(jobText,ji){
-    var items=jobs[ji]||[];
-    var operableCount=items.filter(function(it){
-      return canOp&&it.kind!=="info";}).length;
-    /* 暫無可操作項目先摺疊；使用者手動開合後記住 */
-    var open=nbOpenState[ji]!==null?nbOpenState[ji]:operableCount>0;
-    var head=document.createElement("button");head.type="button";
-    head.className="nbJobHead";head.dataset.job=ji;
-    head.setAttribute("aria-expanded",open?"true":"false");
-    head.innerHTML='<span class="nbArrow">'+(open?"▾":"▸")+'</span>'+
-      '<span class="nbJobText"></span>'+
-      '<span class="nbCount'+(operableCount?"":" none")+'">'+
-      (operableCount?"可操作 "+operableCount:"資訊")+'</span>';
-    head.querySelector(".nbJobText").textContent=
-      "首要工作 "+(ji+1)+"："+jobText;
-    var wrap=document.createElement("div");
-    wrap.className="nbJobBody"+(open?"":" closed");
-    head.addEventListener("click",function(){
-      nbOpenState[ji]=wrap.classList.contains("closed");
-      wrap.classList.toggle("closed",!nbOpenState[ji]);
-      head.querySelector(".nbArrow").textContent=nbOpenState[ji]?"▾":"▸";
-      head.setAttribute("aria-expanded",nbOpenState[ji]?"true":"false");
-      sfx("card");});
-    body.appendChild(head);
-    items.forEach(function(item){
-      var operable=canOp&&item.kind!=="info";
-      var el=document.createElement(operable?"button":"div");
-      if(operable)el.type="button";
-      el.className="advSug nbItem"+(operable?"":" nbInfo");
-      el.innerHTML='<div class="t"></div><div class="r"></div><div class="c"></div>';
-      el.querySelector(".t").textContent=item.title;
-      el.querySelector(".r").textContent=item.reason;
-      el.querySelector(".c").textContent=operable?"點選查看確認流程":
-        item.kind==="info"?"資訊":"非自己回合，僅供參考";
-      if(operable)el.addEventListener("click",function(){nbConfirm(item);});
-      wrap.appendChild(el);});
-    body.appendChild(wrap);});}
+    right.appendChild(grid);}
+  left.scrollTop=nbScroll.left;right.scrollTop=nbScroll.right;}
 function closeNotebook(){
+  nbSaveScroll();
   $("notebookPanel").classList.remove("open");
   var b=$("btnNotebookBook");
-  if(b)b.setAttribute("aria-expanded","false");}
-$("notebookClose").addEventListener("click",closeNotebook);
+  if(b)b.setAttribute("aria-expanded","false");
+  drawMap2d();}
+$("notebookBack").addEventListener("click",closeNotebook);
+$("notebookEnd").addEventListener("click",nbEndTurn);
+$("curBadge").addEventListener("click",function(){
+  nbSelPlayer=null;
+  if(!$("notebookPanel").classList.contains("open"))toggleNotebook();
+  else renderNotebook();});
 window.Notebook={items:nbItems,render:renderNotebook};
 
 /* ================= 回合流程 ================= */
@@ -6342,17 +6637,18 @@ function map2dFit(){
      且地圖左右緣（約 188/767）仍避開左欄（~113）與牌堆面板（816）。 */
   var st=$("stage"),w=(st&&st.clientWidth)||956,h=(st&&st.clientHeight)||249;
   var vr=mapViewRect();
-  var s=Math.min(vr.w/(MAP2D_EXTS.x1-MAP2D_EXTS.x0),h/(MAP2D_EXT.y1-MAP2D_EXT.y0));
+  var availH=Math.max(160,h-104); /* 底部手牌條/徽章/手札鈕懸浮區不擋城市 */
+  var s=Math.min(vr.w/(MAP2D_EXTS.x1-MAP2D_EXTS.x0),availH/(MAP2D_EXT.y1-MAP2D_EXT.y0));
   MAP2D.fitScale=s;MAP2D.scale=s;
-  MAP2D.ox=w/2-50.5*s;MAP2D.oy=h/2-31.5*s;}
+  MAP2D.ox=w/2-50.5*s;MAP2D.oy=availH/2-31.5*s+2;}
 function map2dClamp(){
   var vr=mapViewRect(),h=vr.h,s=MAP2D.scale;
   var minOx=vr.x1-60-MAP2D_EXTS.x1*s,maxOx=vr.x0+60-MAP2D_EXTS.x0*s;
-  var minOy=h-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
+  var minOy=(h-104)-40-MAP2D_EXT.y1*s,maxOy=40-MAP2D_EXT.y0*s;
   /* 地圖比可視區小（全景）時直接置中，不被寬鬆邊界中點拉偏 */
   var st=$("stage"),sw=(st&&st.clientWidth)||956;
   MAP2D.ox=minOx>maxOx?sw/2-50.5*s:Math.max(minOx,Math.min(maxOx,MAP2D.ox));
-  MAP2D.oy=minOy>maxOy?h/2-31.5*s:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
+  MAP2D.oy=minOy>maxOy?Math.max(160,h-104)/2-31.5*s+2:Math.max(minOy,Math.min(maxOy,MAP2D.oy));}
 function map2dToScreen(x,y){return {x:MAP2D.ox+map2dSX(x)*MAP2D.scale,y:MAP2D.oy+y*MAP2D.scale};}
 function map2dZoomAt(px,py,f){
   var ns=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,MAP2D.scale*f));
@@ -6361,7 +6657,7 @@ function map2dZoomAt(px,py,f){
 function map2dCenterCity(id,scale){
   var c=CITIES[id],st=$("stage"),w=st.clientWidth||956,h=st.clientHeight||249;
   if(scale)MAP2D.scale=Math.max(MAP2D.fitScale*.8,Math.min(MAP2D.fitScale*6.5,scale));
-  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=h/2-c.y*MAP2D.scale;map2dClamp();}
+  MAP2D.ox=w/2-map2dSX(c.x)*MAP2D.scale;MAP2D.oy=(h-104)/2-c.y*MAP2D.scale;map2dClamp();}
 function map2dCam(mode){
   if(mode!=="follow")mode="pan";
   MAP2D.mode=mode;cam.mode=mode;
