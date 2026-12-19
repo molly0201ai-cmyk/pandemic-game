@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-23";
+<script>window.APP_VERSION="2026.12.19-24";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -6561,7 +6561,41 @@ function isRotated(){return document.body.classList.contains("rotated");}
 function remapDelta(dx,dy){if(!isRotated())return {x:dx,y:dy};
   return window.__rotDir<0?{x:-dy,y:dx}:{x:dy,y:-dx};}
 function cityCubeEntries(id){var c=G.cubes[id]||{};return ["blue","yellow","black","red"]
-  .filter(function(k){return c[k]>0;}).map(function(k){return {color:k,n:c[k]};});}
+  .filter(function(k){return c[k]>0;}).map(function(k){return {col:k,color:k,n:c[k]};});}
+/* 全景標籤優先顯示的主要城市（各區域代表城市） */
+var MAJOR_CITIES={};["san-francisco","chicago","atlanta","new-york","london","paris",
+"st-petersburg","los-angeles","mexico-city","sao-paulo","lagos","johannesburg",
+"istanbul","moscow","cairo","baghdad","karachi","delhi","beijing","tokyo",
+"shanghai","taipei","hong-kong","bangkok","jakarta","sydney"]
+.forEach(function(id){MAJOR_CITIES[id]=1;});
+/* 疾病方塊落下特效：方塊自城市上方落下並閃爍標籤 */
+function dropCubeFx(cityId,color){
+  if(!CITIES[cityId])return Promise.resolve();
+  if(!MAP2D.drops)MAP2D.drops=[];
+  MAP2D.drops.push({city:cityId,color:color,t0:performance.now(),dur:380});
+  MAP2D.flash[cityId]=performance.now()+650;
+  drawMap2d();
+  return sleep(settleFxFast&&settleFxFast()?30:300);}
+/* 地圖特效層：落下方塊＋閃爍光環（drawMap2d 結尾呼叫） */
+function drawMap2dFx(g,now){
+  if(MAP2D.drops&&MAP2D.drops.length){
+    MAP2D.drops=MAP2D.drops.filter(function(d){return now-d.t0<d.dur;});
+    MAP2D.drops.forEach(function(d){
+      var c=CITIES[d.city];if(!c)return;
+      var p=map2dToScreen(c.x,c.y),k=Math.min(1,(now-d.t0)/d.dur);
+      var y=p.y-46*(1-k)*(1-k)-4,sz=11-3*k;
+      g.save();g.globalAlpha=.35+.65*k;
+      g.fillStyle=d.color==="black"?"#252d35":(COLORS[d.color]?COLORS[d.color].css:"#888");
+      g.strokeStyle="#fff8e6";g.lineWidth=1.6;
+      g.beginPath();
+      if(g.roundRect)g.roundRect(p.x-sz/2,y-sz/2,sz,sz,2.5);else g.rect(p.x-sz/2,y-sz/2,sz,sz);
+      g.fill();g.stroke();g.restore();});}
+  Object.keys(MAP2D.flash||{}).forEach(function(id){
+    var until=MAP2D.flash[id];if(now>=until||!CITIES[id])return;
+    var p=map2dToScreen(CITIES[id].x,CITIES[id].y);
+    var k=1-(until-now)/700,r=10+16*Math.max(0,Math.min(1,k));
+    g.beginPath();g.arc(p.x,p.y,r,0,7);
+    g.strokeStyle="rgba(255,215,90,"+(.85*(1-k)+.1)+")";g.lineWidth=2.4;g.stroke();});}
 function refreshCubes(){drawMap2d();}
 function updateMarkers(){drawMap2d();}
 function refreshStations(){drawMap2d();}
