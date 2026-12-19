@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-15";
+<script>window.APP_VERSION="2026.12.19-16";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1425,24 +1425,33 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   z-index:46;border:none;border-top:2px solid #8a7648;border-radius:0;
   border-left:14px solid #5a3a1a;padding:8px 16px 10px 20px;box-shadow:none}
 #notebookPanel.open{display:flex;flex-direction:column}
-#notebookPanel .advHead{flex:none;align-items:center;gap:10px;padding-bottom:7px}
-#notebookPanel .advHead .nbHeadBtns{margin-left:auto;display:flex;gap:8px;flex:none}
-#notebookBack,#notebookEnd{min-height:40px;border-radius:9px;font-weight:900;font-size:14px;
-  padding:7px 16px;cursor:pointer}
-#notebookBack{background:transparent;border:1.5px solid #2b2118;color:#2b2118}
-#notebookEnd{background:linear-gradient(160deg,#0e6b6e,#35c2c6);border:1.5px solid #7fe3e0;color:#04222a}
-#notebookEnd:disabled{opacity:.45;cursor:not-allowed}
+/* 頁首依設計示意圖：深藍底、左標題、玩家膠囊、紅結束/藍回地圖圓角按鈕 */
+#notebookPanel .advHead{flex:none;align-items:center;gap:10px;
+  margin:-8px -16px 8px -20px;padding:7px 14px 7px 18px;
+  background:linear-gradient(180deg,#0d1b2e,#081426);border-bottom:2px solid #8a7648}
+#notebookPanel .advHead #notebookRole{font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:19px;letter-spacing:.14em;color:#f6e7bd;white-space:nowrap}
+#notebookPanel .advHead .nbHeadSub{display:none}
+#notebookPanel .advHead .nbHeadBtns{margin-left:auto;display:flex;gap:10px;flex:none}
+#notebookBack,#notebookEnd{min-height:38px;border-radius:999px;font-weight:900;font-size:14.5px;
+  padding:7px 22px;cursor:pointer;color:#fff;white-space:nowrap}
+#notebookBack{background:linear-gradient(160deg,#2f6fd0,#1d4f9e);border:1.5px solid #6ea8ec;
+  box-shadow:0 4px 12px rgba(20,70,150,.45)}
+#notebookEnd{background:linear-gradient(160deg,#d63a2a,#a11f10);border:1.5px solid #ff8a76;
+  box-shadow:0 4px 12px rgba(160,30,15,.45)}
+#notebookEnd:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #playerTabs{display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;
   padding:2px;flex:1 1 auto;min-width:0;touch-action:none;scrollbar-width:none}
 #playerTabs::-webkit-scrollbar{display:none}
-#playerTabs .ptab{flex:none;width:auto;height:48px;padding:4px 10px 4px 5px;gap:7px;
-  background:rgba(255,251,238,.75);border:1.5px solid #b39b68;color:#2b2118;border-radius:11px}
-#playerTabs .ptab img{width:36px;height:36px}
-#playerTabs .ptab .pname{color:#2b2118;font-size:12.5px}
-#playerTabs .ptab .prole{color:#6b5636}
-#playerTabs .ptab .pline2{color:#0e6b6e;font-size:11px}
-#playerTabs .ptab.cur{border-color:#0e6b6e;box-shadow:0 0 0 1.5px #0e6b6e}
-#playerTabs .ptab.view{background:#fff3d6;border-color:#a11f10;box-shadow:0 0 0 1.5px #a11f10}
+#playerTabs .ptab{flex:none;width:auto;height:46px;padding:4px 14px 4px 6px;gap:7px;
+  background:#22344d;border:1.5px solid #3d5878;color:#e8eef5;border-radius:999px}
+#playerTabs .ptab img{width:34px;height:34px}
+#playerTabs .ptab .pname{color:#f6e7bd;font-size:12.5px}
+#playerTabs .ptab .prole{color:#b9c9da}
+#playerTabs .ptab .pline2{color:#9fd8da;font-size:11px}
+#playerTabs .ptab.cur{border-color:#35c2c6;background:#274a63;
+  box-shadow:0 0 0 1.5px #35c2c6,0 0 14px rgba(53,194,198,.45)}
+#playerTabs .ptab.view{background:#3a2c14;border-color:#f0d27a;box-shadow:0 0 0 1.5px #f0d27a}
 #notebookBody{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px;
   overflow:hidden;padding:0}
 .nbPage{min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 4px 10px 2px;
@@ -1631,11 +1640,11 @@ document.addEventListener("touchend",function(e){
   <div id="actions"></div>
   </div>
   <div id="notebookPanel" role="dialog" aria-label="工作手札">
-    <div class="advHead"><div style="flex:none"><b id="notebookRole">📖 工作手札</b><span>工作記錄 · 依首要工作整理現況，操作由你決定</span></div>
+    <div class="advHead"><div style="flex:none"><b id="notebookRole">工作手札</b><span class="nbHeadSub">工作記錄 · 依首要工作整理現況，操作由你決定</span></div>
       <div id="playerTabs" aria-label="全隊資訊：選擇玩家"></div>
       <div class="nbHeadBtns">
-        <button type="button" id="notebookBack" title="回地圖模式">🗺 回地圖</button>
         <button type="button" id="notebookEnd" title="結束行動進入抽牌結算">結束行動</button>
+        <button type="button" id="notebookBack" title="回地圖模式">回地圖</button>
       </div>
     </div>
     <div id="notebookBody"></div>
@@ -4119,10 +4128,10 @@ function renderNotebook(){
   if(endBtn){
     endBtn.textContent=!G.players.length||G.phase==="setup"?"結束行動（未開始）":
       G.over?"結束行動（遊戲結束）":
-      G.phase==="discard"?"結束行動（先棄牌）":
-      G.phase!=="action"?"結束行動（結算中）":
-      !myTurn?"結束行動（等待中）":
-      G.actions>0?"結束行動 → 抽牌（剩 "+G.actions+"）":"結束行動 → 抽牌 ▶";
+      G.phase==="discard"?"結束行動 · 剩 "+G.actions+" 行動（先棄牌）":
+      G.phase!=="action"?"結束行動 · 剩 "+G.actions+" 行動（結算中）":
+      !myTurn?"結束行動 · 剩 "+G.actions+" 行動（等待中）":
+      "結束行動 · 剩 "+G.actions+" 行動";
     endBtn.disabled=!myTurn||G.busy;}
   if(!G.players.length||G.phase==="setup"){
     var say0=document.createElement("div");say0.className="advSay";
@@ -4136,7 +4145,7 @@ function renderNotebook(){
     return;}
   var vi=nbViewerIdx(),sel=nbSelIdx(),p=G.players[vi],sp=G.players[sel];
   var guide=ROLE_GUIDES[p.role.id];
-  $("notebookRole").textContent="📖 "+p.role.zh+"的工作手札";
+  $("notebookRole").textContent="工作手札";
   var canOp=nbCanOperate();
   if(sel!==vi){
     nbMateFile(left,sel);
