@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-18";
+<script>window.APP_VERSION="2026.12.19-19";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -208,7 +208,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .hcard:hover{transform:translateY(-6px)}
 .hcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
 .hcard .gf{position:absolute;inset:3px;border:1.5px solid #d9b64a;border-radius:6px;pointer-events:none}
-.hcard .nm{position:absolute;left:4px;right:4px;bottom:4px;background:rgba(8,14,22,.88);border:1px solid #f0d27a99;border-radius:6px;
+.hcard .nm{position:absolute;z-index:2;left:4px;right:4px;bottom:4px;color:#f6e7bd;background:rgba(8,14,22,.88);border:1px solid #f0d27a99;border-radius:6px;
   font-family:"Noto Serif TC",serif;font-weight:900;font-size:12.5px;padding:3px 2px;text-align:center;line-height:1.25}
 .hcard .sym{position:absolute;top:5px;right:5px;width:17px;height:17px;border-radius:50%;background:#fffbf0;display:grid;place-items:center;font-size:10px;font-weight:900;border:1px solid #d9b64a}
 .hcard.evt .nm{background:rgba(38,20,66,.92)}
@@ -1402,22 +1402,22 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 #btnGallery .gf,#btnRef .gf{display:none}
 #actions{position:absolute;right:10px;bottom:6px;z-index:17;width:156px;height:106px}
 #curBadge{position:absolute;left:8px;bottom:6px;z-index:16;display:flex;align-items:center;gap:9px;
-  width:202px;height:106px;padding:8px 11px 8px 8px;border-radius:14px;cursor:pointer;text-align:left;
+  width:202px;height:84px;padding:6px 11px 6px 8px;border-radius:14px;cursor:pointer;text-align:left;
   background:rgba(8,20,33,.85);border:1.5px solid #35c2c6;color:#eef3f7;
   box-shadow:0 14px 34px rgba(0,0,0,.55)}
-#curBadge img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 18%;
+#curBadge img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 18%;
   border:2px solid #f0d27a;flex:none}
-#curBadge .cbTx{min-width:0;line-height:1.45}
+#curBadge .cbTx{min-width:0;line-height:1.38}
 #curBadge .cbName{display:block;font-weight:900;font-size:14px;color:#f6e7bd;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 #curBadge .cbRole{display:block;font-size:12.5px;font-weight:900;color:#9fd8da;white-space:nowrap}
 #curBadge .cbLoc{display:block;font-size:12px;font-weight:800;color:#c7d6e2;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 /* 供應區下移至玩家徽章上緣：全景時避開聖地牙哥標籤（y≈240-257）與城市點（y≈262） */
-#supplyMini{left:8px;bottom:96px;z-index:18;gap:6px;padding:4px 9px;font-size:10.5px}
+#supplyMini{left:8px;bottom:74px;z-index:18;gap:6px;padding:4px 9px;font-size:10.5px}
 #supplyMini .cb{width:9px;height:9px}
-#chatFab{left:8px;right:auto;bottom:126px}
-#chatPanel{left:8px;right:auto;bottom:208px;height:calc(100% - 216px)}
+#chatFab{left:8px;right:auto;bottom:104px}
+#chatPanel{left:8px;right:auto;bottom:186px;height:calc(100% - 194px)}
 #camBar{left:auto;right:8px;top:8px;bottom:auto;transform:none}
 #deckOverlay{top:52px}
 #targetBar{bottom:124px}
@@ -1453,7 +1453,7 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playerTabs .ptab .pname{color:#f6e7bd;font-size:12.5px}
 #playerTabs .ptab .prole{color:#b9c9da;font-size:11.5px;margin-left:0}
-#playerTabs .ptab .pline2 .curTag{color:#7fe3e0;font-weight:900}
+#playerTabs .ptab .pline2 .curTag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#7fe3e0;color:#06333a;font-size:10.5px;font-weight:900;vertical-align:1px}
 #playerTabs .ptab .pline3{color:#9fd8da;font-size:11px;font-weight:700}
 #playerTabs .ptab.cur{border-color:#35c2c6;background:#274a63;
   box-shadow:0 0 0 1.5px #35c2c6,0 0 14px rgba(53,194,198,.45)}
@@ -1469,7 +1469,7 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   border-bottom:2.5px double #2b2118;padding-bottom:4px}
 .nbHand{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-start}
 .nbHand .hcard{width:78px}
-.nbHand .hcard .nm{font-size:13.5px;white-space:nowrap;padding:4px 2px;letter-spacing:.02em}
+.nbHand .hcard .nm{color:#f6e7bd;font-size:13.5px;white-space:nowrap;padding:4px 2px;letter-spacing:.02em}
 .nbHand .hcard.sel{outline:3px solid #a11f10;outline-offset:1px;transform:translateY(-4px)}
 .nbCardInfo{margin-top:9px;border:1.5px solid #b8912f;border-radius:10px;padding:8px 11px;
   background:rgba(255,251,238,.85);font-size:13px;line-height:1.6;font-weight:700}
@@ -2848,7 +2848,7 @@ function renderPlayers(){
         '<span class="pline1"><span class="pname">'+esc(p.name?p.name:"玩家 "+(i+1))+
         (isNet()&&i===NET.myIndex?"（你）":"")+"</span>"+mic+off+"</span>"+
         '<span class="pline2"><span class="prole">'+p.role.zh+"</span>"+
-        (i===G.current&&G.phase!=="setup"?'<span class="curTag">・當前</span>':"")+"</span>"+
+        (i===G.current&&G.phase!=="setup"?'<span class="curTag">當前</span>':"")+"</span>"+
         '<span class="pline3">📍'+CITIES[p.city].zh+" · 手牌 "+p.hand.length+"／7"+
         (G.storedEvent&&p.role.id==="planner"?' <span title="已存事件卡">★</span>':"")+"</span></span>";
       b.addEventListener("click",function(){
