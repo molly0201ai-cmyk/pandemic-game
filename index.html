@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="防疫最前線">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-27";
+<script>window.APP_VERSION="2026.12.19-28";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1554,6 +1554,58 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   border-top-color:rgba(201,162,39,.8)}
 #castBox .castOp{bottom:74px;border:2.5px solid #d32f2f}
 #castBox.good .castOp{border-color:#c9a227}
+
+/* ===== 事件插播設計2：畫面左大・主播右（-28） =====
+   範圍：上緣貼遊戲資訊區下緣（#stage 頂）、下緣貼卡牌區上緣
+   （卡牌區 bottom:6+height:106，上緣距舞台底112px）。 */
+#castBox{left:0;right:0;top:0;bottom:112px;width:auto;height:auto;padding:0;gap:0;
+  display:none;grid-template-columns:1fr 252px;grid-template-rows:1fr 30px;
+  background:linear-gradient(160deg,#08182a,#0d2a42);border:none;border-radius:0;
+  box-shadow:0 18px 50px rgba(0,0,0,.65);pointer-events:auto;cursor:default;overflow:hidden}
+#castBox.show{display:grid}
+#castBox .castScreen{position:relative;min-width:0;min-height:0;overflow:hidden;
+  border-right:3px solid #d32f2f;background:#04101e}
+#castBox.good .castScreen{border-right-color:#c9a227}
+#castBox .castIllo{position:absolute;inset:0;width:100%;height:100%;max-width:none;
+  object-fit:cover;border:none;border-radius:0;box-shadow:none}
+#castBox .castTx{position:absolute;left:0;right:0;bottom:0;transform:none;width:auto;
+  text-align:left;padding:30px 16px 9px;z-index:2;
+  background:linear-gradient(180deg,transparent,rgba(20,4,4,.94) 42%);
+  border-top:2px solid rgba(211,47,47,.75)}
+#castBox.good .castTx{background:linear-gradient(180deg,transparent,rgba(4,26,24,.94) 42%);
+  border-top-color:rgba(201,162,39,.8)}
+#castBox .castKind{position:static;background:none;padding:0;text-align:left;
+  font-size:11px;letter-spacing:.28em;color:#ffb59d;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#castBox.good .castKind{background:none;color:#f0d27a}
+#castBox .castTitle{font-size:20px;color:#fff}
+#castBox .castBody{font-size:13px;color:#e8f0f6}
+#castBox .castAnchor{position:relative;min-height:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,#17456e,#08182a 78%)}
+#castBox .castOp{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;
+  width:190px;height:190px;max-height:calc(100% - 40px);border-radius:14px;
+  object-fit:cover;object-position:50% 12%;border:2.5px solid #d32f2f;z-index:1}
+#castBox.good .castOp{border-color:#c9a227}
+#castBox .castDesk{position:absolute;left:0;right:0;bottom:0;height:44px;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:linear-gradient(180deg,#7f1010,#4d0808);border-top:3px solid #f0d27a;color:#fff}
+#castBox.good .castDesk{background:linear-gradient(180deg,#0e6b6e,#063d3f)}
+#castBox .castDesk b{font-family:"Noto Serif TC",serif;font-size:16px;letter-spacing:.34em;text-indent:.34em}
+#castBox .castDesk span{font-size:10px;font-weight:800;letter-spacing:.18em;color:#ffd9a8}
+#castBox .castTicker{grid-column:1/3;display:flex;align-items:stretch;height:30px;
+  background:#16060a;border-top:2px solid #d32f2f;color:#fff;overflow:hidden}
+#castBox.good .castTicker{background:#04211f;border-top-color:#c9a227}
+#castBox .castLive{flex:none;display:flex;align-items:center;padding:0 14px;
+  background:#d32f2f;font-weight:900;font-size:13px;letter-spacing:.3em;text-indent:.3em}
+#castBox.good .castLive{background:#0e6b6e;color:#ffe9a8}
+#castBox .castMarquee{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+#castBox .castMarquee span{display:inline-block;white-space:nowrap;padding-left:100%;
+  font-size:13px;font-weight:800;animation:castTick 14s linear infinite}
+@keyframes castTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#castClose{position:absolute;top:8px;right:8px;z-index:5;display:none;
+  border:1.5px solid #f0d27a;background:rgba(8,20,33,.92);color:#fff;
+  border-radius:999px;padding:6px 14px;font-weight:900;font-size:13px;cursor:pointer;
+  font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+#castBox.manual #castClose{display:block}
 </style>
 </head>
 <body>
@@ -1649,8 +1701,8 @@ document.addEventListener("touchend",function(e){
     <div class="setRow"><label for="setSfxVol">🔊 音效音量</label>
       <input type="range" id="setSfxVol" min="0" max="10" step="1" value="5" aria-label="音效音量 0 到 10">
       <span class="setVal" id="setSfxVal">5</span></div>
-    <div class="setRow"><label for="setCastAuto">🖼 事件插圖自動關閉</label>
-      <label class="switch" for="setCastAuto" aria-label="事件插圖自動關閉開關"><input type="checkbox" id="setCastAuto" checked><span class="track"></span></label></div>
+    <div class="setRow"><label for="setCastAuto">🖼 事件插播自動關閉</label>
+      <label class="switch" for="setCastAuto" aria-label="事件插播自動關閉開關"><input type="checkbox" id="setCastAuto" checked><span class="track"></span></label></div>
     <div class="setHint" id="setCastHint">自動：停留 2 秒後關閉</div>
   </div>
   <div id="mainRow">
@@ -1675,10 +1727,18 @@ document.addEventListener("touchend",function(e){
       <span class="nfIcon" aria-hidden="true">📰</span><span class="nfTitle">疫情快報</span>
     </button>
     <div id="castBox" role="status" aria-live="polite">
-      <img class="castOp" src="assets/advisor-center.webp" alt="防疫中心通訊員">
-      <img class="castIllo" id="castIllo" src="assets/evt-epidemic.webp" alt="">
-      <div class="castTx"><div class="castKind" id="castKind">📡 防疫中心播報</div>
-        <div class="castTitle" id="castTitle"></div><div class="castBody" id="castBody"></div></div>
+      <div class="castScreen">
+        <img class="castIllo" id="castIllo" src="assets/evt-epidemic.webp" alt="">
+        <div class="castTx"><div class="castKind" id="castKind">📡 防疫中心播報</div>
+          <div class="castTitle" id="castTitle"></div><div class="castBody" id="castBody"></div></div>
+      </div>
+      <div class="castAnchor">
+        <img class="castOp" src="assets/advisor-center.webp" alt="防疫中心通訊員">
+        <div class="castDesk"><b>防疫中心</b><span>通訊員 · 現場播報</span></div>
+      </div>
+      <div class="castTicker"><span class="castLive" id="castLive">即時</span>
+        <div class="castMarquee"><span id="castTickerText"></span></div></div>
+      <button type="button" id="castClose" aria-label="關閉事件插播">✕ 關閉</button>
     </div>
     <button type="button" id="chatFab" aria-label="開啟文字聊天">💬<span class="unread" id="chatUnread"></span></button>
     <div id="chatPanel" aria-label="文字聊天室">
@@ -2472,7 +2532,7 @@ function bgmRefresh(){
   var sv=$("setSfxVol");if(sv)sv.value=SETTINGS.sfx;
   var svv=$("setSfxVal");if(svv)svv.textContent=SETTINGS.sfx;
   var ca=$("setCastAuto");if(ca)ca.checked=SETTINGS.castAuto;
-  var ch=$("setCastHint");if(ch)ch.textContent=SETTINGS.castAuto?"自動：停留 2 秒後關閉":"手動：點按插圖才關閉";
+  var ch=$("setCastHint");if(ch)ch.textContent=SETTINGS.castAuto?"自動：停留 2 秒後關閉":"手動：點按關閉按鈕才關閉";
   saveSettings();
   if(BGM.started)try{bgmEnsure();}catch(e){}}
 /* ================= 遊戲狀態 ================= */
@@ -2973,7 +3033,7 @@ function setDeckOpen(open){
 $("btnDeck").addEventListener("click",function(){
   setDeckOpen(!$("deckOverlay").classList.contains("open"));sfx("card");});
 $("deckClose").addEventListener("click",function(){setDeckOpen(false);sfx("card");});
-/* 設定面板：頂欄「設定」開關，音樂/音效音量0-10段，事件插圖自動關閉 */
+/* 設定面板：頂欄「設定」開關，音樂/音效音量0-10段，事件插播自動關閉 */
 function setSettingsOpen(open){
   var p=$("settingsPanel");if(!p)return;
   p.classList.toggle("open",!!open);
@@ -2996,6 +3056,7 @@ $("setSfxVol").addEventListener("input",function(){
 $("setCastAuto").addEventListener("change",function(){
   SETTINGS.castAuto=!!this.checked;bgmRefresh();
   clearTimeout(castTimer);
+  var cbx=$("castBox");if(cbx)cbx.classList.toggle("manual",!SETTINGS.castAuto);
   if(SETTINGS.castAuto&&castShowing)castTimer=setTimeout(castNext,2000);});
 
 window.setDeckOpen=setDeckOpen;
@@ -3658,17 +3719,23 @@ function castNext(){
   var c=castQueue.shift();
   if(!c){castShowing=false;box.classList.remove("show");return;}
   castShowing=true;
-  box.className="show "+(CAST_GOOD[c.kind]?"good":"bad");
+  box.className="show "+(CAST_GOOD[c.kind]?"good":"bad")+(SETTINGS.castAuto?"":" manual");
   $("castKind").textContent=CAST_GOOD[c.kind]?"📡 防疫中心 · 好消息快訊":"🚨 緊急快訊 · 防疫中心插播";
   $("castTitle").textContent=c.title;
   $("castBody").textContent=c.body;
+  $("castLive").textContent=CAST_GOOD[c.kind]?"快訊":"即時";
+  $("castTickerText").textContent="防疫中心插播　"+c.title+"　"+c.body+"　請各單位依工作手札首要工作行動　";
   var illo=$("castIllo");
   if(CAST_ART[c.kind]){illo.src=CAST_ART[c.kind];illo.style.display="";}
   else illo.style.display="none";
   clearTimeout(castTimer);
   if(SETTINGS.castAuto)castTimer=setTimeout(castNext,2000);}
 window.Cast={event:castEvent,show:castShow};
-(function(){var b=$("castBox");if(b)b.addEventListener("click",function(){clearTimeout(castTimer);castNext();});})();
+(function(){var b=$("castBox");if(b)b.addEventListener("click",function(){
+  if(!SETTINGS.castAuto)return; /* 手動模式只用關閉按鈕 */
+  clearTimeout(castTimer);castNext();});
+  var cb=$("castClose");if(cb)cb.addEventListener("click",function(e){
+    e.stopPropagation();clearTimeout(castTimer);castNext();});})();
 /* ================= 工作手札 =================
    依檢視者角色的「首要工作」逐項整理現況：資訊項只顯示，
    可操作項點選後走既有確認流程（移動走 moveOptionsFor/confirmNewsMove，
