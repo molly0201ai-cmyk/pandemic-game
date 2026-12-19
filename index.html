@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="瘟疫危機電子遊戲">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.19-17";
+<script>window.APP_VERSION="2026.12.19-18";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1435,11 +1435,11 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
   font-size:19px;letter-spacing:.14em;color:#f6e7bd;white-space:nowrap}
 #notebookPanel .advHead .nbHeadSub{display:none}
 #notebookPanel .advHead .nbHeadBtns{margin-left:auto;display:flex;gap:10px;flex:none}
-#notebookBack,#notebookEnd{min-height:38px;border-radius:999px;font-weight:900;font-size:14.5px;
-  padding:7px 22px;cursor:pointer;color:#fff;white-space:nowrap}
-#notebookBack{background:#1565c0;border:1.5px solid #6ea8ec;color:#fff;
+#notebookPanel .advHead #notebookBack,#notebookPanel .advHead #notebookEnd{min-height:38px;border-radius:999px;font-weight:900;font-size:14.5px;
+  padding:7px 22px;cursor:pointer;color:#fff;white-space:nowrap;margin-left:0}
+#notebookPanel .advHead #notebookBack{background:#1565c0;border:1.5px solid #6ea8ec;color:#fff;
   box-shadow:0 4px 12px rgba(20,70,150,.45)}
-#notebookEnd{background:#c62828;border:1.5px solid #ff8a76;color:#fff;
+#notebookPanel .advHead #notebookEnd{background:#c62828;border:1.5px solid #ff8a76;color:#fff;
   box-shadow:0 4px 12px rgba(160,30,15,.45)}
 #notebookEnd:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #playerTabs{display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;
@@ -1468,15 +1468,9 @@ body,#frame,.overlay,.sheet{touch-action:manipulation}
 .nbPageTitle{font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;margin:4px 0 6px;
   border-bottom:2.5px double #2b2118;padding-bottom:4px}
 .nbHand{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-start}
-.nbHand .hcard{width:64px}
+.nbHand .hcard{width:78px}
+.nbHand .hcard .nm{font-size:13.5px;white-space:nowrap;padding:4px 2px;letter-spacing:.02em}
 .nbHand .hcard.sel{outline:3px solid #a11f10;outline-offset:1px;transform:translateY(-4px)}
-.nbGalRef{position:relative;flex:none;width:64px;height:90px;aspect-ratio:5/7;padding:0;
-  border:none;border-radius:9px;overflow:hidden;background:#101820;cursor:pointer;
-  box-shadow:0 6px 16px rgba(0,0,0,.5)}
-.nbGalRef img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
-.nbGalRef .refNm{position:absolute;left:3px;right:3px;bottom:4px;background:rgba(8,14,22,.9);
-  border:1px solid #f0d27a99;border-radius:6px;font-family:"Noto Serif TC",serif;font-weight:900;
-  font-size:12px;padding:3px 1px;text-align:center;color:#f6e7bd;line-height:1.25;white-space:nowrap}
 .nbCardInfo{margin-top:9px;border:1.5px solid #b8912f;border-radius:10px;padding:8px 11px;
   background:rgba(255,251,238,.85);font-size:13px;line-height:1.6;font-weight:700}
 .nbCardInfo button{margin-top:6px;min-height:36px;border:none;border-radius:8px;cursor:pointer;
@@ -3999,13 +3993,6 @@ function nbSaveScroll(){
       r=$("notebookBody").querySelector(".nbPage.right");
   if(l)nbScroll.left=l.scrollTop;
   if(r)nbScroll.right=r.scrollTop;}
-function nbGalRefBtn(kind){
-  var b=document.createElement("button");b.type="button";b.className="nbGalRef";
-  b.setAttribute("aria-label",kind==="gallery"?"開啟卡片圖鑑":"開啟玩家參考卡");
-  b.innerHTML='<img src="assets/'+(kind==="gallery"?"sample-back-player":"sample-reference")+
-    '.webp" alt=""><span class="refNm">'+(kind==="gallery"?"圖鑑":"參考卡")+"</span>";
-  b.addEventListener("click",function(){openOverlay(kind==="gallery"?"gallery":"ref");});
-  return b;}
 function nbHandCardEl(ownerIdx,card,idx,sel){
   var b=document.createElement("button");b.type="button";
   b.className="hcard"+(card.type==="event"?" evt":"")+(sel?" sel":"");
@@ -4019,7 +4006,7 @@ function nbHandCardEl(ownerIdx,card,idx,sel){
     nbSelCard=idx;nbSaveScroll();renderNotebook();sfx("card");});
   return b;}
 function nbCardInfoHTML(ownerIdx,card){
-  if(!card)return "尚無手牌。點圖鑑可查看全部卡片，參考卡有行動速查。";
+  if(!card)return "尚無手牌。";
   if(card.type==="event"){
     var ev=EVENTS.filter(function(e){return e.id===card.event;})[0];
     return "<b>★ "+esc(ev.zh)+"</b>（事件卡）<br>"+esc(ev.effect)+
@@ -4145,10 +4132,7 @@ function renderNotebook(){
     say0.textContent="遊戲開始後，手札會依你的角色首要工作整理現況。";
     left.appendChild(say0);
     var t0=document.createElement("div");t0.className="nbPageTitle";
-    t0.textContent="手牌與參考";right.appendChild(t0);
-    var hw0=document.createElement("div");hw0.className="nbHand";
-    hw0.appendChild(nbGalRefBtn("gallery"));hw0.appendChild(nbGalRefBtn("ref"));
-    right.appendChild(hw0);
+    t0.textContent="手牌";right.appendChild(t0);
     return;}
   var vi=nbViewerIdx(),sel=nbSelIdx(),p=G.players[vi],sp=G.players[sel];
   var guide=ROLE_GUIDES[p.role.id];
@@ -4210,9 +4194,9 @@ function renderNotebook(){
         if(operable)el.addEventListener("click",function(){nbConfirm(item);});
         wrap.appendChild(el);});
       left.appendChild(wrap);});}
-  /* 右頁：選取玩家手牌大圖＋圖鑑/參考卡（同大小無邊框）＋選取卡資訊＋全部行動（自己） */
+  /* 右頁：選取玩家手牌大圖＋選取卡資訊＋全部行動（自己）；圖鑑/參考卡只在主畫面卡牌區 */
   var rt=document.createElement("div");rt.className="nbPageTitle";
-  rt.textContent=(sel===vi?"我的手牌":"他的手牌")+"（"+sp.hand.length+"／7）· 圖鑑 · 參考卡";
+  rt.textContent=(sel===vi?"我的手牌":"他的手牌")+"（"+sp.hand.length+"／7）";
   right.appendChild(rt);
   if(nbSelCard>=sp.hand.length)nbSelCard=Math.max(0,sp.hand.length-1);
   var hw=document.createElement("div");hw.className="nbHand";
@@ -4225,8 +4209,6 @@ function renderNotebook(){
     sbtn.setAttribute("aria-label","已存放事件卡："+cardName(G.storedEvent));
     sbtn.addEventListener("click",function(){showStoredDetail();});
     hw.appendChild(sbtn);}
-  hw.appendChild(nbGalRefBtn("gallery"));
-  hw.appendChild(nbGalRefBtn("ref"));
   right.appendChild(hw);
   var info=document.createElement("div");info.className="nbCardInfo";
   var selCard=sp.hand[nbSelCard];
