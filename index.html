@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="防疫最前線">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.APP_VERSION="2026.12.20-4";
+<script>window.APP_VERSION="2026.12.20-5";
 /* ===== 錯誤持久記錄：早期攔截（主程式前註冊），存 localStorage 供事後查看/複製 ===== */
 (function(){
 var KEY="pandemic-error-log",MAX=20;
@@ -1660,6 +1660,47 @@ background:#4d0808;color:#ffe9a8;border:1.5px solid #d32f2f;line-height:1.5}
 #curBadge{height:106px}
 #curBadge img{width:58px;height:58px}
 #spreadPanel{top:94px;height:184px}
+
+/* ===== 2026.12.20-5：城市名正常粗細＋深淺底配色／圖鑑移頂欄／參考卡移手札左 ===== */
+.cityNm{font-weight:400;text-shadow:none}
+.cn-blue{color:#1f6fb8}.cn-red{color:#c93a2c}.cn-yellow{color:#a97b00}.cn-black{color:#3d4754}
+#topbar .cn-black,#toast .cn-black,#banner .cn-black,#castBox .cn-black,#curBadge .cn-black,
+#cityTip .cn-black,#targetBar .cn-black,#deckOverlay .cn-black,#playerTabs .cn-black,
+#settingsPanel .cn-black,#chatPanel .cn-black,#spreadPanel .cn-black,.sheet .cn-black,
+.hcard .nm .cn-black,.gcard .nm .cn-black{color:#c9d4de}
+#topbar .cn-yellow,#toast .cn-yellow,#banner .cn-yellow,#castBox .cn-yellow,#curBadge .cn-yellow,
+#cityTip .cn-yellow,#targetBar .cn-yellow,#deckOverlay .cn-yellow,#playerTabs .cn-yellow,
+#settingsPanel .cn-yellow,#chatPanel .cn-yellow,#spreadPanel .cn-yellow,.sheet .cn-yellow,
+.hcard .nm .cn-yellow,.gcard .nm .cn-yellow{color:#f2c230}
+#topbar .cn-blue,#toast .cn-blue,#banner .cn-blue,#castBox .cn-blue,#curBadge .cn-blue,
+#cityTip .cn-blue,#targetBar .cn-blue,#deckOverlay .cn-blue,#playerTabs .cn-blue,
+#settingsPanel .cn-blue,#chatPanel .cn-blue,#spreadPanel .cn-blue,.sheet .cn-blue,
+.hcard .nm .cn-blue,.gcard .nm .cn-blue{color:#6fc3f2}
+#topbar .cn-red,#toast .cn-red,#banner .cn-red,#castBox .cn-red,#curBadge .cn-red,
+#cityTip .cn-red,#targetBar .cn-red,#deckOverlay .cn-red,#playerTabs .cn-red,
+#settingsPanel .cn-red,#chatPanel .cn-red,#spreadPanel .cn-red,.sheet .cn-red,
+.hcard .nm .cn-red,.gcard .nm .cn-red{color:#ff8a7a}
+/* 淺色底覆蓋（快報報紙／書頁／手札內頁／地圖確認卡） */
+#newsSheet .cn-black,.bookPage .cn-black,#notebookBody .cn-black,#map2dConfirm .cn-black{color:#3d4754}
+#newsSheet .cn-yellow,.bookPage .cn-yellow,#notebookBody .cn-yellow,#map2dConfirm .cn-yellow{color:#a97b00}
+#newsSheet .cn-blue,.bookPage .cn-blue,#notebookBody .cn-blue,#map2dConfirm .cn-blue{color:#1f6fb8}
+#newsSheet .cn-red,.bookPage .cn-red,#notebookBody .cn-red,#map2dConfirm .cn-red{color:#c93a2c}
+/* 圖鑑移至上方資訊區（說明下一個）：改為一般頂欄按鈕樣式 */
+#topbar #btnGallery{flex:none;width:auto;height:auto;aspect-ratio:auto;align-self:center;
+  position:static;padding:5px 5px;font-size:11.5px;min-height:32px;border-radius:8px;
+  overflow:visible;box-shadow:none;background:rgba(20,44,68,.9);color:#eef3f7;
+  border:1px solid #2b4a68;font-weight:800;cursor:pointer}
+#topbar #btnGallery:hover{transform:none;background:#1d3d5c}
+/* 參考卡脫離手牌區：工作手札左邊，與卡牌區上下對齊置中 */
+#btnRef{position:absolute;right:174px;bottom:15px;z-index:17;width:62px;height:87px}
+/* 手牌區左移避開參考卡（右緣不與參考卡重疊、左緣不壓玩家徽章） */
+#bottom{left:calc(50% - 20px)}
+/* 版本更新紀錄 */
+#changelogOverlay.open{z-index:600}
+#changelogList{flex:1;overflow:auto;min-height:120px;padding-right:4px}
+#changelogList h3{margin:14px 0 4px;font-size:14px;color:#f0d27a}
+#changelogList h3:first-child{margin-top:2px}
+#changelogList ul{margin:0;padding-left:18px;font-size:13px;line-height:1.65}
 </style>
 </head>
 <body>
@@ -1741,6 +1782,7 @@ document.addEventListener("touchend",function(e){
     </div>
     <span class="sp"></span>
     <button class="tbtn" id="btnHelp"><span class="full">📖 遊戲說明</span><span class="short">📖 說明</span></button>
+    <button class="tbtn" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑">🖼 圖鑑</button>
     <button class="tbtn" id="btnDeck" aria-expanded="false" aria-label="牌堆資訊開關">🂠 牌堆</button>
     <button class="tbtn" id="btnLog">📜 紀錄</button>
     <button class="tbtn" id="btnSettings" aria-label="設定" aria-expanded="false">⚙️ 設定</button>
@@ -1824,9 +1866,8 @@ document.addEventListener("touchend",function(e){
   </div>
   <div id="bottom" aria-label="手牌區">
     <div id="handRow"><div id="hand"></div></div>
-    <button type="button" id="btnGallery" aria-label="開啟卡片圖鑑" title="卡片圖鑑"><img src="assets/sample-back-player.webp" alt=""><span class="refNm">圖鑑</span></button>
-    <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="refNm">參考卡</span></button>
   </div>
+  <button type="button" id="btnRef" aria-label="開啟玩家參考卡" title="玩家參考卡"><img src="assets/sample-reference.webp" alt=""><span class="refNm">參考卡</span></button>
   <div id="actions"></div>
   </div>
   <div id="notebookPanel" role="dialog" aria-label="工作手札">
@@ -1891,10 +1932,60 @@ document.addEventListener("touchend",function(e){
     </div>
   </div>
   <div class="rolePick" id="rolePick" style="display:none"></div>
-  <div class="closeRow"><button type="button" class="ghostbtn" id="btnErrLog">🧾 錯誤紀錄</button><button type="button" class="ghostbtn btnFullscreen" title="全螢幕並鎖定橫屏（Android 支援；iPhone 請關閉方向鎖定後橫拿）">⛶ 全螢幕橫屏</button><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
+  <div class="closeRow"><button type="button" class="ghostbtn" id="btnChangelog">📋 版本更新紀錄</button><button type="button" class="ghostbtn" id="btnErrLog">🧾 錯誤紀錄</button><button type="button" class="ghostbtn btnFullscreen" title="全螢幕並鎖定橫屏（Android 支援；iPhone 請關閉方向鎖定後橫拿）">⛶ 全螢幕橫屏</button><button class="ghostbtn" id="setupHelp">先看說明</button><button class="bigbtn" id="btnStart">開始遊戲 ▶</button></div>
 </div></div>
 
 
+
+<!-- 版本更新紀錄 -->
+<div class="overlay" id="changelogOverlay" style="z-index:600"><div class="sheet" style="max-width:min(860px,100%);display:flex;flex-direction:column;max-height:100%">
+  <h2>📋 版本更新紀錄</h2>
+  <div id="changelogList">
+    <h3>2026.12.20-5（目前版本）</h3><ul>
+      <li>城市名稱改正常粗細，深色底黑色疾病改銀灰字、淺色底深灰，黃色淺底深琥珀，小字更清楚。</li>
+      <li>首頁新增「版本更新紀錄」。</li>
+      <li>圖鑑卡片說明可上一頁／下一頁翻閱（依目前篩選與搜尋清單）。</li>
+      <li>「圖鑑」移至上方資訊區（說明旁）；「參考卡」移到工作手札左邊。</li></ul>
+    <h3>2026.12.20-4</h3><ul>
+      <li>資訊中的城市名稱以所屬疾病顏色呈現（操作選項除外）。</li>
+      <li>疫情快報精簡為四欄：即將爆發／感染嚴重／擴散上限告急／解藥進度。</li>
+      <li>新增點擊地圖城市移動（確認卡顯示方式與成本）。</li></ul>
+    <h3>2026.12.20-3</h3><ul>
+      <li>地圖拉長、下緣貼齊螢幕下緣，全景不遮城市標籤。</li>
+      <li>玩家資訊區與卡牌區上下緣平齊。</li></ul>
+    <h3>2026.12.20-2</h3><ul>
+      <li>修正政府補助等城市選擇介面被擴散上限面板遮蔽。</li>
+      <li>新聞插播主播填滿播報員欄框；重新一局完整重置。</li></ul>
+    <h3>2026.12.20-1</h3><ul>
+      <li>擴散上限左側直式面板（10／5／0 分級警示、門檻新聞插播、快報與手札連動），移除研究站供應數。</li>
+      <li>設定新增「新手提醒」（預設開啟）；音樂進遊戲自動開啟。</li>
+      <li>修正新聞插播插圖不顯示（版面高度被壓成 0）。</li></ul>
+    <h3>2026.12.19-26 ～ -29</h3><ul>
+      <li>遊戲改名《防疫最前線》Global Containment Frontline。</li>
+      <li>設定開關修正；音樂重做為懸疑緊湊電子風；醫護／科學家／研究員首要工作建議規則調整。</li>
+      <li>事件插播改新聞播報版式（畫面左大、主播右、跑馬燈），更名「新聞插播」，移除全球公告。</li></ul>
+    <h3>2026.12.19-15 ～ -25</h3><ul>
+      <li>工作手札皮革封面按鈕；雙模式版面（全螢幕地圖 ⇄ 整頁手札）細部調整：按鈕配色與位置、手牌與手札卡放大、玩家膠囊。</li>
+      <li>設定面板（音樂／音效音量、新聞插播自動關閉）；新聞插播緊急快訊版式。</li>
+      <li>修復錯誤紀錄回報的未定義變數與設定綁定失效。</li></ul>
+    <h3>2026.12.19-6 ～ -14</h3><ul>
+      <li>工作手札上線並取代操作選單；防疫中心改為通訊員播報，新增 8 張事件插圖。</li>
+      <li>圖鑑角色卡首要工作文案；相鄰城市以疾病顏色呈現。</li>
+      <li>地圖橫向拉長、全景不遮城市；修正圖片載入迴圈造成按鈕點不動。</li>
+      <li>雙模式介面：地圖模式與操作模式（整頁工作手札）。</li></ul>
+    <h3>2026.12.19-1 ～ -5</h3><ul>
+      <li>結算動畫加速；新增錯誤紀錄；字體大小跳動修正。</li></ul>
+    <h3>2026.12.18</h3><ul>
+      <li>改為俯視水彩 2D 世界地圖（移除 3D），城市標籤整合感染數字。</li>
+      <li>感染卡專屬感染版插圖並輕量化，城市地標更清楚。</li>
+      <li>GitHub Pages 版上線：6 碼團號連線（手動代碼備援）；修正開始頁點按與圖片載入。</li></ul>
+    <h3>2026.12.17</h3><ul>
+      <li>初版：109 張手繪水彩卡（48 玩家城市／48 感染／7 角色／5 事件／流行病／卡背／參考卡）。</li>
+      <li>單機 2–4 人、三種難度、8 種行動、流行病與爆發連鎖、角色能力、事件卡、解藥與勝負結算。</li>
+      <li>卡片圖鑑、遊戲說明、玩家參考卡；手機橫屏版面。</li></ul>
+  </div>
+  <div class="closeRow" style="margin-top:10px"><button type="button" class="bigbtn" data-close="changelogOverlay">關閉</button></div>
+</div></div>
 
 <!-- 錯誤紀錄查看 -->
 <div class="overlay" id="errLogOverlay" style="z-index:600"><div class="sheet" style="max-width:min(860px,100%);display:flex;flex-direction:column;max-height:100%">
@@ -2302,8 +2393,9 @@ function cityTextCss(color){
   return color==="black"?"#3d4754":color==="yellow"?"#a97b00":COLORS[color].css;}
 function cityHTML(id){
   var c=typeof id==="string"?CITIES[id]:id;if(!c)return "";
-  return '<b class="cityNm" style="color:'+cityTextCss(c.color)+
-    ';text-shadow:0 0 3px rgba(255,255,255,.55)">'+esc(c.zh)+"</b>";}
+  /* 正常粗細（小字粗體易糊）；顏色由 .cn-* 依深淺底切換：
+     黑色疾病深底銀灰、淺底深灰；黃色淺底深琥珀、深底亮黃 */
+  return '<span class="cityNm cn-'+c.color+'">'+esc(c.zh)+"</span>";}
 var CITY_NAMES_SORTED=null;
 function colorizeCities(html){
   if(html==null)return "";
@@ -5038,13 +5130,16 @@ $("bookLeft").addEventListener("click",async function(e){
     toast("狀態已改變，「"+op.label+"」目前不可操作"+(op2&&op2.reason?"："+op2.reason:"。"));
     if(card2)renderBook();return;}
   bookOpExecute(op.id,card2,playerIdx);});
-function showGalleryCard(c){
-  bookState={playerIdx:0,idx:0,stored:false,flipping:false,gallery:c};
+function showGalleryCard(c,list){
+  var lst=(list&&list.length)?list:galleryCards;
+  bookState={playerIdx:0,idx:0,stored:false,flipping:false,gallery:c,
+    galleryList:lst,galleryIdx:Math.max(0,lst.indexOf(c))};
   renderBook();openOverlay("cardDetail");}
 function renderBook(){
   if(bookState.gallery){var g=bookState.gallery;
+    var glist=bookState.galleryList||[g],gidx=bookState.galleryIdx||0;
     $("bookSub").textContent="卡片圖鑑 · "+g.type;
-    $("bookPageInfo").textContent=g.type;
+    $("bookPageInfo").textContent="第 "+(gidx+1)+" / "+glist.length+" 張";
     $("bookLeft").innerHTML='<div class="bpIn"><div class="bpCard"><img src="'+g.art+'" alt="'+esc(g.name)+'">'+
       '<span class="gf"></span><span class="gf2"></span>'+
       '<span class="bpRibbon" style="background:#6b4e1e">'+esc(g.type)+'</span></div>'+
@@ -5073,8 +5168,18 @@ function renderBook(){
       '<div class="bpSec">'+(g.guide?"":"<h4>卡片說明</h4>")+'<div style="font-size:14.5px;line-height:1.7">'+colorizeCities(esc(g.desc))+"</div></div>"+
       guideHTML+
       '<div class="bpFoot">卡片圖鑑 · '+esc(g.type)+"</div></div>";
-    $("bookPrev").disabled=true;$("bookNext").disabled=true;
-    $("bookDots").innerHTML="";$("bookActions").innerHTML="";return;}
+    $("bookPrev").disabled=bookState.flipping||gidx<=0;
+    $("bookNext").disabled=bookState.flipping||gidx>=glist.length-1;
+    var gd=$("bookDots");gd.innerHTML="";
+    if(glist.length<=12)glist.forEach(function(c2,i){
+      var b=document.createElement("button");b.type="button";b.textContent=i+1;
+      b.className=i===gidx?"on":"";
+      b.setAttribute("aria-label","第 "+(i+1)+" 張："+c2.name);
+      b.addEventListener("click",function(){
+        if(bookState.flipping||i===bookState.galleryIdx)return;
+        bookState.galleryIdx=i;bookState.gallery=glist[i];sfx("card");renderBook();});
+      gd.appendChild(b);});
+    $("bookActions").innerHTML="";return;}
   var cards=bookCards();
   if(bookState.idx>=cards.length)bookState.idx=Math.max(0,cards.length-1);
   var card=bookCard();if(!card){closeOverlay("cardDetail");return;}
@@ -5099,6 +5204,11 @@ function renderBook(){
     dots.appendChild(b);});
   bookActions();}
 function bookGo(dir){
+  if(bookState.gallery){
+    var gl=bookState.galleryList||[bookState.gallery];
+    var gt=(bookState.galleryIdx||0)+dir;
+    if(bookState.flipping||gt<0||gt>=gl.length)return;
+    sfx("card");bookState.galleryIdx=gt;bookState.gallery=gl[gt];renderBook();return;}
   var cards=bookCards(),to=bookState.idx+dir;
   if(bookState.flipping||to<0||to>=cards.length)return;
   sfx("card");
@@ -5249,7 +5359,7 @@ var HELP=[
 "<li>起始手牌：2 人各 4 張、3 人各 3 張、4 人各 2 張。</li><li>玩家牌堆分成與流行病卡相同數量的疊，每疊洗入 1 張流行病卡後疊起（初級 4、標準 5、英雄 6）。</li></ul>"+
 "<h3>地圖圖例：城市標籤數字</h3><p>疫情程度直接看<b>城市名稱標籤上的數字徽章</b>：徽章底色是疾病顏色——<span class=\"lgNum\" style=\"background:#2f8fd6\">1</span>藍色、<span class=\"lgNum yellow\">1</span>黃色、<span class=\"lgNum black\">1</span>黑色（銀白邊）、<span class=\"lgNum\" style=\"background:#e05545\">1</span>紅色——<b>數字代表該城市該色疾病的單位數</b>（即疾病方塊數）。例如 <span class=\"lgTag\">台北 <span class=\"lgNum\" style=\"background:#e05545\">3</span></span> 表示台北有 3 單位紅色疾病；多色疫情分色並列，如 <span class=\"lgTag\">香港 <span class=\"lgNum\" style=\"background:#e05545\">2</span><span class=\"lgNum\" style=\"background:#2f8fd6\">1</span></span>。沒有數字的城市目前無疫情。</p>"+
 "<p>某色數字達 <b>3</b> 時標籤變<span class=\"lgTag danger\">⚠ 紅底紅框</span>並脈動：再被感染放置同色單位就會<b>爆發</b>蔓延相鄰城市，請優先治療。標籤上的 <span class=\"lgCross\">✚</span> 是<b>研究站</b>。地圖左側直式面板是各色「擴散上限」剩餘（每色 24，歸零即失敗），剩 10／5 以下會警示並新聞插播。</p>"+
-"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；地圖下方左側是玩家資訊卡，旁邊依序是手牌、圖鑑、參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；擴散上限在地圖左側直式面板（點按開快報），研究站數量在快報解藥欄目；按「疫情快報」可看報紙版快報（即將爆發／感染嚴重／擴散上限告急／解藥進度）並點城市移動；地圖上直接點城市也可確認移動；流行病、爆發、解藥完成等重大事件，通訊員會在地圖中央新聞插播（可在設定切換自動 2 秒或手動點按關閉）；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。最上方「⚙️ 設定」可調整音樂與音效音量（0–10 段，0 為靜音），並切換新聞插播自動（2 秒）或手動點按關閉。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
+"<h3>畫面配置</h3><p>中央是俯視水彩世界地圖；最上方資訊區的「牌堆」可開啟懸浮於地圖區的牌堆資訊（玩家牌堆／玩家棄牌／感染牌堆／感染棄牌）；最上方資訊區「說明」旁是「圖鑑」；地圖下方左側是玩家資訊卡，中央是手牌，右側依序是參考卡與書本圖示「工作手札」。介面比例固定，所有裝置等比縮放，版面一致。感染速率、爆發次數與解藥狀態以簡潔文字顯示在最上方資訊列、研究站資訊之後；擴散上限在地圖左側直式面板（點按開快報），研究站數量在快報解藥欄目；按「疫情快報」可看報紙版快報（即將爆發／感染嚴重／擴散上限告急／解藥進度）並點城市移動；地圖上直接點城市也可確認移動；流行病、爆發、解藥完成等重大事件，通訊員會在地圖中央新聞插播（可在設定切換自動 2 秒或手動點按關閉）；點「工作手札」開啟工作記錄：最上方是「結束行動」，接著全部行動，再依角色首要工作列出可摺疊的建議清單。最上方「⚙️ 設定」可調整音樂與音效音量（0–10 段，0 為靜音），並切換新聞插播自動（2 秒）或手動點按關閉。地圖操作：<b>單指拖曳平移、雙指捏合縮放</b>；桌機滑鼠拖曳平移、滾輪縮放；輕點城市看詳情與移動（與拖曳以移動距離區分），「全景」完整地圖置中、「跟隨」置中當前玩家城市，都在地圖下方。</p>"],
 ["回合與行動","<h3>每回合三階段</h3><ul><li><b>1 行動階段</b>：執行 4 個行動（可重複同一種）。</li>"+
 "<li><b>2 抽牌階段</b>：抽 2 張玩家卡；抽到流行病卡立即結算。手牌上限 7 張，超過必須棄牌（可先打事件卡）。</li>"+
 "<li><b>3 感染階段</b>：依感染速率（2→2→2→3→3→4→4）翻感染卡，每張在該城市放 1 個對應顏色方塊。</li></ul>"+
@@ -5323,15 +5433,16 @@ function buildGallery(){
   renderGallery();}
 function renderGallery(){
   var kw=$("gSearch").value.trim().toLowerCase(),box=$("gGrid");box.innerHTML="";
-  galleryCards.filter(function(c){return (gCat==="all"||c.cat===gCat)&&
-    (!kw||(c.name+" "+c.en).toLowerCase().indexOf(kw)>=0);})
-  .forEach(function(c){
+  var filtered=galleryCards.filter(function(c){return (gCat==="all"||c.cat===gCat)&&
+    (!kw||(c.name+" "+c.en).toLowerCase().indexOf(kw)>=0);});
+  filtered.forEach(function(c){
     var b=document.createElement("button");b.type="button";b.className="gcard";
     b.innerHTML='<img src="'+c.art+'" alt="'+c.name+'" loading="lazy"><span class="tp">'+c.type+
       '</span><span class="gf"></span><span class="nm">'+(c.id&&CITIES[c.id]?cityHTML(c.id):esc(c.name))+"</span>";
-    b.addEventListener("click",function(){showGalleryCard(c);});
+    b.addEventListener("click",function(){showGalleryCard(c,filtered);});
     box.appendChild(b);});}
 $("btnGallery").addEventListener("click",function(){openOverlay("gallery");});
+$("btnChangelog").addEventListener("click",function(){openOverlay("changelogOverlay");});
 /* ================= 連線模式（手動代碼交換 WebRTC，host 權威） =================
    主揪裝置為權威端：加入者送出行動意圖，host 驗證後套用既有遊戲邏輯，
    再廣播完整狀態與動畫事件；文字聊天走 data channel（host 轉發），
